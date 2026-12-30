@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbaba</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  /* !important: LÖVE sets its own size on the canvas. */
+  canvas {
+    grid-area: 1 / 1; outline: none; image-rendering: pixelated;
+    width: min(100vw, 160vh) !important; height: min(100vh, 62.5vw) !important;
+  }
+  /* A null rune turns while the game loads. */
+  #loading {
+    grid-area: 1 / 1; width: 48px; height: 48px;
+    border: 6px dotted #545973; border-radius: 50%; animation: turn 6s linear infinite;
+  }
+  @keyframes turn { to { transform: rotate(1turn); } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="loading"></div>
+<script>
+  // Stop the page scrolling on space and the arrow keys.
+  addEventListener("keydown", e => {
+    if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+  });
+  // Inside an itch.io frame, keys only arrive once the frame has focus.
+  addEventListener("mousedown", () => focus());
+
+  const Module = {
+    arguments: ["./game.love"],
+    INITIAL_MEMORY: 16777216,
+    canvas: document.getElementById("canvas"),
+    printErr: console.error.bind(console),
+    preRun: [() => {
+      Module.addRunDependency("game");
+      fetch("game.love")
+        .then(r => { if (!r.ok) throw new Error("game.love: " + r.status); return r.arrayBuffer(); })
+        .then(data => {
+          Module.FS_createDataFile("/", "game.love", new Uint8Array(data), true, true, true);
+          Module.removeRunDependency("game");
+        });
+    }],
+    postRun: [() => document.getElementById("loading").remove()],
+  };
+</script>
+<script async src="love.js" onload="Love(Module)"></script>
+</body>
+</html>

@@ -28,6 +28,7 @@ end
 
 local EXPECTED = {
     { start = "2", states = 3, solution = "4" },
+    { start = "2,1", states = 9, solution = "4,3" },
     { start = "4,1", states = 9, solution = "3,3" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
@@ -43,5 +44,5 @@ for i, level in ipairs(rooms) do
 end
 
 -- Twin Echoes starts as DESIGN.md describes.
-local values, altar = graph.evaluate(rooms[2], { 4, 1 })
+local values, altar = graph.evaluate(rooms[3], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altar == 2)

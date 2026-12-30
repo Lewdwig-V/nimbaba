@@ -1,0 +1,164 @@
+-- Every sound is synthesized at startup. Sound repeats what the board shows; the game must work muted.
+local graph = require("graph")
+
+local sound = {}
+
+local RATE = 22050
+local TAU = 2 * math.pi
+
+-- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
+local VOLUME = {
+    hum = 0.09, bus = 0.05,
+    click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
+    rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
+}
+local LOOPS = { hum = true, bus = true }
+
+local sources, undos = {}, {}
+local last = "click"
+local ducked, layers = 0, 0
+
+-- Fills a buffer from wave(t). One-shots get a tiny fade at each end so they never pop.
+local function synth(seconds, wave, loop)
+    local n = math.floor(seconds * RATE)
+    local data = love.sound.newSoundData(n, RATE, 16, 1)
+    for i = 0, n - 1 do
+        local fade = loop and 1 or math.min(1, i / 10, (n - 1 - i) / 60)
+        data:setSample(i, math.max(-1, math.min(1, wave(i / RATE) * fade)))
+    end
+    return data
+end
+
+-- Raw sound data by name, plus the reversed version of each one-shot for undo. Needs no audio device.
+function sound.build()
+    local rng = love.math.newRandomGenerator(1)
+    local function noise() return rng:random() * 2 - 1 end
+    local function sin(hz, t) return math.sin(TAU * hz * t) end
+    local function ring(hz, decay, t) return t < 0 and 0 or sin(hz, t) * math.exp(-decay * t) end
+    local function burst(decay, t) return t < 0 and 0 or noise() * math.exp(-decay * t) end
+
+    -- Clicks on the bus that bounce like a dropped ball: each gap is shorter than the one before.
+    local bounces = {}
+    for _, start in ipairs({ 0.13, 0.9, 1.38 }) do
+        local at, gap = start, 0.12 + rng:random() * 0.03
+        for i = 1, 6 do
+            table.insert(bounces, { at = at, level = 0.5 * 0.75 ^ i })
+            at, gap = at + gap, gap * 0.7
+        end
+    end
+
+    local data = {
+        -- Mains hum. The 100 and 150 Hz parts are what small speakers can actually play.
+        hum = synth(1, function(t) return 0.5 * sin(50, t) + 0.3 * sin(100, t) + 0.15 * sin(150, t) end, true),
+        bus = synth(2, function(t)
+            local sum = 0
+            local delay = 0.004 + 0.002 * sin(0.5, t) -- a comb filter sweeping once per loop
+            for k = 1, 8 do sum = sum + sin(75 * k, t) * math.cos(math.pi * 75 * k * delay) / k * 0.25 end
+            for _, b in ipairs(bounces) do sum = sum + b.level * ring(1300, 250, t - b.at) end
+            return sum
+        end, true),
+
+        click = synth(0.03, function(t) return 0.5 * burst(900, t) + 0.6 * ring(1800, 400, t) end),
+        -- Two hits: the solenoid throws, then seats.
+        clack = synth(0.13, function(t)
+            return 0.5 * burst(300, t) + 0.5 * ring(180, 60, t)
+                + 0.3 * burst(400, t - 0.03) + 0.3 * ring(260, 70, t - 0.03)
+        end),
+        tick = synth(0.06, function(t) return 0.7 * ring(620, 80, t) + 0.3 * burst(700, t) end),
+        -- An implosion: it swells, then stops dead.
+        thwip = synth(0.12, function(t)
+            return (t / 0.12) ^ 3 * (0.5 * noise() + 0.5 * math.sin(TAU * (300 * t + 5000 * t * t)))
+        end),
+        clunk = synth(1.1, function(t)
+            return 0.45 * ring(55, 4, t) + 0.25 * ring(83, 5, t) + 0.2 * ring(147, 7, t) + 0.15 * ring(211, 9, t)
+                + 0.3 * burst(70, t)
+        end),
+
+        rune1 = synth(0.02, function(t) return burst(350, t) end),
+        rune2 = synth(0.2, function(t) return 0.7 * ring(245, 30, t) + 0.25 * ring(676, 60, t) end),
+        rune4 = synth(0.28, function(t)
+            local flicker = sin(23, t) + sin(37, t) > -0.6 and 1 or 0.25
+            return (sin(110, t) >= 0 and 0.7 or -0.7) * flicker
+        end),
+        rune8 = synth(0.35, function(t) return 0.7 * math.sin(TAU * 2400 * t + 5 * sin(6, t)) end),
+    }
+
+    local reversed = {}
+    for name, d in pairs(data) do
+        if not LOOPS[name] then
+            local n = math.min(d:getSampleCount(), math.floor(0.15 * RATE))
+            reversed[name] = synth(n / RATE, function(t)
+                local i = math.floor(t * RATE + 0.5)
+                local squeak = 0.12 * math.sin(TAU * (900 * t + 3000 * t * t))
+                return 0.8 * d:getSample(math.max(0, n - 1 - i)) + squeak
+            end)
+        end
+    end
+    return data, reversed
+end
+
+function sound.load()
+    local data, reversed = sound.build()
+    for name, d in pairs(data) do
+        sources[name] = love.audio.newSource(d)
+        sources[name]:setVolume(VOLUME[name])
+    end
+    for name, d in pairs(reversed) do
+        undos[name] = love.audio.newSource(d)
+        undos[name]:setVolume(VOLUME[name])
+    end
+    for name in pairs(LOOPS) do
+        sources[name]:setLooping(true)
+        sources[name]:setVolume(0)
+        sources[name]:play()
+    end
+end
+
+function sound.play(name, pitch)
+    sources[name]:stop()
+    sources[name]:setPitch(pitch or 1)
+    sources[name]:play()
+    last = name
+end
+
+-- The start of the last sound, backwards.
+function sound.undo()
+    undos[last]:stop()
+    undos[last]:play()
+end
+
+-- Cut the room's hum for a moment.
+function sound.duck(seconds)
+    ducked = math.max(ducked, seconds)
+end
+
+-- One texture per layer. Zero is dead air.
+function sound.rune(value)
+    if value == 0 then return sound.duck(0.08) end
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        if graph.has(value, layer) then sound.play("rune" .. layer) end
+    end
+end
+
+-- The bus hums while the altar still holds layers, higher and faster the more there are.
+function sound.residue(value)
+    layers = 0
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        if graph.has(value, layer) then layers = layers + 1 end
+    end
+    sources.bus:setPitch(1 + 0.25 * math.max(0, layers - 1))
+end
+
+-- low: the hum drops an octave once the door is open.
+function sound.power(low)
+    sources.hum:setPitch(low and 0.5 or 1)
+end
+
+function sound.update(dt)
+    local on = ducked <= 0
+    sources.hum:setVolume(on and VOLUME.hum or 0)
+    sources.bus:setVolume(on and layers > 0 and VOLUME.bus or 0)
+    ducked = math.max(0, ducked - dt)
+end
+
+return sound

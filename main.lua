@@ -87,6 +87,11 @@ function love.load(args)
         print(ok and "ok" or err)
         os.exit(ok and 0 or 1)
     end
+    -- Try out one room: lovec . path/to/room.lua
+    if args[1] and args[1]:match("%.lua$") then
+        rooms = { assert(loadfile(args[1]))() }
+        time = CONTROLS_TIME + 1 -- no controls box
+    end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H)
     sound.load()
@@ -445,7 +450,7 @@ local function drawRoom()
             drawBridge({ p.pos, level.nodes[target] }, ORANGE, 13)
         else
             local step = graph.STEP[dirs[i]]
-            stroke({ x, y, x + step[1] * 11, y + step[2] * 11 }, ORANGE)
+            drawBridge({ p.pos, { p.pos[1] + step[1], p.pos[2] + step[2] } }, ORANGE, TILE - 13)
         end
     end
 

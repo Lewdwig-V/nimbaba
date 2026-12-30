@@ -3,4 +3,5 @@ return {
     require("levels.first_light"),
     require("levels.second_light"),
     require("levels.twin_echoes"),
+    require("levels.relay"),
 }

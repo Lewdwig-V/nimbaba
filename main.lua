@@ -6,11 +6,14 @@ local TICK, FLASH = 0.14, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
+local CONTROLS_TIME = 10
+
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
 local FAINT = { 0.13, 0.13, 0.19 }
 local ORANGE = { 1, 0.55, 0.15 }
 local GOLD = { 0.95, 0.8, 0.35 }
+local KEYCAP = { 0.6, 0.62, 0.7 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 
 local canvas, time, frame = nil, 0, 0
@@ -231,6 +234,107 @@ local function drawBridge(tiles, color, gap)
     stroke({ x - dx * 5 - dy * 4, y - dy * 5 + dx * 4, x, y, x - dx * 5 + dy * 4, y - dy * 5 - dx * 4 }, color)
 end
 
+local function drawPivot(x, y)
+    love.graphics.setColor(ORANGE)
+    love.graphics.circle("fill", x, y, 5)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.circle("fill", x, y, 2)
+end
+
+-- The cursor: four corners `reach` pixels out, with arms `arm` long.
+local function drawBrackets(x, y, reach, arm)
+    for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+        local cx, cy = x + s[1] * reach, y + s[2] * reach
+        stroke({ cx - s[1] * arm, cy, cx, cy, cx, cy - s[2] * arm }, WHITE, 1)
+    end
+end
+
+-- Small shapes are fixed bitmaps, because the wobble would make them unreadable.
+local ICON = {
+    Q = { ".###.", "#...#", "#.#.#", "#..#.", ".##.#" },
+    E = { "#####", "#....", "####.", "#....", "#####" },
+    Z = { "#####", "...#.", "..#..", ".#...", "#####" },
+    W = { "#...#", "#...#", "#.#.#", "##.##", "#...#" },
+    A = { ".###.", "#...#", "#####", "#...#", "#...#" },
+    S = { ".####", "#....", ".###.", "....#", "####." },
+    D = { "####.", "#...#", "#...#", "#...#", "####." },
+    clockwise = {
+        "..####..#",
+        ".#....#.#",
+        "#......##",
+        "#....####",
+        "#........",
+        "#.......#",
+        "#.......#",
+        ".#.....#.",
+        "..#####..",
+    },
+    undo = {
+        "..#......",
+        ".#.......",
+        "########.",
+        ".#......#",
+        "..#.....#",
+        "........#",
+        "...#####.",
+    },
+}
+
+local function drawIcon(name, x, y, color, mirrored)
+    local rows = ICON[name]
+    local w, h = #rows[1], #rows
+    love.graphics.setColor(color)
+    for row, line in ipairs(rows) do
+        for col = 1, w do
+            local from = mirrored and w + 1 - col or col
+            if line:sub(from, from) == "#" then
+                love.graphics.rectangle("fill", x + col - (w + 1) / 2, y + row - (h + 1) / 2, 1, 1)
+            end
+        end
+    end
+end
+
+local function drawKey(letter, x, y)
+    stroke({ x - 6, y - 6, x + 6, y - 6, x + 6, y + 6, x - 6, y + 6, x - 6, y - 6 }, KEYCAP, 1)
+    drawIcon(letter, x, y, WHITE)
+end
+
+-- side: -1 lights the left button, 1 the right.
+local function drawMouse(side, x, y)
+    love.graphics.setColor(ORANGE)
+    love.graphics.rectangle("fill", side < 0 and x - 4 or x + 1, y - 7, 4, 6)
+    stroke({ x - 5, y - 7, x + 5, y - 7, x + 5, y + 7, x - 5, y + 7, x - 5, y - 7 }, KEYCAP, 1)
+    stroke({ x - 5, y - 1, x + 5, y - 1 }, KEYCAP, 1)
+    stroke({ x, y - 7, x, y - 1 }, KEYCAP, 1)
+end
+
+-- The one place letters appear: keycaps, briefly, when the game starts.
+local function drawControls()
+    local away = math.max(time - CONTROLS_TIME, won or 0) * 4
+    if roomIndex ~= 1 or away >= 1 then return end
+    local y = 178 + math.floor(math.max(0, away) * 40)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.rectangle("fill", 44, y - 17, 232, 34)
+    stroke({ 44, y - 17, 276, y - 17, 276, y + 17, 44, y + 17, 44, y - 17 }, DIM, 1)
+
+    drawKey("W", 68, y - 7)
+    drawKey("A", 55, y + 6)
+    drawKey("S", 68, y + 6)
+    drawKey("D", 81, y + 6)
+    drawBrackets(100, y, 7, 3)
+
+    drawKey("Q", 128, y)
+    drawMouse(1, 143, y)
+    drawIcon("clockwise", 158, y, ORANGE, true)
+    drawPivot(172, y)
+    drawIcon("clockwise", 186, y, ORANGE)
+    drawMouse(-1, 201, y)
+    drawKey("E", 216, y)
+
+    drawKey("Z", 246, y)
+    drawIcon("undo", 261, y, WHITE)
+end
+
 local function drawRoom()
     love.graphics.setColor(FAINT)
     for gx = 0, level.w - 1 do
@@ -271,13 +375,7 @@ local function drawRoom()
         drawRune(name, x, y)
     end
 
-    for _, p in ipairs(level.pivots) do
-        local x, y = center(p.pos)
-        love.graphics.setColor(ORANGE)
-        love.graphics.circle("fill", x, y, 5)
-        love.graphics.setColor(0, 0, 0)
-        love.graphics.circle("fill", x, y, 2)
-    end
+    for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end
 
     -- The altar's two door halves slide apart on a win.
     local x, y = center(level.altar)
@@ -292,9 +390,7 @@ local function drawRoom()
 
     if won then return end
     x, y = center(cursor)
-    for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
-        stroke({ x + s[1] * 6, y + s[2] * 10, x + s[1] * 10, y + s[2] * 10, x + s[1] * 10, y + s[2] * 6 }, WHITE, 1)
-    end
+    drawBrackets(x, y, 10, 4)
 end
 
 -- Black out everything outside a circle on the altar that opens on entry and closes on a win.
@@ -317,6 +413,7 @@ function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
     drawRoom()
+    drawControls()
     drawIris()
     love.graphics.setCanvas()
     love.graphics.setColor(1, 1, 1)

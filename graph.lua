@@ -27,9 +27,9 @@ function graph.target(level, i, dir)
     end
 end
 
--- Next clockwise direction, skipping the side its own node feeds in from.
-function graph.rotate(level, i, dir)
-    repeat dir = dir % 4 + 1 until graph.target(level, i, dir) ~= level.pivots[i].from
+-- Next direction, skipping the side its own node feeds in from. step: 1 clockwise, -1 the other way.
+function graph.rotate(level, i, dir, step)
+    repeat dir = (dir - 1 + step) % 4 + 1 until graph.target(level, i, dir) ~= level.pivots[i].from
     return dir
 end
 

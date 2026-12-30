@@ -5,4 +5,5 @@ return {
     require("levels.twin_echoes"),
     require("levels.relay"),
     require("levels.loose_end"),
+    require("levels.domino"),
 }

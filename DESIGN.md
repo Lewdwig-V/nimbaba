@@ -67,6 +67,26 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
+#### The First World
+
+Five rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first five *thinking* they understand. The boss is the real test.
+
+| Room | Idea |
+|---|---|
+| 1. First Light | Turn a pivot; matching runes cancel |
+| 2. Second Light | Ring and dot make a diamond |
+| 3. Twin Echoes | All three make a diamond with a dot |
+| 4. Relay | Build one rune to make another |
+| 5. Loose End | Aiming at nothing is useful |
+| 6. Domino | One turn sets off a chain reaction |
+| 7. Two Collectors *(to build)* | Two altars share runes, so fixing one can break the other |
+| 8. Refresher *(`levels/later/refresher.lua`)* | A simpler chain, set off by aiming at nothing |
+| 9. The Long Way Round *(to build)* | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
+| 10. Tangle *(`levels/later/tangle.lua`)* | Crossing lines, with one rune feeding both parts of the answer |
+| 11. Boss *(to build)* | Everything at once, with two altars and, for the first time, no solved example |
+
+Arrows that circle back on themselves are a new rule, so they wait for the next world.
+
 ---
 
 ### 4. Sample Puzzle Sketch: *"Twin Echoes"* (Mid-Tier)

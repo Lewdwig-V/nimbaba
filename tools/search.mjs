@@ -1,5 +1,6 @@
 // Finds rooms that are hard to guess, and ranks them with simulated players.
-//   node tools/search.mjs <output folder> [seconds] [pivots]
+//   node tools/search.mjs <output folder> [seconds] [pivots] [seed] [chain]
+// chain: how many runes, altar included, the best winning turn must change at once.
 // Then play one with:  lovec . <output folder>/1.lua
 // shortcut: every room gets the same locked example and needs a diamond with a dot; upgrade when that feels samey
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -19,6 +20,7 @@ const LOCKED_LINES = [[at("L3"), ALTAR], [ROOT, ALTAR], ...LOCKED_BRIDGES.map(([
   .filter(([a, b]) => a[0] === b[0] || a[1] === b[1]);
 
 let state = 1;
+let chain = 0;
 const rnd = () => { // seeded, so a search can be repeated
   state = state + 0x6D2B79F5 | 0;
   let t = Math.imul(state ^ state >>> 15, 1 | state);
@@ -54,7 +56,7 @@ function overlap(a, b) {
 const randomCell = () => [LEFT_EDGE + pick(W - LEFT_EDGE), pick(H)];
 const randomBridge = n => ({ from: 1 + pick(n - 1), to: 1 + pick(n - 1), bend: pick(2) });
 function randomRoom(pivots) {
-  const n = 6 + pick(3);
+  const n = (chain ? 7 : 6) + pick(3);
   return {
     nodes: [ROOT, ...Array.from({ length: n - 1 }, randomCell)],
     pivots: Array.from({ length: pivots }, (_, i) => ({ owner: i < 3 ? 0 : 1 + pick(3), back: pick(4), length: 2 + pick(3) })),
@@ -168,11 +170,14 @@ export function judge(room) {
   const live = empty.reduce((n, e) => n * Math.max(1, 3 - e), 1);
   // Runes with pivots that two others could use: fixing one part can then break another.
   const contested = nodes.filter((_, a) => pivots.some(p => p.owner === a) && reach.filter(r => r.includes(a)).length > 1).length;
-  const shape = crossings * 0.4 - 6 * Math.log2(live) - 8 * Math.min(2, contested);
-  if (bad) return { cost: bad * 2 + 60 + shape };
+  // The longest path down from the last rune: a chain reaction needs somewhere to run.
+  const depth = nodes.map(() => 0);
+  for (const a of order) depth[a] = 1 + Math.max(0, ...reach[a].map(b => depth[b]));
+  const shape = crossings * 0.4 - 6 * Math.log2(live) - (chain ? 5 * Math.min(chain, depth[0]) : 8 * Math.min(2, contested));
+  if (bad) return { cost: bad * (chain ? 4 : 2) + 60 + shape };
 
   // Play out every setting, with the same rules as graph.lua.
-  const total = 3 ** count, altar = new Uint8Array(total), pieces = new Uint8Array(total), solutions = [];
+  const total = 3 ** count, altar = new Uint8Array(total), pieces = new Uint8Array(total), runes = new Int32Array(total), solutions = [];
   let highest = 0, solvedValues;
   for (let i = 0; i < total; i++) {
     const set = digits(i, count), values = [];
@@ -190,11 +195,17 @@ export function judge(room) {
       if (a === 0) pieces[i] = layers(sees & 7); // how many of the three needed runes it can see
     }
     altar[i] = values[0] ^ GOAL;
+    values.forEach((v, a) => { runes[i] |= (v & 3) << 2 * a; });
     if (!altar[i]) { solutions.push(i); solvedValues = values; }
   }
   const ok = solutions.length === 1 && highest <= 3;
-  let shared = 0, plan = "";
+  let shared = 0, plan = "", cascade = 0;
   if (ok) {
+    // The most runes that one turn changes on its way to the solution, plus the altar.
+    for (let p = 0; p < count; p++) for (let s = 0; s < 3; s++) {
+      const before = runes[solutions[0] + (s - digits(solutions[0], count)[p]) * 3 ** p] ^ runes[solutions[0]];
+      cascade = Math.max(cascade, 1 + nodes.filter((_, a) => before >> 2 * a & 3).length);
+    }
     // Runes the player must build that two or more parts of the solution rely on.
     const set = digits(solutions[0], count);
     const edges = [...bridges.map(b => [b.from, b.to]), ...pivots.map((p, j) => [p.owner, targets[j][set[j]][1]])];
@@ -204,8 +215,8 @@ export function judge(room) {
     const name = c => c === null ? "-" : c >= 100 ? "L" + LOCKED[c - 100][2] : solvedValues[c] + (built.has(c) ? "*" : "");
     plan = pivots.map((p, j) => name(p.owner) + ">" + name(targets[j][set[j]][1])).sort().join(" ");
   }
-  const cost = 30 + (solutions.length ? 8 * Math.log2(solutions.length) : 40) + (highest > 3 ? 10 : 0) + shape - 12 * shared;
-  return { cost, ok, altar, pieces, solution: solutions[0], targets, spots, live, crossings, shared, plan };
+  const cost = 30 + (solutions.length ? 8 * Math.log2(solutions.length) : 40) + (highest > 3 ? 10 : 0) + shape - (chain ? 8 * Math.min(chain, cascade) : 12 * shared);
+  return { cost, ok, altar, pieces, solution: solutions[0], targets, spots, live, crossings, shared, cascade, plan };
 }
 
 // Simulated players. Each turns random pivots, but takes back turns it dislikes (which costs a press).
@@ -272,9 +283,10 @@ function shortlist(rated, size) {
     .filter(r => !plans.has(r.found.plan) && plans.add(r.found.plan)).slice(0, size);
 }
 
-function search(seed, seconds, pivots) {
+function search(seed, seconds, pivots, want) {
   state = seed * 7919 + 13;
-  const kept = new Map(), end = Date.now() + seconds * 1000, length = 12000;
+  chain = want;
+  const kept = new Map(), end = Date.now() + seconds * 1000, length = chain ? 40000 : 12000; // chain rooms are bigger and settle slower
   while (Date.now() < end) {
     let room = randomRoom(pivots), now = judge(room);
     for (let i = 0; i < length && (i % 256 || Date.now() < end); i++) {
@@ -282,7 +294,7 @@ function search(seed, seconds, pivots) {
       if (then.cost > now.cost && rnd() >= Math.exp((now.cost - then.cost) / heat)) continue;
       room = next;
       now = then;
-      if (!now.ok || now.live < 16) continue;
+      if (!now.ok || now.live < 16 || now.cascade < chain) continue;
       const best = kept.get(now.plan);
       if (!best || now.cost < best.found.cost) kept.set(now.plan, { room, found: now });
     }
@@ -322,18 +334,18 @@ ${room.pivots.map((p, j) => `        { from = "${name(p.owner)}", pos = ${pos(fo
 if (!isMainThread && workerData?.search) {
   parentPort.postMessage(search(...workerData.search));
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [folder, seconds = "40", pivots = "5", seed = "1"] = process.argv.slice(2);
-  if (!folder) { console.error("node tools/search.mjs <output folder> [seconds] [pivots] [seed]"); process.exit(1); }
+  const [folder, seconds = "40", pivots = "5", seed = "1", want = "0"] = process.argv.slice(2);
+  if (!folder) { console.error("node tools/search.mjs <output folder> [seconds] [pivots] [seed] [chain]"); process.exit(1); }
   const workers = Math.max(1, Math.floor(availableParallelism() / 2)); // leave the computer usable
   const results = await Promise.all(Array.from({ length: workers }, (_, i) => new Promise((done, fail) => {
-    new Worker(new URL(import.meta.url), { workerData: { search: [Number(seed) * 1000 + i, Number(seconds), Number(pivots)] } })
+    new Worker(new URL(import.meta.url), { workerData: { search: [Number(seed) * 1000 + i, Number(seconds), Number(pivots), Number(want)] } })
       .on("message", done).on("error", fail);
   })));
   const best = shortlist(results.flat(), 10);
   mkdirSync(folder, { recursive: true });
   best.forEach((r, i) => {
     writeFileSync(`${folder}/${i + 1}.lua`, toLua(r));
-    console.log(`${i + 1}. score ${r.score}  crossings ${r.found.crossings}  shared ${r.found.shared}  ${Object.entries(r.players).map(([k, v]) => `${k} ${v}`).join(", ")}  | ${r.found.plan}`);
+    console.log(`${i + 1}. score ${r.score}  crossings ${r.found.crossings}  shared ${r.found.shared}  chain ${r.found.cascade}  ${Object.entries(r.players).map(([k, v]) => `${k} ${v}`).join(", ")}  | ${r.found.plan}`);
   });
   if (!best.length) console.log("Nothing found. Try more seconds or another seed.");
 }

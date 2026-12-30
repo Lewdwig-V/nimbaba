@@ -1,9 +1,10 @@
 local graph = require("graph")
-local level = require("levels.twin_echoes")
+local rooms = require("levels")
 
 local W, H, TILE = 320, 200, 24
-local OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
 local TICK, FLASH = 0.14, 0.5
+-- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
+local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
@@ -14,11 +15,13 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history = {}, {}
-local cursor = { 9, 4 }
+local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
 local queue, wait = {}, 0
-local open = 0         -- door animation, 0 shut to 1 open
+local entered = 0      -- seconds since the room opened
+local won              -- seconds since the altar emptied, nil until then; input is locked while set
+local pulse = 0        -- bridges nearer the altar than this are lit white
 
 -- Queue every rune that is out of date, sinks first, so the change runs up the graph.
 local function ripple()
@@ -32,6 +35,18 @@ end
 
 local function reset()
     for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+end
+
+local function enterRoom(i)
+    roomIndex, level = i, rooms[i]
+    OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
+    cursor = { unpack(level.pivots[1].pos) }
+    dirs, history, flash, queue = {}, {}, {}, {}
+    entered, won = 0, nil
+    reset()
+    local values, altar = graph.evaluate(level, dirs)
+    shown = values
+    shown.altar = altar
 end
 
 local function remember()
@@ -56,14 +71,12 @@ function love.load(args)
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H)
-    reset()
-    local values, altar = graph.evaluate(level, dirs)
-    shown = values
-    shown.altar = altar
+    enterRoom(1)
 end
 
 function love.update(dt)
     time = time + dt
+    entered = entered + dt
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
 
@@ -86,8 +99,13 @@ function love.update(dt)
         wait = TICK
     end
 
-    local goal = (shown.altar == 0 and not queue[1] and (not flash.altar or flash.altar.t == 0)) and 1 or 0
-    open = open + math.max(-dt * 3, math.min(dt * 3, goal - open))
+    if won then
+        won = won + dt
+        -- shortcut: the last room loops to the first, upgrade when the hub exists
+        if won >= NEXT then enterRoom(roomIndex % #rooms + 1) end
+    elseif shown.altar == 0 and not queue[1] then
+        won = 0
+    end
 end
 
 local MOVES = {
@@ -96,6 +114,7 @@ local MOVES = {
 }
 
 function love.keypressed(key)
+    if won then return end
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
         cursor[1] = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
@@ -119,6 +138,7 @@ local function viewport()
 end
 
 function love.mousepressed(mx, my, button)
+    if won then return end
     local vx, vy, scale = viewport()
     local x = math.floor(((mx - vx) / scale - OX) / TILE)
     local y = math.floor(((my - vy) / scale - OY) / TILE)
@@ -140,8 +160,8 @@ end
 
 -- Every shape is a chunky line through these points, with each corner wobbling a pixel.
 local function stroke(points, color, size)
-    love.graphics.setColor(color)
     size = size or 2
+    local ax, ay = center(level.altar)
     local px, py
     for i = 1, #points, 2 do
         local x, y = points[i], points[i + 1]
@@ -150,8 +170,11 @@ local function stroke(points, color, size)
             local n = math.max(1, math.ceil(math.max(math.abs(x - px), math.abs(y - py))))
             for s = 0, n do
                 local t = s / n
-                love.graphics.rectangle("fill", math.floor(px + (x - px) * t - size / 2 + 0.5),
-                    math.floor(py + (y - py) * t - size / 2 + 0.5), size, size)
+                local bx, by = px + (x - px) * t, py + (y - py) * t
+                local lit = (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
+                love.graphics.setColor(lit and WHITE or color)
+                love.graphics.rectangle("fill", math.floor(bx - size / 2 + 0.5),
+                    math.floor(by - size / 2 + 0.5), size, size)
             end
         end
         px, py = x, y
@@ -215,6 +238,7 @@ local function drawRoom()
         end
     end
 
+    pulse = won and math.max(0, won - PULSE) * 300 or 0
     for _, b in ipairs(level.bridges) do
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
@@ -237,6 +261,7 @@ local function drawRoom()
         end
     end
 
+    pulse = 0 -- runes keep their colors
     for name, pos in pairs(level.nodes) do
         local x, y = center(pos)
         love.graphics.setColor(0, 0, 0)
@@ -252,9 +277,10 @@ local function drawRoom()
         love.graphics.circle("fill", x, y, 2)
     end
 
-    -- The altar's two door halves slide apart when it reads empty.
+    -- The altar's two door halves slide apart on a win.
     local x, y = center(level.altar)
     drawRune("altar", x, y)
+    local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
     local slide = math.floor(open * 12)
     local color = open == 1 and WHITE or GOLD
     stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
@@ -262,9 +288,26 @@ local function drawRoom()
     stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
     stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
 
+    if won then return end
     x, y = center(cursor)
     for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
         stroke({ x + s[1] * 6, y + s[2] * 10, x + s[1] * 10, y + s[2] * 10, x + s[1] * 10, y + s[2] * 6 }, WHITE, 1)
+    end
+end
+
+-- Black out everything outside a circle on the altar that opens on entry and closes on a win.
+local function drawIris()
+    local size = math.min(1, entered / IRIS_TIME)
+    if won then size = math.min(size, 1 - (won - IRIS) / IRIS_TIME) end
+    if size >= 1 then return end
+    local x, y = center(level.altar)
+    love.graphics.setColor(0, 0, 0)
+    if size <= 0 then
+        love.graphics.rectangle("fill", 0, 0, W, H)
+    else
+        love.graphics.setLineStyle("rough")
+        love.graphics.setLineWidth(2 * W)
+        love.graphics.circle("line", x, y, size * 210 + W, 64) -- 210 reaches every corner
     end
 end
 
@@ -272,8 +315,12 @@ function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
     drawRoom()
+    drawIris()
     love.graphics.setCanvas()
     love.graphics.setColor(1, 1, 1)
     local vx, vy, scale = viewport()
+    if won and won > PULSE and won < PULSE + 0.3 then
+        vx = vx + math.floor(math.sin(won * 70) * 1.5 + 0.5) * scale
+    end
     love.graphics.draw(canvas, vx, vy, 0, scale, scale)
 end

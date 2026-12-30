@@ -229,7 +229,7 @@ export function play(found, start, player, runs) {
       presses++;
       if (player.picky && found.targets[p][next][1] === null) {
         next = (next + turn) % 3;
-        if (next === set[p] || found.targets[p][next][1] === null) continue;
+        if (found.targets[p][next][1] === null) { presses++; continue; } // nowhere else to aim: turn back
         presses++;
       }
       const to = i + (next - set[p]) * 3 ** p;

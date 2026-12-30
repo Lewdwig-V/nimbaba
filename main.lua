@@ -2,7 +2,8 @@ local graph = require("graph")
 local rooms = require("levels")
 local sound = require("sound")
 
-local W, H, TILE = 320, 200, 24
+local W, H = 320, 200
+local TILE -- pixels, set by each room
 local TICK, FLASH = 0.14, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
@@ -44,6 +45,7 @@ end
 
 local function enterRoom(i)
     roomIndex, level = i, rooms[i]
+    TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
     dirs, history, flash, queue = {}, {}, {}, {}

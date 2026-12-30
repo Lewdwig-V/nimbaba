@@ -4,6 +4,19 @@ Here is a concrete blueprint for the game's visual language, core mechanics, pro
 
 ---
 
+### Guiding Principle: No Text, Discovered Rules
+
+The game never explains itself in words. It should feel a little cryptic at first, and players work out the rules by experimenting. We guide them gently, through **progressive disclosure**:
+
+* **No text, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room.
+* **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
+* **One new idea per room:** each room starts from something familiar and adds a single unknown.
+* **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
+* **Hint by example:** locked graphs show finished, working examples to study. They never point at the answer.
+* **Rooms are the only gate:** nothing is announced as learned or unlocked. Players who already understand can walk past the early rooms.
+
+---
+
 ### 1. The Babacore Visual Language (Zero Numbers)
 
 Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a stark black background—fits a deterministic nimber puzzle like a glove. 

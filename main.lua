@@ -53,11 +53,11 @@ local function remember()
     table.insert(history, { unpack(dirs) })
 end
 
-local function rotateAtCursor()
+local function rotateAtCursor(step)
     for i, p in ipairs(level.pivots) do
         if p.pos[1] == cursor[1] and p.pos[2] == cursor[2] then
             remember()
-            dirs[i] = graph.rotate(level, i, dirs[i])
+            dirs[i] = graph.rotate(level, i, dirs[i], step)
             ripple()
         end
     end
@@ -119,8 +119,10 @@ function love.keypressed(key)
         local step = graph.STEP[MOVES[key]]
         cursor[1] = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
         cursor[2] = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
-    elseif key == "space" or key == "return" then
-        rotateAtCursor()
+    elseif key == "space" or key == "return" or key == "e" then
+        rotateAtCursor(1)
+    elseif key == "q" then
+        rotateAtCursor(-1)
     elseif key == "z" and #history > 0 then
         dirs = table.remove(history)
         ripple()
@@ -142,9 +144,9 @@ function love.mousepressed(mx, my, button)
     local vx, vy, scale = viewport()
     local x = math.floor(((mx - vx) / scale - OX) / TILE)
     local y = math.floor(((my - vy) / scale - OY) / TILE)
-    if button == 1 and x >= 0 and x < level.w and y >= 0 and y < level.h then
+    if button <= 2 and x >= 0 and x < level.w and y >= 0 and y < level.h then
         cursor = { x, y }
-        rotateAtCursor()
+        rotateAtCursor(button == 2 and -1 or 1)
     end
 end
 

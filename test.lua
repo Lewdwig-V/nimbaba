@@ -19,7 +19,9 @@ local function solve(level)
         dirs[i] = first
         repeat
             try(i + 1, dirs)
-            dirs[i] = graph.rotate(level, i, dirs[i])
+            local before = dirs[i]
+            dirs[i] = graph.rotate(level, i, before, 1)
+            assert(graph.rotate(level, i, dirs[i], -1) == before, "turning back does not undo a turn")
         until dirs[i] == first
     end
     try(1, {})

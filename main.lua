@@ -1,5 +1,6 @@
 local graph = require("graph")
 local rooms = require("levels")
+local sound = require("sound")
 
 local W, H, TILE = 320, 200, 24
 local TICK, FLASH = 0.14, 0.5
@@ -21,7 +22,8 @@ local dirs, history = {}, {}
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
-local queue, wait = {}, 0
+local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
+local hover            -- the tile under the mouse pointer, as "x,y"
 local entered = 0      -- seconds since the room opened
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
@@ -29,7 +31,7 @@ local pulse = 0        -- bridges nearer the altar than this are lit white
 -- Queue every rune that is out of date, sinks first, so the change runs up the graph.
 local function ripple()
     local values, altar, order = graph.evaluate(level, dirs)
-    queue, wait = {}, TICK
+    queue, wait, hop = {}, TICK, 0
     for _, name in ipairs(order) do
         if shown[name] ~= values[name] then table.insert(queue, { name, values[name] }) end
     end
@@ -45,11 +47,21 @@ local function enterRoom(i)
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
     dirs, history, flash, queue = {}, {}, {}, {}
-    entered, won = 0, nil
+    entered, won, hover = 0, nil, nil
     reset()
     local values, altar = graph.evaluate(level, dirs)
     shown = values
     shown.altar = altar
+    sound.power(false)
+    sound.residue(altar)
+end
+
+-- Sound the rune on a tile, if there is one.
+local function listen(x, y)
+    if x == level.altar[1] and y == level.altar[2] then return sound.rune(shown.altar) end
+    for name, pos in pairs(level.nodes) do
+        if pos[1] == x and pos[2] == y then sound.rune(shown[name]) end
+    end
 end
 
 local function remember()
@@ -61,6 +73,7 @@ local function rotateAtCursor(step)
         if p.pos[1] == cursor[1] and p.pos[2] == cursor[2] then
             remember()
             dirs[i] = graph.rotate(level, i, dirs[i], step)
+            sound.play("clack")
             ripple()
         end
     end
@@ -74,10 +87,12 @@ function love.load(args)
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H)
+    sound.load()
     enterRoom(1)
 end
 
 function love.update(dt)
+    sound.update(dt)
     time = time + dt
     entered = entered + dt
     frame = math.floor(time * 5) % 3
@@ -87,6 +102,7 @@ function love.update(dt)
     if queue[1] and wait <= 0 then
         local name, value = unpack(table.remove(queue, 1))
         local bits = graph.xor(shown[name], value)
+        local cancelled = false
         if name == "altar" then
             -- Flash the layers that meet and cancel, not only the ones that changed.
             for _, layer in ipairs({ 1, 2, 4, 8 }) do
@@ -94,20 +110,35 @@ function love.update(dt)
                 for _, input in ipairs(level.inputs) do
                     if graph.has(shown[input], layer) then count = count + 1 end
                 end
-                if count > 1 and not graph.has(bits, layer) then bits = bits + layer end
+                if count > 1 then
+                    cancelled = true
+                    if not graph.has(bits, layer) then bits = bits + layer end
+                end
             end
+            sound.residue(value)
         end
         shown[name] = value
         flash[name] = { t = FLASH, bits = bits }
-        wait = TICK
+        if cancelled then
+            sound.play("thwip")
+        else
+            sound.play("tick", 2 ^ (hop * 2.1 / 12)) -- a whole tone per hop, slightly sharp
+        end
+        hop = hop + 1
+        wait = TICK * 0.9 ^ hop
     end
 
     if won then
+        if won < PULSE and won + dt >= PULSE then
+            sound.play("clunk")
+            sound.power(true)
+        end
         won = won + dt
         -- shortcut: the last room loops to the first, upgrade when the hub exists
         if won >= NEXT then enterRoom(roomIndex % #rooms + 1) end
     elseif shown.altar == 0 and not queue[1] then
         won = 0
+        sound.duck(PULSE)
     end
 end
 
@@ -120,18 +151,25 @@ function love.keypressed(key)
     if won then return end
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
-        cursor[1] = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
-        cursor[2] = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
+        local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
+        local y = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
+        if x ~= cursor[1] or y ~= cursor[2] then
+            cursor = { x, y }
+            sound.play("click")
+            listen(x, y)
+        end
     elseif key == "space" or key == "return" or key == "e" then
         rotateAtCursor(1)
     elseif key == "q" then
         rotateAtCursor(-1)
     elseif key == "z" and #history > 0 then
         dirs = table.remove(history)
+        sound.undo()
         ripple()
     elseif key == "r" then
         remember()
         reset()
+        sound.play("clack")
         ripple()
     end
 end
@@ -142,15 +180,30 @@ local function viewport()
     return math.floor((ww - W * scale) / 2), math.floor((wh - H * scale) / 2), scale
 end
 
-function love.mousepressed(mx, my, button)
-    if won then return end
+-- The room tile under a window position, or nil outside the room.
+local function tileAt(mx, my)
     local vx, vy, scale = viewport()
     local x = math.floor(((mx - vx) / scale - OX) / TILE)
     local y = math.floor(((my - vy) / scale - OY) / TILE)
-    if button <= 2 and x >= 0 and x < level.w and y >= 0 and y < level.h then
+    if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
+end
+
+function love.mousepressed(mx, my, button)
+    if won then return end
+    local x, y = tileAt(mx, my)
+    if button <= 2 and x then
+        if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
         cursor = { x, y }
         rotateAtCursor(button == 2 and -1 or 1)
     end
+end
+
+function love.mousemoved(mx, my)
+    if won then return end
+    local x, y = tileAt(mx, my)
+    local tile = x and x .. "," .. y
+    if tile ~= hover and x then listen(x, y) end
+    hover = tile
 end
 
 local function center(pos)

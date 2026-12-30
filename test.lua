@@ -48,3 +48,18 @@ end
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altar = graph.evaluate(rooms[3], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altar == 2)
+
+-- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
+local data, reversed = require("sound").build()
+local function check(name, d, loop)
+    local n, peak = d:getSampleCount(), 0
+    for i = 0, n - 1 do peak = math.max(peak, math.abs(d:getSample(i))) end
+    assert(peak > 0.1 and peak < 0.999, name .. " peaks at " .. peak)
+    if loop then
+        assert(math.abs(d:getSample(0) - d:getSample(n - 1)) < 0.1, name .. " jumps where it loops")
+    else
+        assert(math.abs(d:getSample(n - 1)) < 0.01, name .. " ends with a pop")
+    end
+end
+for name, d in pairs(data) do check(name, d, name == "hum" or name == "bus") end
+for name, d in pairs(reversed) do check("reversed " .. name, d) end

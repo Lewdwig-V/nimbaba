@@ -12,4 +12,5 @@ function love.conf(t)
     t.modules.joystick = false
     t.modules.window = not testing
     t.modules.graphics = not testing
+    t.modules.audio = not testing
 end

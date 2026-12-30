@@ -91,3 +91,30 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
 3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles in the secret post-game wing.
+
+---
+
+### 6. Soundscape: an Occult Oscilloscope
+
+The board sounds like a subterranean machine waking up in the dark. Every sound is **tactile, slightly uneasy and rule-bound**:
+
+* **Never a reward:** no fanfares, scales or friendly dings. A win satisfies an ancient equation.
+* **Never a hint:** sound repeats what the screen already shows. It never points at an answer.
+* **Never needed:** the game is fully playable muted. No spoken words, either.
+
+| When | Sound |
+|---|---|
+| Always | A faint mains hum: the room is powered on |
+| The cursor moves | A dry relay click |
+| A pivot turns, or the room resets | A heavier solenoid clack |
+| The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
+| The rune is $*0$ | Dead air: even the hum cuts out for a moment |
+| The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
+| Layers cancel at the altar | An implosive *thwip* |
+| The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
+| Undo | The start of the last sound, backwards, with a tape squeak |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with bouncing clicks, higher and faster the more layers remain |
+
+The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
+
+**Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), a stuttering tape-snag for loops, and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.

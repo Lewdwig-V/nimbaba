@@ -148,6 +148,7 @@ local MOVES = {
 }
 
 function love.keypressed(key)
+    if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won then return end
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
@@ -311,6 +312,8 @@ local ICON = {
     A = { ".###.", "#...#", "#####", "#...#", "#...#" },
     S = { ".####", "#....", ".###.", "....#", "####." },
     D = { "####.", "#...#", "#...#", "#...#", "####." },
+    R = { "####.", "#...#", "####.", "#..#.", "#...#" },
+    M = { "#...#", "##.##", "#.#.#", "#...#", "#...#" },
     clockwise = {
         "..####..#",
         ".#....#.#",
@@ -330,6 +333,24 @@ local ICON = {
         "..#.....#",
         "........#",
         "...#####.",
+    },
+    reset = {
+        "#...#...#",
+        "#..##..##",
+        "#.###.###",
+        "#########",
+        "#.###.###",
+        "#..##..##",
+        "#...#...#",
+    },
+    speaker = {
+        "...#...#.",
+        "..##.#..#",
+        "####..#.#",
+        "####..#.#",
+        "####..#.#",
+        "..##.#..#",
+        "...#...#.",
     },
 }
 
@@ -367,25 +388,31 @@ local function drawControls()
     if roomIndex ~= 1 or away >= 1 then return end
     local y = 178 + math.floor(math.max(0, away) * 40)
     love.graphics.setColor(0, 0, 0)
-    love.graphics.rectangle("fill", 44, y - 17, 232, 34)
-    stroke({ 44, y - 17, 276, y - 17, 276, y + 17, 44, y + 17, 44, y - 17 }, DIM, 1)
+    love.graphics.rectangle("fill", 8, y - 17, 304, 34)
+    stroke({ 8, y - 17, 312, y - 17, 312, y + 17, 8, y + 17, 8, y - 17 }, DIM, 1)
 
-    drawKey("W", 68, y - 7)
-    drawKey("A", 55, y + 6)
-    drawKey("S", 68, y + 6)
-    drawKey("D", 81, y + 6)
-    drawBrackets(100, y, 7, 3)
+    drawKey("W", 32, y - 7)
+    drawKey("A", 19, y + 6)
+    drawKey("S", 32, y + 6)
+    drawKey("D", 45, y + 6)
+    drawBrackets(64, y, 7, 3)
 
-    drawKey("Q", 128, y)
-    drawMouse(1, 143, y)
-    drawIcon("clockwise", 158, y, ORANGE, true)
-    drawPivot(172, y)
-    drawIcon("clockwise", 186, y, ORANGE)
-    drawMouse(-1, 201, y)
-    drawKey("E", 216, y)
+    drawKey("Q", 88, y)
+    drawMouse(1, 103, y)
+    drawIcon("clockwise", 118, y, ORANGE, true)
+    drawPivot(132, y)
+    drawIcon("clockwise", 146, y, ORANGE)
+    drawMouse(-1, 161, y)
+    drawKey("E", 176, y)
 
-    drawKey("Z", 246, y)
-    drawIcon("undo", 261, y, WHITE)
+    drawKey("Z", 202, y)
+    drawIcon("undo", 217, y, WHITE)
+
+    drawKey("R", 241, y)
+    drawIcon("reset", 256, y, WHITE)
+
+    drawKey("M", 280, y)
+    drawIcon("speaker", 296, y, WHITE)
 end
 
 local function drawRoom()

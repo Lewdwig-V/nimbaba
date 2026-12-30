@@ -1,0 +1,5 @@
+-- Rooms in play order.
+return {
+    require("levels.first_light"),
+    require("levels.twin_echoes"),
+}

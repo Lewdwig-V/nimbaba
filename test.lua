@@ -33,6 +33,7 @@ local EXPECTED = {
     { start = "2,1", states = 9, solution = "4,3" },
     { start = "4,1", states = 9, solution = "3,3" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
+    { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
 for i, level in ipairs(rooms) do

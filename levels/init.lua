@@ -4,4 +4,5 @@ return {
     require("levels.second_light"),
     require("levels.twin_echoes"),
     require("levels.relay"),
+    require("levels.loose_end"),
 }

@@ -1,6 +1,7 @@
 -- Teaches turning a pivot, that pointing at a ring makes a dot, and that matching runes cancel.
 -- The pivot starts on a dot, which leaves its node a ring: the smallest rune missing.
 return {
+    name = "First Light",
     w = 11,
     h = 5,
     altar = { 5, 1 },

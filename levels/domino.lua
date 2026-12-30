@@ -1,6 +1,7 @@
 -- Teaches nothing new: one turn, B's, runs through the room and changes two of R's three runes at once.
 -- Found by tools/search.mjs: one solution in 243 states.
 return {
+    name = "Domino",
     tile = 16,
     w = 19,
     h = 12,

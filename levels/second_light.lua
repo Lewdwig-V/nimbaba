@@ -1,6 +1,7 @@
 -- Teaches that pointing at both a ring and a dot makes a diamond.
 -- The right half is First Light plus a second pivot; the locked left half mirrors it solved.
 return {
+    name = "Second Light",
     w = 13,
     h = 7,
     altar = { 6, 1 },

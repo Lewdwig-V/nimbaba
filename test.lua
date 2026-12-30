@@ -42,6 +42,7 @@ for i, level in ipairs(rooms) do
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
     local solutions, states = solve(level)
     local want = EXPECTED[i]
+    assert(level.name:match("^[%a ]+$"), "room " .. i .. " needs a name made of letters")
     assert(table.concat(start, ",") == want.start, "room " .. i .. " starts elsewhere")
     assert(states == want.states, "room " .. i .. " has " .. states .. " states")
     assert(#solutions == 1 and solutions[1] == want.solution,

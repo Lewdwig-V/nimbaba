@@ -1,0 +1,80 @@
+# Nimbaba - deterministic, turn-based puzzle game with the **Babacore** aesthetic
+
+Here is a concrete blueprint for the game's visual language, core mechanics, progression architecture, and a worked puzzle sketch.
+
+---
+
+### 1. The Babacore Visual Language (Zero Numbers)
+
+Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a stark black background—fits a deterministic nimber puzzle like a glove. 
+Think *Baba Is You* meets *The Witness*: zero tutorial text, pure visual deduction, and a world map that lets veterans walk straight past the early gates if they already deduce the algebra.
+
+Players never see `0, 1, 2, 3, 4` or `XOR`. Instead, every nimber is a **composite geometric rune** made of overlapping concentric rings/pips representing powers of two:
+
+* **$*0$ (Null / Empty):** A faint, hollow dotted circle. Completely inert; represents a dead end or a solved $\mathcal{P}$-position.
+* **$*1$ (The Spark):** A tiny solid central dot.
+* **$*2$ (The Bar):** A crisp horizontal diamond or twin vertical ticks surrounding the center.
+* **$*4$ (The Frame):** A bold outer square outline.
+* **$*8$ (The Crown):** Four corner chevrons outside the square.
+
+**Why this makes nim-addition ($\oplus$) effortless:**
+Any nimber from $*0$ to $*15$ is literally just the **visual superposition** of those four glyphs inside one tile (e.g., $*5$ is a square with a central dot; $*6$ is a square with a diamond).
+
+* When two runes combine via **nim-addition ($\oplus$)**, you simply overlay them: any matching glyph layer flashes white and **annihilates**, while non-matching layers remain. Players learn $5 \oplus 3 = 6$ visually before they ever translate it to binary.
+
+---
+
+### 2. Core Grid & Graph Mechanics
+
+Every level is a deterministic, turn-based puzzle on a square grid populated by **Nodes** connected by **Directed Bridges** (one-way energy conduits), plus a player-controlled **Cursor** (or little pixel avatar) that can toggle, rotate, or place a limited inventory of tiles.
+
+#### A. The $\text{mex}$ Rule (Graph Evaluation)
+
+Every node automatically computes its own rune based on the nodes its outgoing bridges point to:
+
+* A node with **no outgoing bridges** (a sink) defaults to **$*0$** (hollow circle).
+* A node pointing *only* to $*0$ becomes **$*1$** (dot).
+* A node pointing to $*0$ and $*1$ becomes **$*2$** (diamond).
+* In general, a node displays the **smallest glyph combination missing** from its immediate downstream neighbors ($\text{mex}$).
+
+If you rotate a bridge or block a path with a wall tile, the change ripples backward across the graph in a crisp, rhythmic domino animation (`tick-tick-tick`), updating every upstream node's rune.
+
+#### B. Disjunctive Sum Gates ($\oplus$ / Bridge Relays)
+
+When multiple independent sub-graphs feed into a **Collector Altar** (the level's exit lock), the Altar doesn't take the $\text{mex}$—it takes the **nim-sum ($\oplus$)** of all incoming runes, visually overlaying their glyph layers on the door.
+
+* **Win Condition:** Every Collector Altar in the room must be reduced to **$*0$** (all glyph layers cancelled out into a hollow circle) simultaneously, or match the exact target rune etched into the exit gate.
+
+---
+
+### 3. Progression & Non-Linear Hub (Welcoming Both Audiences)
+
+To satisfy both casual spatial thinkers and seasoned combinatorial game theorists without boring either group:
+
+* **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
+* **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
+
+---
+
+### 4. Sample Puzzle Sketch: *"Twin Echoes"* (Mid-Tier)
+
+To see how clean a puzzle feels in practice:
+
+* **Setup:** Two separate mini-graphs (**Left** and **Right**) both feed into a single **Exit Altar** (which requires **$*0$** to open).
+* The **Left graph** is locked (you cannot edit it) and currently outputs **$*3$** (`Dot + Diamond`).
+* The **Right graph** has 4 nodes and 2 rotatable bridge tiles. Currently, its output node points only to a $*0$ sink, so it outputs **$*1$** (`Dot`).
+
+
+* **Current Altar State:** $*3 \oplus *1 = *2$ (`Diamond` remains lit; the two `Dots` cancelled each other out). The door stays shut.
+* **The Goal:** Rewire the **Right graph** using your 2 rotatable bridges so its output node points to *all three* of the $*0$ sink, the $*1$ node and the $*2$ node ($\text{mex}\{0,1,2\} = 3$), forcing the Right output to become **$*3$** (`Dot + Diamond`).
+* **The Payoff:** Both `Dot` and `Diamond` layers cancel at the Altar ($*3 \oplus *3 = *0$), the door flashes into a hollow ring, and opens.
+
+---
+
+### 5. Late-Game World Twists (Keeping It Fresh)
+
+Once players master $\text{mex}$ and $\oplus$, each new world introduces a single pure-logic twist without adding clutter:
+
+1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
+2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
+3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles in the secret post-game wing.

@@ -1,0 +1,279 @@
+local graph = require("graph")
+local level = require("levels.twin_echoes")
+
+local W, H, TILE = 320, 200, 24
+local OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
+local TICK, FLASH = 0.14, 0.5
+
+local WHITE = { 1, 1, 1 }
+local DIM = { 0.33, 0.35, 0.45 }
+local FAINT = { 0.13, 0.13, 0.19 }
+local ORANGE = { 1, 0.55, 0.15 }
+local GOLD = { 0.95, 0.8, 0.35 }
+local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
+
+local canvas, time, frame = nil, 0, 0
+local dirs, history = {}, {}
+local cursor = { 9, 4 }
+local shown = {}       -- runes on screen, which lag behind the real values during a ripple
+local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
+local queue, wait = {}, 0
+local open = 0         -- door animation, 0 shut to 1 open
+
+-- Queue every rune that is out of date, sinks first, so the change runs up the graph.
+local function ripple()
+    local values, altar, order = graph.evaluate(level, dirs)
+    queue, wait = {}, TICK
+    for _, name in ipairs(order) do
+        if shown[name] ~= values[name] then table.insert(queue, { name, values[name] }) end
+    end
+    if shown.altar ~= altar then table.insert(queue, { "altar", altar }) end
+end
+
+local function reset()
+    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+end
+
+local function remember()
+    table.insert(history, { unpack(dirs) })
+end
+
+local function rotateAtCursor()
+    for i, p in ipairs(level.pivots) do
+        if p.pos[1] == cursor[1] and p.pos[2] == cursor[2] then
+            remember()
+            dirs[i] = graph.rotate(level, i, dirs[i])
+            ripple()
+        end
+    end
+end
+
+function love.load(args)
+    if args[1] == "test" then
+        local ok, err = pcall(require, "test")
+        print(ok and "ok" or err)
+        os.exit(ok and 0 or 1)
+    end
+    love.graphics.setDefaultFilter("nearest", "nearest")
+    canvas = love.graphics.newCanvas(W, H)
+    reset()
+    local values, altar = graph.evaluate(level, dirs)
+    shown = values
+    shown.altar = altar
+end
+
+function love.update(dt)
+    time = time + dt
+    frame = math.floor(time * 5) % 3
+    for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
+
+    wait = wait - dt
+    if queue[1] and wait <= 0 then
+        local name, value = unpack(table.remove(queue, 1))
+        local bits = graph.xor(shown[name], value)
+        if name == "altar" then
+            -- Flash the layers that meet and cancel, not only the ones that changed.
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                local count = 0
+                for _, input in ipairs(level.inputs) do
+                    if graph.has(shown[input], layer) then count = count + 1 end
+                end
+                if count > 1 and not graph.has(bits, layer) then bits = bits + layer end
+            end
+        end
+        shown[name] = value
+        flash[name] = { t = FLASH, bits = bits }
+        wait = TICK
+    end
+
+    local goal = (shown.altar == 0 and not queue[1] and (not flash.altar or flash.altar.t == 0)) and 1 or 0
+    open = open + math.max(-dt * 3, math.min(dt * 3, goal - open))
+end
+
+local MOVES = {
+    up = 1, right = 2, down = 3, left = 4,
+    w = 1, d = 2, s = 3, a = 4,
+}
+
+function love.keypressed(key)
+    if MOVES[key] then
+        local step = graph.STEP[MOVES[key]]
+        cursor[1] = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
+        cursor[2] = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
+    elseif key == "space" or key == "return" then
+        rotateAtCursor()
+    elseif key == "z" and #history > 0 then
+        dirs = table.remove(history)
+        ripple()
+    elseif key == "r" then
+        remember()
+        reset()
+        ripple()
+    end
+end
+
+local function viewport()
+    local ww, wh = love.graphics.getDimensions()
+    local scale = math.max(1, math.floor(math.min(ww / W, wh / H)))
+    return math.floor((ww - W * scale) / 2), math.floor((wh - H * scale) / 2), scale
+end
+
+function love.mousepressed(mx, my, button)
+    local vx, vy, scale = viewport()
+    local x = math.floor(((mx - vx) / scale - OX) / TILE)
+    local y = math.floor(((my - vy) / scale - OY) / TILE)
+    if button == 1 and x >= 0 and x < level.w and y >= 0 and y < level.h then
+        cursor = { x, y }
+        rotateAtCursor()
+    end
+end
+
+local function center(pos)
+    return OX + pos[1] * TILE + TILE / 2, OY + pos[2] * TILE + TILE / 2
+end
+
+-- 0 or 1, fixed for each seed and animation frame.
+local function jitter(seed)
+    local n = math.sin(seed * 12.9898 + frame * 78.233) * 43758.5453
+    return math.floor((n - math.floor(n)) * 2)
+end
+
+-- Every shape is a chunky line through these points, with each corner wobbling a pixel.
+local function stroke(points, color, size)
+    love.graphics.setColor(color)
+    size = size or 2
+    local px, py
+    for i = 1, #points, 2 do
+        local x, y = points[i], points[i + 1]
+        x, y = x + jitter(x * 3 + y), y + jitter(x + y * 5)
+        if px then
+            local n = math.max(1, math.ceil(math.max(math.abs(x - px), math.abs(y - py))))
+            for s = 0, n do
+                local t = s / n
+                love.graphics.rectangle("fill", math.floor(px + (x - px) * t - size / 2 + 0.5),
+                    math.floor(py + (y - py) * t - size / 2 + 0.5), size, size)
+            end
+        end
+        px, py = x, y
+    end
+end
+
+local GLYPH = {
+    [1] = function(x, y, c) stroke({ x, y, x, y }, c, 4) end,
+    [2] = function(x, y, c) stroke({ x, y - 6, x + 6, y, x, y + 6, x - 6, y, x, y - 6 }, c) end,
+    [4] = function(x, y, c) stroke({ x - 8, y - 8, x + 8, y - 8, x + 8, y + 8, x - 8, y + 8, x - 8, y - 8 }, c) end,
+    [8] = function(x, y, c)
+        for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+            stroke({ x + s[1] * 7, y + s[2] * 11, x + s[1] * 11, y + s[2] * 11, x + s[1] * 11, y + s[2] * 7 }, c)
+        end
+    end,
+}
+
+local function drawRune(name, x, y)
+    local f = flash[name]
+    local flashing = f and f.t > 0
+    if shown[name] == 0 and not flashing then
+        love.graphics.setColor(DIM)
+        for i = 0, 7 do
+            local a = i * math.pi / 4 + frame * 0.12
+            love.graphics.rectangle("fill", math.floor(x + math.cos(a) * 6), math.floor(y + math.sin(a) * 6), 2, 2)
+        end
+    end
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        if flashing and graph.has(f.bits, layer) then
+            GLYPH[layer](x, y, WHITE)
+        elseif graph.has(shown[name], layer) then
+            GLYPH[layer](x, y, LAYER_COLOR[layer])
+        end
+    end
+end
+
+-- A bridge through tile positions, stopping short of the last one with an arrowhead.
+local function drawBridge(tiles, color, gap)
+    local points = {}
+    for _, pos in ipairs(tiles) do
+        local x, y = center(pos)
+        table.insert(points, x)
+        table.insert(points, y)
+    end
+    local n = #points
+    local dx, dy = points[n - 1] - points[n - 3], points[n] - points[n - 2]
+    local len = math.sqrt(dx * dx + dy * dy)
+    dx, dy = dx / len, dy / len
+    local x, y = points[n - 1] - dx * gap, points[n] - dy * gap
+    points[n - 1], points[n] = x, y
+    stroke(points, color)
+    stroke({ x - dx * 5 - dy * 4, y - dy * 5 + dx * 4, x, y, x - dx * 5 + dy * 4, y - dy * 5 - dx * 4 }, color)
+end
+
+local function drawRoom()
+    love.graphics.setColor(FAINT)
+    for gx = 0, level.w - 1 do
+        for gy = 0, level.h - 1 do
+            local x, y = center({ gx, gy })
+            love.graphics.rectangle("fill", x, y, 1, 1)
+        end
+    end
+
+    for _, b in ipairs(level.bridges) do
+        local tiles = { level.nodes[b[1]] }
+        for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
+        table.insert(tiles, level.nodes[b[2]])
+        drawBridge(tiles, DIM, 13)
+    end
+    for _, name in ipairs(level.inputs) do
+        drawBridge({ level.nodes[name], level.altar }, GOLD, 20)
+    end
+    for i, p in ipairs(level.pivots) do
+        local x, y = center(p.pos)
+        local fx, fy = center(level.nodes[p.from])
+        stroke({ fx, fy, x, y }, ORANGE)
+        local target = graph.target(level, i, dirs[i])
+        if target then
+            drawBridge({ p.pos, level.nodes[target] }, ORANGE, 13)
+        else
+            local step = graph.STEP[dirs[i]]
+            stroke({ x, y, x + step[1] * 11, y + step[2] * 11 }, ORANGE)
+        end
+    end
+
+    for name, pos in pairs(level.nodes) do
+        local x, y = center(pos)
+        love.graphics.setColor(0, 0, 0)
+        love.graphics.circle("fill", x, y, 11)
+        drawRune(name, x, y)
+    end
+
+    for _, p in ipairs(level.pivots) do
+        local x, y = center(p.pos)
+        love.graphics.setColor(ORANGE)
+        love.graphics.circle("fill", x, y, 5)
+        love.graphics.setColor(0, 0, 0)
+        love.graphics.circle("fill", x, y, 2)
+    end
+
+    -- The altar's two door halves slide apart when it reads empty.
+    local x, y = center(level.altar)
+    drawRune("altar", x, y)
+    local slide = math.floor(open * 12)
+    local color = open == 1 and WHITE or GOLD
+    stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
+    stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
+    stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
+    stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
+
+    x, y = center(cursor)
+    for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+        stroke({ x + s[1] * 6, y + s[2] * 10, x + s[1] * 10, y + s[2] * 10, x + s[1] * 10, y + s[2] * 6 }, WHITE, 1)
+    end
+end
+
+function love.draw()
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0, 0, 0)
+    drawRoom()
+    love.graphics.setCanvas()
+    love.graphics.setColor(1, 1, 1)
+    local vx, vy, scale = viewport()
+    love.graphics.draw(canvas, vx, vy, 0, scale, scale)
+end

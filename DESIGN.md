@@ -8,7 +8,7 @@ Here is a concrete blueprint for the game's visual language, core mechanics, pro
 
 The game never explains itself in words. It should feel a little cryptic at first, and players work out the rules by experimenting. We guide them gently, through **progressive disclosure**:
 
-* **No text, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room.
+* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts. It has letters on keys, but no words.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.

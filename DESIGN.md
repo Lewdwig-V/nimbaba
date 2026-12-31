@@ -84,7 +84,8 @@ Five rooms introduce the rules. The rest add no new ones: they reinforce what pl
 | 8. Breather | A simpler chain, set off by aiming at nothing |
 | 9. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
 | 10. Tangle | Crossing lines, with one rune feeding both parts of the answer |
-| 11. Boss *(to build)* | Everything at once, with two altars and, for the first time, a solved example that can't be copied |
+| 11. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
+| 12. The Real Test | The boss: everything at once, with seven pivots and a long chain |
 
 Arrows that circle back on themselves are a new rule, so they wait for the next world.
 

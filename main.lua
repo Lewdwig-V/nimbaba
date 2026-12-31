@@ -9,7 +9,7 @@ local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.sec
 
 local W, H = 320, 200
 local TILE -- pixels, set by each room
-local TICK, FLASH = 0.14, 0.5
+local TICK, FLASH = 0.2, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room. It waits at the iris
 -- until the player leaves by the altar. Until then the room can still be played, and a change shuts the door again.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
@@ -47,7 +47,9 @@ local options = {}     -- what each rune looks at
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
-local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
+local queue, wait, hop = {}, 0, 0 -- queue: the steps to come, each a list of changes; hop: steps so far in this ripple
+local stepped = {}     -- name -> the step of this ripple in which it changed
+local argued = 0       -- when the jam on screen began, so that it starts with a look
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
@@ -76,7 +78,7 @@ end
 -- What a rune shows right now. Jammed ones swing between two values.
 local function face(name)
     if level.altars[name] then return shown[name] + (jammed[name] or 0) end
-    return jammed[name] and math.floor(time / BEAT) % 2 == 1 and jammed[name] or shown[name]
+    return jammed[name] and math.floor((time - argued) / BEAT) % 2 == 1 and jammed[name] or shown[name]
 end
 
 -- A jammed altar never opens, whatever it shows.
@@ -91,17 +93,31 @@ local function residue()
     sound.residue(values, jam)
 end
 
--- Queue every rune that is out of date, sinks first, so the change runs up the graph.
+-- Queue every rune that is out of date, sinks first, so the change runs up the graph. Runes that jam do it together,
+-- because none of them comes first.
 local function ripple()
     local values, altars, order, jams, looks = graph.evaluate(level, dirs)
     options = looks
-    queue, wait, hop = {}, TICK, 0
+    queue, wait, hop, stepped = {}, TICK, 0, {}
+    local jam
     for _, name in ipairs(order) do
-        if shown[name] ~= values[name] or jammed[name] ~= jams[name] then table.insert(queue, { name, values[name], jams[name] }) end
+        if shown[name] ~= values[name] or jammed[name] ~= jams[name] then
+            local step = jams[name] and jam or {}
+            if not step[1] then table.insert(queue, step) end
+            if jams[name] then jam = step end
+            table.insert(step, { name, values[name], jams[name] })
+        end
     end
     for i, value in ipairs(altars) do
-        if shown[i] ~= value or jammed[i] ~= jams[i] then table.insert(queue, { i, value, jams[i] }) end
+        if shown[i] ~= value or jammed[i] ~= jams[i] then table.insert(queue, { { i, value, jams[i] } }) end
     end
+end
+
+-- Whether a rune or altar is changing, or about to, because of one that changed earlier in this ripple.
+local function answers(name, source)
+    local at = flash[name] and flash[name].t > 0 and stepped[name]
+    for _, change in ipairs(queue[1] or {}) do if change[1] == name then at = hop end end
+    return at and stepped[source] and stepped[source] < at
 end
 
 local function reset()
@@ -312,29 +328,35 @@ function love.update(dt)
 
     wait = wait - dt
     if queue[1] and wait <= 0 then
-        local name, value, jam = unpack(table.remove(queue, 1))
-        local bits = graph.xor(shown[name], value)
-        local cancelled = false
-        if level.altars[name] and not jam then
-            -- Flash the layers that meet and cancel, not only the ones that changed.
-            for _, layer in ipairs({ 1, 2, 4, 8 }) do
-                local count = 0
-                for _, input in ipairs(level.altars[name].inputs) do
-                    if graph.has(shown[input], layer) then count = count + 1 end
-                end
-                if count > 1 then
-                    cancelled = true
-                    if not graph.has(bits, layer) then bits = bits + layer end
+        local cancelled, calm = false, true
+        for name in pairs(level.nodes) do calm = calm and not jammed[name] end
+        for _, change in ipairs(table.remove(queue, 1)) do
+            local name, value, jam = unpack(change)
+            local bits = graph.xor(shown[name], value)
+            if level.nodes[name] and jam then
+                if calm then argued = time end
+                bits = graph.xor(value, jam) -- what it argues about, even if it shows the same as before
+            elseif level.altars[name] and not jam then
+                -- Flash the layers that meet and cancel, not only the ones that changed.
+                for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                    local count = 0
+                    for _, input in ipairs(level.altars[name].inputs) do
+                        if graph.has(shown[input], layer) then count = count + 1 end
+                    end
+                    if count > 1 then
+                        cancelled = true
+                        if not graph.has(bits, layer) then bits = bits + layer end
+                    end
                 end
             end
+            shown[name], jammed[name], stepped[name] = value, jam, hop
+            flash[name] = { t = FLASH, bits = bits }
         end
-        shown[name], jammed[name] = value, jam
         residue()
-        flash[name] = { t = FLASH, bits = bits }
         if cancelled then
             sound.play("thwip")
         else
-            sound.play("tick", 2 ^ (hop * 2.1 / 12)) -- a whole tone per hop, slightly sharp
+            sound.play("tick", 2 ^ (hop * 2.1 / 12)) -- a whole tone per step, slightly sharp
         end
         hop = hop + 1
         wait = TICK * 0.9 ^ hop
@@ -839,7 +861,7 @@ local function drawLook(tiles)
         if before then total = total + math.sqrt((x - before[1]) ^ 2 + (y - before[2]) ^ 2) end
         points[i] = { x, y, total }
     end
-    local t = (time / BEAT % 1 - 0.2) / 0.8
+    local t = ((time - argued) / BEAT % 1 - 0.2) / 0.8
     if t < 0 then return end
     love.graphics.setColor(WHITE)
     for tail = 0, 2 do
@@ -1168,9 +1190,11 @@ local function drawRoom()
         return focus and (not won or won == IRIS) and focus[1] == pos[1] and focus[2] == pos[2]
     end
     -- Pointing at a rune or an altar lights the arrows it is worked out from, and tints those of whatever relies on it.
+    -- A ripple lights the arrows that each step follows.
     local function tint(color, owner, source)
-        if pointedAt(owner) then return WHITE end
-        if not source or not pointedAt(source) then return color end
+        local pos = level.altars[owner] and level.altars[owner].pos or level.nodes[owner]
+        if pointedAt(pos) or answers(owner, source) then return WHITE end
+        if not pointedAt(level.nodes[source]) then return color end
         return { (color[1] + 1) / 2, (color[2] + 1) / 2, (color[3] + 1) / 2 }
     end
     -- Pointing at an altar also fades the layers that cancel in the runes that feed it.
@@ -1217,13 +1241,13 @@ local function drawRoom()
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, tint(DIM, level.nodes[b[1]], level.nodes[b[2]]), 13)
+        drawBridge(tiles, tint(DIM, b[1], b[2]), 13)
         if graph.locked(options, jammed, b[1], b[2]) then table.insert(looks, tiles) end
     end
     frame = moving
-    for _, altar in ipairs(level.altars) do
+    for i, altar in ipairs(level.altars) do
         for _, name in ipairs(altar.inputs) do
-            drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, altar.pos, level.nodes[name]), 20)
+            drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, i, name), 20)
         end
     end
     for i, p in ipairs(level.pivots) do
@@ -1231,7 +1255,7 @@ local function drawRoom()
         local fx, fy = center(level.nodes[p.from])
         local target = graph.target(level, i, dirs[i])
         -- An arrow that hits nothing doesn't count, so it has no head, and pointing at its rune doesn't light it.
-        local color = target and tint(ORANGE, level.nodes[p.from], level.nodes[target]) or ORANGE
+        local color = target and tint(ORANGE, p.from, target) or ORANGE
         stroke({ fx, fy, x, y }, color)
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)

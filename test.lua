@@ -74,6 +74,9 @@ for _, case in ipairs({
     end
     checkJam(values, jams, options)
 end
+-- A ripple follows this order, so a rune comes after what it sees, even when it could settle sooner.
+local _, order = graph.settle({ x = { "y" }, y = { "z" }, z = {} })
+assert(table.concat(order) == "zyx", "settles in the order " .. table.concat(order))
 assert(not pcall(checkJam, { a = 2, b = 1, c = 0 }, { a = 0, b = 0, c = 1 }, { a = { "b", "c" }, b = { "c" }, c = { "a" } }),
     "missed a jam that has one answer")
 

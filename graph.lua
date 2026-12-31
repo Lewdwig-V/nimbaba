@@ -65,16 +65,24 @@ function graph.settle(options)
         for _, o in ipairs(options[name]) do if from[o] then set[from[o]] = true end end
         return set
     end
-    local grew
+    -- Runes that see only settled ones go first, or a ripple could reach a rune before the one that changed it.
+    local grew, early
     repeat
         grew = false
         for _, name in ipairs(names) do
             if not values[name] then
-                local m, sure = mex(seen(name, values)), true
-                for _, o in ipairs(options[name]) do sure = sure and (values[o] or seen(o, values)[m]) end
-                if sure then values[name], grew = m, true order[#order + 1] = name end
+                local m, sure, known = mex(seen(name, values)), true, true
+                for _, o in ipairs(options[name]) do
+                    known = known and values[o]
+                    sure = sure and (values[o] or seen(o, values)[m])
+                end
+                if known or early and sure then
+                    values[name], grew, early = m, true, false
+                    order[#order + 1] = name
+                end
             end
         end
+        if not grew and not early then grew, early = true, true end
     until not grew
     -- Let the rest answer each other for a while, until all that is left is the swing between two values.
     local now, jammed = {}, {}

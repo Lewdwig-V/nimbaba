@@ -199,3 +199,36 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
 **Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), a stuttering tape-snag for loops, and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
+
+---
+
+### 7. The Secret *(provisional, and a spoiler)*
+
+> **Provisional.** Nothing here is built or settled. It waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+
+**This was always a two-player game.** In Nim, a position worth $*0$ is lost for whoever has to move next. The grey arrows are the other player's moves, already made. Players answer them until the altar holds nothing, which leaves the other player to move and lose. Then the door opens, and by going through it, players take that turn themselves. Every time.
+
+* **Where the runes go:** nowhere. The altar doesn't eat them. Players build the reflection of what the other one put down, and twins vanish.
+* **What It is:** everything is what it cannot see, so It is whatever is missing from everyone's view. It can never be pointed at, and the game never shows or names it.
+* **What the doors are:** how It avoids losing.
+
+**The other ending: don't go through the door.** Once Knock has been beaten, solve the last room again and stay.
+
+1. The hopping slows, then stops.
+2. A rune that can never change hops.
+3. A grey arrow turns by itself. It has had to move at last.
+4. The altar fills with $*8$, whose whistle no room has ever used.
+
+This breaks two rules players have learned to trust: grey never changes, and a solved room waits for them. It may only ever happen here, once, or those rules stop meaning anything. So until then:
+
+* No room in the first world may show $*8$.
+* A solved room must never hurry players, or hint that staying does something.
+
+**Hidden in the names:** letters are numbers built like runes, so words can cancel as altars do. BABA comes to exactly $*0$, which makes NIMBABA worth the same as NIM.
+
+**Still open:**
+
+* What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
+* How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
+* Whether staying in any other room does anything at all.
+* Whether Knock is the right thing to ask for first.

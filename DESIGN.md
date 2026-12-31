@@ -84,9 +84,25 @@ Five rooms introduce the rules. The rest add no new ones: they reinforce what pl
 | 8. Breather | A simpler chain, set off by aiming at nothing |
 | 9. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
 | 10. Tangle | Crossing lines, with one rune feeding both parts of the answer |
-| 11. Boss *(to build)* | Everything at once, with two altars and, for the first time, no solved example |
+| 11. Boss *(to build)* | Everything at once, with two altars and, for the first time, a solved example that can't be copied |
 
 Arrows that circle back on themselves are a new rule, so they wait for the next world.
+
+#### Checking a Room
+
+Every new room answers these before it goes in:
+
+| Check | Question |
+|---|---|
+| State space | How many pivots, and how many settings in all? (Three per pivot, multiplied together) |
+| One solution | Is there exactly one, and does every pivot matter? |
+| Deduction path | Can a player work out what each altar needs from what it shows, without turning anything? |
+| Tempting wrong answer | What will players try first, and does its failure teach them something? |
+| Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
+| Brute-force resistance | How many presses does a player who isn't thinking need? |
+| One new idea | What does it teach or subvert that the room before didn't? |
+| Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? |
+| Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
 ---
 

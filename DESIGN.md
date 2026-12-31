@@ -144,7 +144,24 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each: thi
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
-Arrows that circle back on themselves are a new rule, so they wait for the next world.
+#### The Second World: Twins Jam
+
+Arrows can now circle back. The rule stays the same, a rune is what it cannot see, but it can have nowhere to stand:
+
+* **Two runes that look at each other settle if they would differ on their own**, and each stays what it was. If they would match, they **jam**: neither gives way.
+* **A longer ring of arrows jams too**, until one rune in it can see a ring outside the loop.
+* **A jammed rune never cancels**, not even with another jammed one, so an altar it feeds can't open.
+* **A jam doesn't always spread.** A rune that looks at a jammed one can still settle, if the jammed one can see that rune's value.
+* **Every jam must be one a player can prove.** In a few loops of three, the rule says "jammed" although careful reasoning finds a single answer. No room may show one, in any setting.
+
+The rest of the world turns what the first one taught against the player, who has to get creative. Candidates:
+
+| Habit from the first world | How it could turn |
+|---|---|
+| Copy the solved half: twins cancel | Twins that look at each other jam. Two runes that look at each other can never cancel each other at all |
+| Aim at nothing to make a ring | A loop with no way out jams |
+| Any arrow to a rune helps to build | In a plain ring of arrows, looking out at a dot doesn't free it. Only a ring does |
+| Work up the chain from the bottom | A loop has no bottom. Cover it, and ask what each rune would be alone |
 
 #### Checking a Room
 
@@ -187,6 +204,13 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
 3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
+
+**Two more pivots to consider.** Neither belongs to a world yet, and neither is needed for $*4$, which takes four arrows out: Knock has one. They are separate mechanics:
+
+* **Diagonal-only pivots** turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
+* **Eight-way pivots** are more *choice*: seven ways each, so six would make 117,649 settings. They suit small rooms with one or two of them, where the question is which of many targets to pick. $*8$ takes eight arrows out, so it may want them.
+
+Fixed arrows can already run diagonally.
 
 ---
 

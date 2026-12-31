@@ -31,6 +31,14 @@
   // Inside an itch.io frame, keys only arrive once the frame has focus.
   addEventListener("mousedown", () => focus());
 
+  // The engine only copies saves to permanent storage as the page unloads, which closing the browser
+  // cuts short. Catch the function it registers for that, and run it every two seconds as well.
+  const listen = window.addEventListener;
+  window.addEventListener = function (type, run, ...rest) {
+    if (type === "beforeunload" && String(run).includes("syncfs")) setInterval(run, 2000, new Event(type));
+    return listen.call(this, type, run, ...rest);
+  };
+
   const Module = {
     arguments: ["./game.love"],
     INITIAL_MEMORY: 16777216,

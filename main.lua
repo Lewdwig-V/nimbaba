@@ -1,5 +1,6 @@
 local graph = require("graph")
 local rooms = require("levels")
+local save = require("save")
 local sound = require("sound")
 
 local W, H = 320, 200
@@ -28,7 +29,10 @@ local ajar = {}        -- how far each emptied altar has opened while others sti
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
 local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
+local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
+local loops = 0        -- how many times the last room has been beaten
+local saving = true    -- off while trying out one room
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
 
@@ -54,7 +58,7 @@ local function enterRoom(i)
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
     dirs, history, flash, queue = {}, {}, {}, {}
-    entered, won, hover = level.name and 0 or TITLE, nil, nil
+    entered, won, hover, focus = level.name and 0 or TITLE, nil, nil, nil
     reset()
     local values, altars = graph.evaluate(level, dirs)
     shown, ajar = values, {}
@@ -98,11 +102,17 @@ function love.load(args)
     if args[1] and args[1]:match("%.lua$") then
         rooms = { assert(loadfile(args[1]))() }
         time = CONTROLS_TIME + 1 -- no controls box
+        saving = false
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H)
     sound.load()
-    enterRoom(1)
+    local first = 1
+    -- Ask before reading: a missing file freezes the browser version.
+    if saving and love.filesystem.getInfo("save") then
+        first, loops = save.unpack(love.filesystem.read("save"), rooms)
+    end
+    enterRoom(first)
     if level.name then entered, time = -LOGO, -LOGO end
 end
 
@@ -154,6 +164,10 @@ function love.update(dt)
     elseif graph.solved(shown) and not queue[1] then
         won = 0
         sound.duck(PULSE)
+        -- Saved now, so that closing the game during the win sequence loses nothing.
+        local next = roomIndex % #rooms + 1
+        if next == 1 then loops = loops + 1 end
+        if saving then love.filesystem.write("save", save.pack(rooms[next].name, loops)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -184,7 +198,7 @@ function love.keypressed(key)
         local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
         local y = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
         if x ~= cursor[1] or y ~= cursor[2] then
-            cursor = { x, y }
+            cursor, focus = { x, y }, { x, y }
             sound.play("click")
             listen(x, y)
         end
@@ -224,7 +238,7 @@ function love.mousepressed(mx, my, button)
     local x, y = tileAt(mx, my)
     if button <= 2 and x then
         if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
-        cursor = { x, y }
+        cursor, focus = { x, y }, { x, y }
         rotateAtCursor(button == 2 and -1 or 1)
     end
 end
@@ -234,6 +248,7 @@ function love.mousemoved(mx, my)
     local x, y = tileAt(mx, my)
     local tile = x and x .. "," .. y
     if tile ~= hover and x then listen(x, y) end
+    if tile ~= hover then focus = x and { x, y } end
     hover = tile
 end
 
@@ -318,7 +333,9 @@ local function drawBridge(tiles, color, gap)
     local x, y = points[n - 1] - dx * gap, points[n] - dy * gap
     points[n - 1], points[n] = x, y
     stroke(points, color)
-    stroke({ x - dx * 5 - dy * 4, y - dy * 5 + dx * 4, x, y, x - dx * 5 + dy * 4, y - dy * 5 - dx * 4 }, color)
+    local lx, ly, rx, ry = x - dx * 5 - dy * 4, y - dy * 5 + dx * 4, x - dx * 5 + dy * 4, y - dy * 5 - dx * 4
+    stroke({ x, y, lx, ly, rx, ry, x, y }, color)
+    stroke({ x - dx * 4, y - dy * 4, x - dx * 2, y - dy * 2 }, color, 4) -- fill the middle
 end
 
 local function drawPivot(x, y)
@@ -328,11 +345,14 @@ local function drawPivot(x, y)
     love.graphics.circle("fill", x, y, 2)
 end
 
--- The cursor: four corners `reach` pixels out, with arms `arm` long.
-local function drawBrackets(x, y, reach, arm)
+-- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
+local function drawCursor(x, y, reach, length)
+    love.graphics.setColor(WHITE)
+    reach = reach + math.floor(time * 2.5) % 2
     for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
-        local cx, cy = x + s[1] * reach, y + s[2] * reach
-        stroke({ cx - s[1] * arm, cy, cx, cy, cx, cy - s[2] * arm }, WHITE, 1)
+        for i = 0, length - 1 do
+            love.graphics.rectangle("fill", x + s[1] * (reach - i) - 1, y + s[2] * (reach - i) - 1, 2, 2)
+        end
     end
 end
 
@@ -428,7 +448,7 @@ local function drawControls()
     drawKey("A", 19, y + 6)
     drawKey("S", 32, y + 6)
     drawKey("D", 45, y + 6)
-    drawBrackets(64, y, 7, 3)
+    drawCursor(64, y, 7, 3)
 
     drawKey("Q", 88, y)
     drawMouse(1, 103, y)
@@ -457,26 +477,33 @@ local function drawRoom()
         end
     end
 
+    -- Pointing at a rune or an altar lights the arrows it is worked out from.
+    local function pointedAt(pos)
+        return focus and not won and focus[1] == pos[1] and focus[2] == pos[2]
+    end
+
     pulse = won and math.max(0, won - PULSE) * 300 or 0
     for _, b in ipairs(level.bridges) do
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, DIM, 13)
+        drawBridge(tiles, pointedAt(level.nodes[b[1]]) and WHITE or DIM, 13)
     end
     for _, altar in ipairs(level.altars) do
-        for _, name in ipairs(altar.inputs) do drawBridge({ level.nodes[name], altar.pos }, GOLD, 20) end
+        local color = pointedAt(altar.pos) and WHITE or GOLD
+        for _, name in ipairs(altar.inputs) do drawBridge({ level.nodes[name], altar.pos }, color, 20) end
     end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
         local fx, fy = center(level.nodes[p.from])
-        stroke({ fx, fy, x, y }, ORANGE)
+        local color = pointedAt(level.nodes[p.from]) and WHITE or ORANGE
+        stroke({ fx, fy, x, y }, color)
         local target = graph.target(level, i, dirs[i])
         if target then
-            drawBridge({ p.pos, level.nodes[target] }, ORANGE, 13)
+            drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
             local step = graph.STEP[dirs[i]]
-            drawBridge({ p.pos, { p.pos[1] + step[1], p.pos[2] + step[2] } }, ORANGE, TILE - 13)
+            drawBridge({ p.pos, { p.pos[1] + step[1], p.pos[2] + step[2] } }, color, TILE - 11)
         end
     end
 
@@ -505,7 +532,7 @@ local function drawRoom()
 
     if won then return end
     local x, y = center(cursor)
-    drawBrackets(x, y, 10, 4)
+    drawCursor(x, y, 10, 4)
 end
 
 -- Black out everything outside a circle, centered between the altars, that opens on entry and closes on a win.

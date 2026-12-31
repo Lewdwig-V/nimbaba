@@ -38,6 +38,7 @@ local EXPECTED = {
     { start = "1,2,1,2,2", states = 243, solution = "2,2,2,1,1" },
     { start = "1,1,3,3,1", states = 243, solution = "3,2,2,3,4" },
     { start = "4,2,1,1,2,2", states = 729, solution = "2,3,2,3,1,2" },
+    { start = "1,3,4,2,2", states = 243, solution = "3,2,2,4,2" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
 for i, level in ipairs(rooms) do
@@ -57,6 +58,20 @@ local values, altars = graph.evaluate(rooms[3], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
+
+-- A save survives a round trip, and a bad one starts from the first room.
+local save = require("save")
+for i, level in ipairs(rooms) do
+    local room, loops = save.unpack(save.pack(level.name, 12), rooms)
+    assert(room == i and loops == 12)
+end
+for _, text in ipairs({ "", "Relay", "Relay\n", "Relay\nx\n", "\0\255\n1\n" }) do
+    local room, loops = save.unpack(text, rooms)
+    assert(room == 1 and loops == 0)
+end
+assert(save.unpack(nil, rooms) == 1)
+local room, loops = save.unpack("Gone\n3\n", rooms)
+assert(room == 1 and loops == 3)
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()

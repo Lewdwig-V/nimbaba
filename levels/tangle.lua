@@ -1,5 +1,5 @@
--- Found by tools/search.mjs. Mean presses to win: random 291, altar 303, pieces 160, picky 43, picky altar 41, picky pieces 43.
--- test.lua entry: { start = "1,3,4,2,2", states = 243, solution = "3,2,2,4,2" }
+-- Crossing lines, and one rune, C, that both halves of the answer rely on.
+-- Found by tools/search.mjs: one solution in 243 states.
 return {
     name = "Tangle",
     tile = 16,

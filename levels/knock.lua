@@ -1,4 +1,5 @@
--- A room outside the order. Its altar holds a square, and the example on the left shows how one is made.
+-- The first world's boss. Its altar holds a square, the only one in the world, and the example on the left shows
+-- how one is made.
 -- One solution in 729 states.
 return {
     name = "Knock",

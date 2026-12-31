@@ -31,6 +31,7 @@ end
 local EXPECTED = {
     { start = "2", states = 3, solution = "4" },
     { start = "2,1", states = 9, solution = "4,3" },
+    { start = "2,4", states = 9, solution = "3,1" },
     { start = "4,1", states = 9, solution = "3,3" },
     { start = "2,3,3", states = 27, solution = "3,4,1" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
@@ -41,7 +42,8 @@ local EXPECTED = {
     { start = "4,2,1,1,2,2", states = 729, solution = "2,3,2,3,1,2" },
     { start = "1,3,4,2,2", states = 243, solution = "3,2,2,4,2" },
     { start = "3,2,2,2,1,3,1", states = 2187, solution = "1,2,3,4,2,4,3" },
-    { start = "4,3,2,2,1,1,1", states = 2187, solution = "2,2,3,1,1,3,2" },
+    { start = "2,3,1,1,1,1", states = 729, solution = "3,1,2,2,1,3" },
+    { start = "1,1,2,2,2,1", states = 729, solution = "2,3,3,1,4,1" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
 local function check(i, level, want)
@@ -55,10 +57,10 @@ local function check(i, level, want)
         "room " .. i .. " solutions: " .. table.concat(solutions, " "))
 end
 for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
-check("knock", rooms.knock, { start = "1,1,2,2,2,1", states = 729, solution = "2,3,3,1,4,1" })
+check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution = "1,2,2,1,1,2,4" })
 
 -- Twin Echoes starts as DESIGN.md describes.
-local values, altars = graph.evaluate(rooms[3], { 4, 1 })
+local values, altars = graph.evaluate(rooms[4], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
@@ -88,28 +90,33 @@ local function checkLive(i, level)
     end
 end
 for i, level in ipairs(rooms) do checkLive(i, level) end
-checkLive("knock", rooms.knock)
-local live = graph.live(rooms[5])
+checkLive("secret", rooms.secret)
+local live = graph.live(rooms[6])
 assert(live.R and live.G and live.C and not live.A and not live.L3)
 
 for i, level in ipairs(rooms) do
     local room, finished = save.unpack(save.pack(level.name), rooms)
     assert(room == i and not finished)
 end
-for _, name in ipairs({ rooms[#rooms].name, rooms.knock.name }) do
+for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
-    assert(room == 5 and finished == name)
+    assert(room == 6 and finished == name)
 end
-for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Knock\n0\n" }) do
+for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Whos There\n0\n" }) do
     local room, finished = save.unpack(text, rooms)
     assert(room == 1 and not finished)
 end
 assert(save.unpack(nil, rooms) == 1)
 -- Older saves count wins of whichever room was last then, so the count can't say which room was beaten.
 local room, finished = save.unpack("Relay\n3\n", rooms)
-assert(room == 5 and not finished)
-room, finished = save.unpack("Gone\nThe Real Test\n", rooms)
-assert(room == 1 and finished == "The Real Test")
+assert(room == 6 and not finished)
+room, finished = save.unpack("Gone\nKnock\n", rooms)
+assert(room == 1 and finished == "Knock")
+-- The Real Test was the last room before Knock was.
+room, finished = save.unpack("The Real Test\n0\n", rooms)
+assert(room == #rooms and not finished)
+room, finished = save.unpack("First Light\nThe Real Test\n", rooms)
+assert(room == 1 and finished == "Knock")
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()

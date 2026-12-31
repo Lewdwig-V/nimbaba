@@ -32,7 +32,7 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history, future = {}, {}, {} -- history: settings to undo to; future: to redo to
-local kept             -- the dirs, history and future of the room left for Knock, to go back to
+local kept             -- the dirs, history and future of the room left for the secret one, to go back to
 local live             -- the runes in this room that can ever change
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
@@ -42,7 +42,7 @@ local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
-local finished         -- the name of the last room, or of Knock, once beaten
+local finished         -- the name of the last room, or of the secret one, once beaten
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
@@ -267,7 +267,7 @@ function love.update(dt)
         -- shortcut: after the last room the game starts again, upgrade when the hub exists
         if won >= NEXT then
             helpUntil = 0
-            if level == rooms.knock then
+            if level == rooms.secret then
                 enterRoom(roomIndex, nil, true)
             elseif saving and roomIndex == #rooms then
                 start(1)
@@ -281,7 +281,7 @@ function love.update(dt)
         sound.duck(PULSE)
         -- Saved now, so that closing the game during the win sequence loses nothing.
         local next = roomIndex % #rooms + 1
-        if level == rooms.knock then
+        if level == rooms.secret then
             next, finished = roomIndex, level.name
         elseif saving and next == 1 then
             finished = finished or level.name
@@ -339,9 +339,9 @@ function love.keypressed(key)
     if skipName() then return end
     if key == "k" and finished then
         helpUntil = 0
-        if level == rooms.knock then return enterRoom(roomIndex, nil, true) end
+        if level == rooms.secret then return enterRoom(roomIndex, nil, true) end
         kept = { dirs, history, future }
-        return enterRoom(roomIndex, rooms.knock)
+        return enterRoom(roomIndex, rooms.secret)
     end
     if not MOVES[key] and not ACTIONS[key] then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
@@ -862,7 +862,7 @@ local function drawScript(text, size, solid, color, x, y)
     end
 end
 
--- Which room this is, scratched like days on a wall. Knock is outside the order, so it has none.
+-- Which room this is, scratched like days on a wall. The secret one is outside the order, so it has none.
 local function tally()
     return level == rooms[roomIndex] and roomIndex or 0
 end
@@ -968,17 +968,22 @@ local function drawRoom()
         return { (color[1] + 1) / 2, (color[2] + 1) / 2, (color[3] + 1) / 2 }
     end
     -- Pointing at an altar also fades the layers that cancel in the runes that feed it.
-    -- shortcut: right for two inputs, upgrade when an altar has three that share a layer
+    -- Each layer cancels in pairs, in the order of the inputs. An odd one out keeps its color: it is what is left over.
     local paired = {}
     for _, altar in ipairs(level.altars) do
         if pointedAt(altar.pos) then
-            -- Not what the altar shows, which lags behind its runes during a ripple.
-            local left = 0
-            for _, name in ipairs(altar.inputs) do left = graph.xor(left, shown[name]) end
-            for _, name in ipairs(altar.inputs) do
-                paired[name] = 0
-                for _, layer in ipairs({ 1, 2, 4, 8 }) do
-                    if graph.has(shown[name], layer) and not graph.has(left, layer) then paired[name] = paired[name] + layer end
+            for _, name in ipairs(altar.inputs) do paired[name] = 0 end
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                local twin
+                for _, name in ipairs(altar.inputs) do
+                    if graph.has(shown[name], layer) then
+                        if twin then
+                            paired[name], paired[twin] = paired[name] + layer, paired[twin] + layer
+                            twin = nil
+                        else
+                            twin = name
+                        end
+                    end
                 end
             end
         end
@@ -993,7 +998,7 @@ local function drawRoom()
             local x, y = W / 2 + (value - 2) * 36, 20
             if value == 0 then drawRing(x, y, PAINT) end
             for _, layer in ipairs({ 1, 2, 4 }) do
-                local bright = layer == 4 and finished == rooms.knock.name
+                local bright = layer == 4 and finished == rooms.secret.name
                 if graph.has(value, layer) then GLYPH[layer](x, y, bright and LAYER_COLOR[4] or PAINT) end
             end
         end

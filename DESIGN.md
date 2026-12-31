@@ -81,8 +81,8 @@ Anything added later has to fit one of these views or replace it, not draw over 
 **Fixed runes.** Some runes can never change, because they own no pivot and neither does anything they lead to.
 
 * **Seen:** they hold still. Every rune that can change wobbles, and so do altars and arrows.
-* **Heard, when pointed at:** their sound is short and dry. A rune that can change rings on through a comb filter like the bus's, like something still wired in.
-* **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and rings.
+* **Heard, when pointed at:** their sound is short and dry. A rune that can change bounces a few times, quieter and quicker, like something still loose. The bounces stay apart, because an echo fast enough to blur becomes a silly twang.
+* **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and bounces.
 
 **Later:**
 
@@ -181,13 +181,13 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
 | The rune is $*0$ | Dead air: even the hum cuts out for a moment |
-| That rune can change | It rings on, rattling like the bus. After a $*0$, only the echo is heard |
-| That rune is fixed | It is cut short, with no echo |
+| That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
+| That rune is fixed | It is cut short, with no bounces |
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. If two altars hold the same layer, its voice runs higher and faster |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

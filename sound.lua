@@ -73,12 +73,18 @@ function sound.build()
     for layer, hz in pairs({ [1] = 107, [2] = 75, [4] = 56.5, [8] = 151 }) do
         local hit, bounced = data["rune" .. layer], {}
         local length = math.min(hit:getSampleCount(), math.floor(0.05 * RATE))
+        -- Muffled, as if through a wall, so that the crisp bounces of a rune being pointed at stand out.
+        local soft, level = {}, 0
+        for s = 0, length - 1 do
+            level = level + 0.3 * (hit:getSample(s) - level)
+            soft[s] = level * (1 - s / length)
+        end
         for _, start in ipairs({ 0.13, 0.9, 1.38 }) do
             local at, gap = start, 0.12 + rng:random() * 0.03
             for i = 1, 6 do
                 for s = 0, length - 1 do
                     local n = math.floor(at * RATE) + s
-                    bounced[n] = (bounced[n] or 0) + 0.6 * 0.75 ^ i * hit:getSample(s) * (1 - s / length)
+                    bounced[n] = (bounced[n] or 0) + 0.35 * 0.75 ^ i * soft[s]
                 end
                 at, gap = at + gap, gap * 0.7
             end
@@ -91,28 +97,25 @@ function sound.build()
         end, true)
     end
 
-    -- A rune that can change rings on through a comb filter, like the bus. One that can't is cut short.
+    -- A rune that can't change is cut short. One that can also bounces, quieter and quicker each time. The bounces
+    -- must stay too far apart to blur into a note.
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        local dry = data["rune" .. layer]
-        local n, delay = dry:getSampleCount(), RATE / 75
-        local wet, loudest, peak = {}, 0, 0
-        for i = 0, n + math.floor(0.5 * RATE) - 1 do
-            wet[i] = (i < n and dry:getSample(i) or 0) + 0.9 * (wet[i - delay] or 0)
-            loudest = math.max(loudest, math.abs(wet[i]))
+        local full = data["rune" .. layer]
+        local length = math.min(full:getSampleCount() / RATE, 0.08)
+        local function hit(t)
+            local i = math.floor(t * RATE + 0.5)
+            if i < 0 or i >= length * RATE - 0.5 then return 0 end
+            return full:getSample(i) * math.min(1, (length * RATE - i) / 60)
         end
-        for i = 0, n - 1 do peak = math.max(peak, math.abs(dry:getSample(i))) end
-        data["live" .. layer] = synth((#wet + 1) / RATE, function(t)
-            return wet[math.floor(t * RATE + 0.5)] * peak / loudest
-        end)
-        data["rune" .. layer] = synth(math.min(n / RATE, 0.08), function(t)
-            return dry:getSample(math.floor(t * RATE + 0.5))
-        end)
+        local function bounces(t)
+            return 0.5 * hit(t - 0.1) + 0.3 * hit(t - 0.18) + 0.18 * hit(t - 0.24) + 0.1 * hit(t - 0.285)
+        end
+        -- Made as loops, which skips the usual fade: fading the start twice would dull the click.
+        data["rune" .. layer] = synth(length, hit, true)
+        data["live" .. layer] = synth(0.4, function(t) return hit(t) + bounces(t) end, true)
+        -- An empty rune that can change: dead air, then a dot's bounces without the dot.
+        if layer == 1 then data.live0 = synth(0.4, bounces) end
     end
-    -- An empty rune that can change: dead air, then a dot's echo without the dot.
-    local echo, skip = data.live1, 0.02 - DEAD
-    data.live0 = synth(0.5, function(t)
-        return t < DEAD and 0 or echo:getSample(math.floor((t + skip) * RATE + 0.5))
-    end)
 
     local reversed = {}
     for name, d in pairs(data) do
@@ -163,7 +166,7 @@ function sound.duck(seconds)
     ducked = math.max(ducked, seconds)
 end
 
--- One texture per layer. Zero is dead air. live: the rune can change, so it rings on.
+-- One texture per layer. Zero is dead air. live: the rune can change, so it bounces.
 function sound.rune(value, live)
     sources.live0:stop()
     for _, layer in ipairs({ 1, 2, 4, 8 }) do

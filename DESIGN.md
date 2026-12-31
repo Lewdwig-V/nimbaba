@@ -60,6 +60,26 @@ When multiple independent sub-graphs feed into a **Collector Altar** (the level'
 
 * **Win Condition:** Every Collector Altar in the room must be reduced to **$*0$** (all glyph layers cancelled out into a hollow circle) simultaneously, or match the exact target rune etched into the exit gate.
 
+#### C. Pointing at Things
+
+Pointing at a rune or an altar shows how the board fits together. It may show **structure**, but it never does the player's thinking.
+
+| Pointing at | Shows |
+|---|---|
+| A rune or an altar | The arrows it is worked out from, in white |
+| A rune | The arrows of everything that relies on it, in a paler tint of their own color |
+| An altar | The layers that cancel, faded in the runes that feed it. Whatever keeps its color is what is left over |
+
+**Later:**
+
+* **A clearer ripple:** changes already travel rune by rune, with a tick each. Making each step easier to follow matters most once arrows can circle back, because players will need to see where a ripple gets stuck.
+* **Calming what can't change:** runes that no pivot can affect could wobble less. Grey arrows already mean "fixed", and this would point at where to look, so try it only if players get lost in crowded rooms.
+
+**Decided against:**
+
+* **Showing which layers a rune is missing:** working out the $\text{mex}$ rule *is* the puzzle.
+* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything.
+
 ---
 
 ### 3. Progression & Non-Linear Hub (Welcoming Both Audiences)

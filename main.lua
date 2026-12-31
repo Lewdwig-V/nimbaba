@@ -346,7 +346,8 @@ local GLYPH = {
     end,
 }
 
-local function drawRune(name, x, y)
+-- paired: layers to draw faded, because their twins cancel them.
+local function drawRune(name, x, y, paired)
     local f = flash[name]
     local flashing = f and f.t > 0
     if shown[name] == 0 and not flashing then
@@ -360,7 +361,7 @@ local function drawRune(name, x, y)
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)
         elseif graph.has(shown[name], layer) then
-            GLYPH[layer](x, y, LAYER_COLOR[layer])
+            GLYPH[layer](x, y, graph.has(paired or 0, layer) and DIM or LAYER_COLOR[layer])
         end
     end
 end
@@ -524,9 +525,29 @@ local function drawRoom()
         end
     end
 
-    -- Pointing at a rune or an altar lights the arrows it is worked out from.
     local function pointedAt(pos)
         return focus and not won and focus[1] == pos[1] and focus[2] == pos[2]
+    end
+    -- Pointing at a rune or an altar lights the arrows it is worked out from, and tints those of whatever relies on it.
+    local function tint(color, owner, source)
+        if pointedAt(owner) then return WHITE end
+        if not source or not pointedAt(source) then return color end
+        return { (color[1] + 1) / 2, (color[2] + 1) / 2, (color[3] + 1) / 2 }
+    end
+    -- Pointing at an altar also fades the layers that cancel in the runes that feed it.
+    local paired = {}
+    for _, altar in ipairs(level.altars) do
+        if pointedAt(altar.pos) then
+            -- Not what the altar shows, which lags behind its runes during a ripple.
+            local left = 0
+            for _, name in ipairs(altar.inputs) do left = graph.xor(left, shown[name]) end
+            for _, name in ipairs(altar.inputs) do
+                paired[name] = 0
+                for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                    if graph.has(shown[name], layer) and not graph.has(left, layer) then paired[name] = paired[name] + layer end
+                end
+            end
+        end
     end
 
     pulse = won and math.max(0, won - PULSE) * 300 or 0
@@ -534,18 +555,19 @@ local function drawRoom()
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, pointedAt(level.nodes[b[1]]) and WHITE or DIM, 13)
+        drawBridge(tiles, tint(DIM, level.nodes[b[1]], level.nodes[b[2]]), 13)
     end
     for _, altar in ipairs(level.altars) do
-        local color = pointedAt(altar.pos) and WHITE or GOLD
-        for _, name in ipairs(altar.inputs) do drawBridge({ level.nodes[name], altar.pos }, color, 20) end
+        for _, name in ipairs(altar.inputs) do
+            drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, altar.pos, level.nodes[name]), 20)
+        end
     end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
         local fx, fy = center(level.nodes[p.from])
-        local color = pointedAt(level.nodes[p.from]) and WHITE or ORANGE
-        stroke({ fx, fy, x, y }, color)
         local target = graph.target(level, i, dirs[i])
+        local color = tint(ORANGE, level.nodes[p.from], level.nodes[target])
+        stroke({ fx, fy, x, y }, color)
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
@@ -559,7 +581,7 @@ local function drawRoom()
         local x, y = center(pos)
         love.graphics.setColor(0, 0, 0)
         love.graphics.circle("fill", x, y, 11)
-        drawRune(name, x, y)
+        drawRune(name, x, y, paired[name])
     end
 
     for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end

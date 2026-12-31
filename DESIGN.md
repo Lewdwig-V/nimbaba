@@ -13,7 +13,10 @@ The game never explains itself in words. It should feel a little cryptic at firs
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
-* **A win waits:** once the door has opened, the solved room stays until the player clicks, taps or presses Space, so that they can work out what they did right. The altar is pointed at, which lights what feeds it and fades what cancelled, and every rune can still be pointed at. Two blinking arrows, the reverse of reset's, lead on; on touch screens they take the reset button's place.
+* **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
+* **The way on is in the room:** no button, banner or prompt. An altar's open door shows more doorways, one beyond another, and going through it leads on. The altar is pointed at as it opens, which lights what feeds it and fades what cancelled.
+* **A solved room is still alive:** the door is open for as long as the altar is empty. Everything still works, so players can undo and redo to retrace how they got there, in both directions. Any change shuts the door, and putting it right opens it again.
+* **Solved means at ease:** the runes that can change hop on a lazy beat, neighbors in turn, and the wobble keeps time with them. The runes that can never change still hold still, because that means something.
 * **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. The controls show a key that keeps filling beside a bomb with a lit fuse, and touch screens have a button with the bomb. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
 * **Hint by example:** locked graphs show finished, working examples to study. They never point at the answer.
 * **Rooms are the only gate:** nothing is announced as learned or unlocked. Players who already understand can walk past the early rooms.
@@ -171,7 +174,7 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 
 The board sounds like a subterranean machine waking up in the dark. Every sound is **tactile, slightly uneasy and rule-bound**:
 
-* **Never a reward:** no fanfares, scales or friendly dings. A win satisfies an ancient equation.
+* **Never a reward:** no fanfares, scales or friendly dings. A win satisfies an ancient equation. A solved room may sound content, but that is how the machine is now, not applause: it lasts as long as the room stays solved.
 * **Never a hint:** sound repeats what the screen already shows. It never points at an answer.
 * **Never needed:** the game is fully playable muted. No spoken words, either.
 
@@ -187,6 +190,8 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
+| A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
+| Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
 | The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. If two altars hold the same layer, its voice runs higher and faster |
 

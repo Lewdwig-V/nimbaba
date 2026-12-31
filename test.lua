@@ -129,9 +129,9 @@ for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 local touch = require("touch")
 for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, { 1024, 698 }, { 820, 1106 }, { 640, 400 } }) do
     local w, h = unpack(size)
-    local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c" }, { "d", "e", "f" })
+    local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, { "e", "f", "g" })
     local where = " at " .. w .. "x" .. h
-    assert(#buttons == 6 and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
+    assert(#buttons == 7 and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
     for i, b in ipairs(buttons) do
         local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
         assert(b[4] >= 44, "small button" .. where)

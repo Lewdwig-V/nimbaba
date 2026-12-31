@@ -33,7 +33,7 @@ function graph.rotate(level, i, dir, step)
     return dir
 end
 
--- Returns every node's value, the altar's nim-sum, and node names ordered sinks first.
+-- Returns every node's value, each altar's nim-sum, and node names ordered sinks first.
 function graph.evaluate(level, dirs)
     local options, values, order, visiting = {}, {}, {}, {}
     for name in pairs(level.nodes) do options[name] = {} end
@@ -57,9 +57,20 @@ function graph.evaluate(level, dirs)
     end
     for name in pairs(level.nodes) do visit(name) end
 
-    local altar = 0
-    for _, name in ipairs(level.inputs) do altar = graph.xor(altar, values[name]) end
-    return values, altar, order
+    local altars = {}
+    for i, altar in ipairs(level.altars) do
+        altars[i] = 0
+        for _, name in ipairs(altar.inputs) do altars[i] = graph.xor(altars[i], values[name]) end
+    end
+    return values, altars, order
+end
+
+-- The room is solved when every altar is empty at once.
+function graph.solved(altars)
+    for _, value in ipairs(altars) do
+        if value ~= 0 then return false end
+    end
+    return true
 end
 
 return graph

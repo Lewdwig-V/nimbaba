@@ -140,11 +140,13 @@ function sound.rune(value)
     end
 end
 
--- The bus hums while the altar still holds layers, higher and faster the more there are.
-function sound.residue(value)
+-- The bus hums while any altar still holds layers, higher and faster the more there are.
+function sound.residue(altars)
     layers = 0
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        if graph.has(value, layer) then layers = layers + 1 end
+    for _, value in ipairs(altars) do
+        for _, layer in ipairs({ 1, 2, 4, 8 }) do
+            if graph.has(value, layer) then layers = layers + 1 end
+        end
     end
     sources.bus:setPitch(1 + 0.25 * math.max(0, layers - 1))
 end

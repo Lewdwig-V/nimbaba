@@ -4,8 +4,7 @@ return {
     name = "Second Light",
     w = 13,
     h = 7,
-    altar = { 6, 1 },
-    inputs = { "L2", "R2" },
+    altars = { { pos = { 6, 1 }, inputs = { "L2", "R2" } } },
     nodes = {
         L2 = { 3, 1 }, L1 = { 1, 3 }, L0 = { 5, 3 },
         R2 = { 9, 1 }, R1 = { 11, 3 }, R0 = { 7, 3 },

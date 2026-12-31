@@ -80,7 +80,7 @@ Five rooms introduce the rules. The rest add no new ones: they reinforce what pl
 | 4. Relay | Build one rune to make another |
 | 5. Loose End | Aiming at nothing is useful |
 | 6. Domino | One turn sets off a chain reaction |
-| 7. Two Collectors *(to build)* | Two altars share runes, so fixing one can break the other |
+| 7. Tug of War | Two altars share runes, so fixing one can break the other. One emptied alone stands ajar |
 | 8. Refresher *(`levels/later/refresher.lua`)* | A simpler chain, set off by aiming at nothing |
 | 9. The Long Way Round *(to build)* | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
 | 10. Tangle *(`levels/later/tangle.lua`)* | Crossing lines, with one rune feeding both parts of the answer |

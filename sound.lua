@@ -73,12 +73,18 @@ function sound.build()
     for layer, hz in pairs({ [1] = 107, [2] = 75, [4] = 56.5, [8] = 151 }) do
         local hit, bounced = data["rune" .. layer], {}
         local length = math.min(hit:getSampleCount(), math.floor(0.05 * RATE))
+        -- Muffled, as if through a wall, so that the crisp bounces of a rune being pointed at stand out.
+        local soft, level = {}, 0
+        for s = 0, length - 1 do
+            level = level + 0.3 * (hit:getSample(s) - level)
+            soft[s] = level * (1 - s / length)
+        end
         for _, start in ipairs({ 0.13, 0.9, 1.38 }) do
             local at, gap = start, 0.12 + rng:random() * 0.03
             for i = 1, 6 do
                 for s = 0, length - 1 do
                     local n = math.floor(at * RATE) + s
-                    bounced[n] = (bounced[n] or 0) + 0.6 * 0.75 ^ i * hit:getSample(s) * (1 - s / length)
+                    bounced[n] = (bounced[n] or 0) + 0.35 * 0.75 ^ i * soft[s]
                 end
                 at, gap = at + gap, gap * 0.7
             end

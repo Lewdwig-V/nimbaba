@@ -187,7 +187,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. If two altars hold the same layer, its voice runs higher and faster |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

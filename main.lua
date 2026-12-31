@@ -194,6 +194,9 @@ function love.load(args)
     for _, arg in ipairs(args) do given[arg] = true end
     touching = given.touch or system == "Android" or system == "iOS" -- the web page passes "touch"
     fill = touching or system == "Web"
+    if system ~= "Web" and love.filesystem.getInfo("fullscreen") and love.filesystem.read("fullscreen") == "on" then
+        love.window.setFullscreen(true)
+    end
     -- The second world, until it joins the game. It keeps its own place.
     if given.second then rooms, saveFile = require("levels.second"), "second" end
     -- Try out one room: lovec . path/to/room.lua
@@ -368,7 +371,12 @@ function love.keypressed(key)
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     -- A borderless window over the whole screen. Browsers have their own way.
     if key == "f11" or key == "return" and love.keyboard.isDown("lalt", "ralt") then
-        if love.system.getOS() ~= "Web" then return love.window.setFullscreen(not love.window.getFullscreen()) end
+        if love.system.getOS() ~= "Web" then
+            local full = not love.window.getFullscreen()
+            love.window.setFullscreen(full)
+            love.filesystem.write("fullscreen", full and "on" or "off") -- for next time
+            return
+        end
     end
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and key == "z") then return end

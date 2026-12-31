@@ -83,7 +83,7 @@ Five rooms introduce the rules. The rest add no new ones: they reinforce what pl
 | 7. Tug of War | Two altars share runes, so fixing one can break the other. One emptied alone stands ajar |
 | 8. Breather | A simpler chain, set off by aiming at nothing |
 | 9. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
-| 10. Tangle *(`levels/later/tangle.lua`)* | Crossing lines, with one rune feeding both parts of the answer |
+| 10. Tangle | Crossing lines, with one rune feeding both parts of the answer |
 | 11. Boss *(to build)* | Everything at once, with two altars and, for the first time, no solved example |
 
 Arrows that circle back on themselves are a new rule, so they wait for the next world.

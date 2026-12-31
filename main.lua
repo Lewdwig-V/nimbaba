@@ -1,5 +1,6 @@
 local graph = require("graph")
 local rooms = require("levels")
+local save = require("save")
 local sound = require("sound")
 
 local W, H = 320, 200
@@ -29,6 +30,8 @@ local flash = {}       -- name -> { t = seconds left, bits = layers drawn white 
 local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
+local loops = 0        -- how many times the last room has been beaten
+local saving = true    -- off while trying out one room
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
 
@@ -98,11 +101,17 @@ function love.load(args)
     if args[1] and args[1]:match("%.lua$") then
         rooms = { assert(loadfile(args[1]))() }
         time = CONTROLS_TIME + 1 -- no controls box
+        saving = false
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H)
     sound.load()
-    enterRoom(1)
+    local first = 1
+    -- Ask before reading: a missing file freezes the browser version.
+    if saving and love.filesystem.getInfo("save") then
+        first, loops = save.unpack(love.filesystem.read("save"), rooms)
+    end
+    enterRoom(first)
     if level.name then entered, time = -LOGO, -LOGO end
 end
 
@@ -154,6 +163,10 @@ function love.update(dt)
     elseif graph.solved(shown) and not queue[1] then
         won = 0
         sound.duck(PULSE)
+        -- Saved now, so that closing the game during the win sequence loses nothing.
+        local next = roomIndex % #rooms + 1
+        if next == 1 then loops = loops + 1 end
+        if saving then love.filesystem.write("save", save.pack(rooms[next].name, loops)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do

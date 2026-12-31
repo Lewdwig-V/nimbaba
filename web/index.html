@@ -74,8 +74,7 @@
   };
 
   const Module = {
-    arguments: ["./game.love", ...(matchMedia("(pointer: coarse)").matches ? ["touch"] : []),
-      ...(location.search === "?second" ? ["second"] : [])],
+    arguments: ["./game.love", ...(matchMedia("(pointer: coarse)").matches ? ["touch"] : [])],
     INITIAL_MEMORY: 16777216,
     canvas: document.getElementById("canvas"),
     printErr: console.error.bind(console),

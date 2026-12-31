@@ -4,6 +4,9 @@ local save = require("save")
 local sound = require("sound")
 local touch = require("touch")
 
+local OVERWORLD = require("levels.overworld")
+local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.second"), file = "second" } }
+
 local W, H = 320, 200
 local TILE -- pixels, set by each room
 local TICK, FLASH = 0.14, 0.5
@@ -33,7 +36,10 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history, future = {}, {}, {} -- history: settings to undo to; future: to redo to
-local kept             -- the dirs, history and future of the room left for the secret one, to go back to
+local world = 1        -- which of WORLDS the rooms belong to; in the overworld, the one the player came from
+local kept = {}        -- by world: the dirs, history, future and number of the room the player left, to go back to
+local places = {}      -- by world: the number of the room that the overworld's altar leads to
+local leaving          -- the world whose altar the player is going through
 local live             -- the runes in this room that can ever change
 local roomIndex, level, OX, OY, cursor
 local jammed = {}      -- the other value of each jammed rune on screen, and the layers a jam denies each altar
@@ -45,9 +51,8 @@ local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
-local finished         -- the name of the last room, or of the secret one, once beaten
+local finished         -- the name of the first world's last room, or of the secret one, once beaten
 local saving = true    -- off while trying out one room
-local saveFile = "save"
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
@@ -109,9 +114,9 @@ local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
-    cursor = { unpack(level.pivots[1].pos) }
+    cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
     dirs, history, future, flash, queue = {}, {}, {}, {}, {}
-    entered, won, hover, focus = level.name and 0 or TITLE, nil, nil, nil
+    entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     zoomOut()
     reset()
     live = graph.live(level)
@@ -120,13 +125,45 @@ local function enterRoom(i, room, resume)
         local pos = level.nodes[name]
         hops[(pos[1] + pos[2]) % 2] = true
     end
-    if resume then dirs, history, future = unpack(kept) end
+    if resume then dirs, history, future = unpack(kept[world]) end
     local values, altars, _, jams, looks = graph.evaluate(level, dirs)
     options = looks
     shown, ajar, jammed = values, {}, jams
     for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
-    sound.power(false)
+    if level == OVERWORLD then won, rest, beat, focus = IRIS, 0, 0, { unpack(cursor) } end -- solved from the start
+    sound.power(level == OVERWORLD)
     residue()
+end
+
+-- The room the player has reached in a world, and what they have finished there.
+local function place(w)
+    if kept[w] then return kept[w][4] end
+    return save.unpack(love.filesystem.read(WORLDS[w].file), WORLDS[w].rooms)
+end
+
+local function enterOverworld()
+    for w in ipairs(WORLDS) do places[w] = place(w) end
+    enterRoom(roomIndex, OVERWORLD)
+end
+
+local function enterWorld(w)
+    world, rooms = w, WORLDS[w].rooms
+    love.filesystem.write("world", tostring(w)) -- where to start next time
+    enterRoom(place(w), nil, kept[w] ~= nil)
+end
+
+-- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, but not before a new
+-- player has got past the first room.
+local function leadsOut()
+    if level == OVERWORLD then return true end
+    if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
+    for i, p in ipairs(level.pivots) do if dirs[i] ~= p.dir then return false end end
+    return true
+end
+
+-- The secret room is part of the first world.
+local function knows()
+    return finished and rooms.secret and level ~= OVERWORLD
 end
 
 -- Sound the rune on a tile, if there is one.
@@ -146,7 +183,7 @@ local function leaveBy(x, y)
     for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return false end end
     for _, altar in ipairs(level.altars) do
         if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then
-            won = IRIS + 0.001
+            won, leaving = IRIS + 0.001, altar.world
             return true
         end
     end
@@ -178,9 +215,46 @@ end
 
 local function eraseSave()
     finished = nil
-    -- Written, not removed: another open browser tab would put a removed save back.
-    if saving then love.filesystem.write(saveFile, save.pack(rooms[1].name)) end
+    if saving then
+        kept, world, rooms = {}, 1, WORLDS[1].rooms
+        -- Written, not removed: another open browser tab would put a removed save back.
+        for _, w in ipairs(WORLDS) do love.filesystem.write(w.file, save.pack(w.rooms[1].name)) end
+        love.filesystem.write("world", "1")
+    end
     start(1)
+end
+
+-- Fill the screen with a borderless window, or go back to an ordinary one. On Windows, LÖVE's own is exactly as big as
+-- the screen, which can get it treated as true full screen, and then the displays go black for a moment on Alt+Tab.
+-- One pixel taller, it stays a window.
+local sdl
+local windowed -- where the window was before it filled the screen, on Windows
+local function fillScreen(full)
+    if love.system.getOS() ~= "Windows" then return love.window.setFullscreen(full) end
+    if full == (windowed ~= nil) then return end
+    local ffi = require("ffi")
+    if not sdl then
+        ffi.cdef("void *SDL_GL_GetCurrentWindow(); void SDL_SetWindowBordered(void *, int); void SDL_SetWindowSize(void *, int, int);")
+        sdl = ffi.load("SDL2")
+    end
+    local window = sdl.SDL_GL_GetCurrentWindow()
+    if full then
+        local maximized = love.window.isMaximized()
+        if maximized then love.window.restore() end
+        local w, h = love.window.getMode()
+        local x, y, display = love.window.getPosition()
+        windowed = { x = x, y = y, display = display, w = w, h = h, maximized = maximized }
+        w, h = love.window.getDesktopDimensions(display)
+        sdl.SDL_SetWindowBordered(window, 0) -- only now, or the frame would count towards the size
+        love.window.setPosition(0, 0, display)
+        sdl.SDL_SetWindowSize(window, w, h + 1)
+    else
+        sdl.SDL_SetWindowBordered(window, 1)
+        love.window.setPosition(windowed.x, windowed.y, windowed.display)
+        sdl.SDL_SetWindowSize(window, windowed.w, windowed.h)
+        if windowed.maximized then love.window.maximize() end
+        windowed = nil
+    end
 end
 
 function love.load(args)
@@ -190,15 +264,11 @@ function love.load(args)
         os.exit(ok and 0 or 1)
     end
     local system = love.system.getOS()
-    local given = {}
-    for _, arg in ipairs(args) do given[arg] = true end
-    touching = given.touch or system == "Android" or system == "iOS" -- the web page passes "touch"
+    touching = args[1] == "touch" or system == "Android" or system == "iOS" -- the web page passes "touch"
     fill = touching or system == "Web"
     if system ~= "Web" and love.filesystem.getInfo("fullscreen") and love.filesystem.read("fullscreen") == "on" then
-        love.window.setFullscreen(true)
+        fillScreen(true)
     end
-    -- The second world, until it joins the game. It keeps its own place.
-    if given.second then rooms, saveFile = require("levels.second"), "second" end
     -- Try out one room: lovec . path/to/room.lua
     if args[1] and args[1]:match("%.lua$") then
         rooms = { assert(loadfile(args[1]))() }
@@ -210,12 +280,16 @@ function love.load(args)
     sound.load()
     local first = 1
     if saving then
-        -- Both saves have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
+        -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
-        for _, file in ipairs({ "save", "second" }) do
+        for _, file in ipairs({ "save", "second", "world" }) do
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
-        first, finished = save.unpack(love.filesystem.read(saveFile), rooms)
+        first, finished = place(1)
+        if love.filesystem.read("world") == "2" then
+            world, rooms = 2, WORLDS[2].rooms
+            first = place(2)
+        end
     end
     start(first)
 end
@@ -299,13 +373,18 @@ function love.update(dt)
         elseif won > IRIS then
             won = won + dt
         end
-        -- shortcut: after the last room the game starts again, upgrade when the hub exists
+        -- shortcut: after its last room the first world starts again, upgrade when the second is finished
         if won >= NEXT then
             helpUntil = 0
-            if level == rooms.secret then
+            if level == OVERWORLD then
+                enterWorld(leaving)
+            elseif level == rooms.secret then
                 enterRoom(roomIndex, nil, true)
-            elseif saving and roomIndex == #rooms then
+            elseif saving and roomIndex == #rooms and world == 1 then
                 start(1)
+            elseif saving and roomIndex == #rooms then
+                kept[world] = nil
+                enterOverworld()
             else
                 enterRoom(roomIndex % #rooms + 1)
             end
@@ -322,7 +401,7 @@ function love.update(dt)
             finished = finished or level.name
         end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write(saveFile, save.pack(rooms[next].name, finished)) end
+        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, rooms.secret and finished)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -369,11 +448,11 @@ end
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
-    -- A borderless window over the whole screen. Browsers have their own way.
+    -- Browsers have their own way to fill the screen.
     if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
         if love.system.getOS() ~= "Web" then
-            local full = not love.window.getFullscreen()
-            love.window.setFullscreen(full)
+            local full = not (windowed or love.window.getFullscreen())
+            fillScreen(full)
             love.filesystem.write("fullscreen", full and "on" or "off") -- for next time
             return
         end
@@ -381,10 +460,10 @@ function love.keypressed(key)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and key == "z") then return end
     if skipName() then return end
-    if key == "k" and finished then
+    if key == "k" and knows() then
         helpUntil = 0
         if level == rooms.secret then return enterRoom(roomIndex, nil, true) end
-        kept = { dirs, history, future }
+        kept[world] = { dirs, history, future, roomIndex }
         return enterRoom(roomIndex, rooms.secret)
     end
     if not MOVES[key] and not ACTIONS[key] then
@@ -416,6 +495,11 @@ function love.keypressed(key)
         dirs = table.remove(future)
         sound.play("clack")
         ripple()
+    elseif key == "r" and leadsOut() then
+        sound.play("clack")
+        if level == OVERWORLD then return enterWorld(world) end
+        kept[world] = { dirs, history, future, roomIndex }
+        enterOverworld()
     elseif key == "r" then
         remember()
         reset()
@@ -430,6 +514,8 @@ function viewport()
     local dpi = love.graphics.getDPIScale()
     local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
     local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
+    -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
+    for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
@@ -828,6 +914,19 @@ local ICON = {
         "#..##..##",
         "#...#...#",
     },
+    globe = {
+        "...##ooo...",
+        "..###oo##..",
+        ".####ooo##.",
+        "#####oo####",
+        "o###oo#####",
+        "oo##ooo####",
+        "ooo##ooo##o",
+        "oo####oo##o",
+        ".o####oo#o.",
+        "..###oooo..",
+        "...#oooo...",
+    },
     speaker = {
         "...#...#.",
         "..##.#..#",
@@ -866,14 +965,16 @@ local ICON = {
     },
 }
 
+-- "#" is drawn in the color, and "o" is dim.
 local function drawIcon(name, x, y, color, mirrored)
     local rows = ICON[name]
     local w, h = #rows[1], #rows
-    love.graphics.setColor(color)
     for row, line in ipairs(rows) do
         for col = 1, w do
             local from = mirrored and w + 1 - col or col
-            if line:sub(from, from) == "#" then
+            local dot = line:sub(from, from)
+            if dot ~= "." then
+                love.graphics.setColor(dot == "#" and color or DIM)
                 love.graphics.rectangle("fill", x + col - (w + 1) / 2, y + row - (h + 1) / 2, 1, 1)
             end
         end
@@ -979,6 +1080,14 @@ end
 
 -- The room's name and number, small, for players who want to crack the script or say where they are.
 local function drawSign()
+    -- In the overworld, each altar has the number of the room it leads to.
+    if level == OVERWORLD then
+        for _, altar in ipairs(level.altars) do
+            local x, y = center(altar.pos)
+            drawTally(places[altar.world], math.floor(x - (math.ceil(places[altar.world] / 5) * 17 - 4) / 2), y + 40, 1, KEYCAP)
+        end
+        return
+    end
     if not level.name then return end
     local x, y = unpack(level.sign or { 3, 175 })
     if tally() > 0 then drawTally(tally(), x, y, 1, KEYCAP) else y = y - 12 end
@@ -1014,14 +1123,14 @@ local function drawControls()
     drawIcon("undo", 221, y + 6, WHITE, true)
 
     drawKey("R", 243, y - 7)
-    drawIcon("reset", 257, y - 7, WHITE)
+    drawIcon(leadsOut() and "globe" or "reset", 257, y - 7, WHITE)
     drawKey("M", 243, y + 6)
     drawIcon("speaker", 257, y + 6, WHITE)
 
-    local up = finished and 7 or 0 -- makes room for one more key
+    local up = knows() and 7 or 0 -- makes room for one more key
     drawKey("Esc", 281, y - up, true)
     drawBomb(298, y - up)
-    if finished then
+    if knows() then
         drawKey(nil, 281, y + 6)
         drawLetter("K", 277, y + 1, 1, 1)
     end
@@ -1085,7 +1194,7 @@ local function drawRoom()
 
     pulse = won and won < IRIS and math.max(0, won - PULSE) * 300 or 0
     -- After the last room, the first has a decorated wall.
-    if finished and level == rooms[1] then
+    if finished and level == WORLDS[1].rooms[1] then
         local moving = frame
         frame = 0 -- paint holds still
         for value = 0, 4 do
@@ -1231,7 +1340,7 @@ local function drawButtons(buttons)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "r" then
-            drawIcon("reset", 0, 0, WHITE)
+            drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
         elseif name == "m" then
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then

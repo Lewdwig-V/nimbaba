@@ -1,6 +1,7 @@
 -- The second world's rooms so far, in play order.
 return {
     require("levels.staring_contest"),
+    require("levels.who_blinked"),
     require("levels.cold_comfort"),
     require("levels.round_table"),
     require("levels.either_way"),

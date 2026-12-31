@@ -139,6 +139,7 @@ check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution
 local second = require("levels.second")
 local SECOND = {
     { start = "4", states = 3, solution = "3" },
+    { start = "3,1", states = 9, solution = "2,3" },
     { start = "3,2", states = 9, solution = "2,1" },
     { start = "4,4", states = 9, solution = "2,3" },
     { start = "1,4", states = 9, solution = "3,3" },

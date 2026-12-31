@@ -12,4 +12,5 @@ return {
     require("levels.tangle"),
     require("levels.copycat"),
     require("levels.real_test"),
+    knock = require("levels.knock"), -- not part of the order
 }

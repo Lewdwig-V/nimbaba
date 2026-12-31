@@ -22,6 +22,7 @@ local FAINT = { 0.13, 0.13, 0.19 }
 local ORANGE = { 1, 0.55, 0.15 }
 local GOLD = { 0.95, 0.8, 0.35 }
 local KEYCAP = { 0.6, 0.62, 0.7 }
+local PAINT = { 0.2, 0.21, 0.31 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 
 local canvas, time, frame = nil, 0, 0
@@ -34,7 +35,7 @@ local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
-local loops = 0        -- how many times the last room has been beaten
+local finished         -- the name of the last room, or of Knock, once beaten
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
@@ -58,8 +59,9 @@ local function reset()
     for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
 end
 
-local function enterRoom(i)
-    roomIndex, level = i, rooms[i]
+-- room: opened instead of room i, which stays the one to go back to.
+local function enterRoom(i, room)
+    roomIndex, level = i, room or rooms[i]
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
@@ -106,9 +108,9 @@ local function start(i)
 end
 
 local function eraseSave()
-    loops = 0
+    finished = nil
     -- Written, not removed: another open browser tab would put a removed save back.
-    if saving then love.filesystem.write("save", save.pack(rooms[1].name, loops)) end
+    if saving then love.filesystem.write("save", save.pack(rooms[1].name)) end
     start(1)
 end
 
@@ -130,7 +132,7 @@ function love.load(args)
     local first = 1
     -- Ask before reading: a missing file freezes the browser version.
     if saving and love.filesystem.getInfo("save") then
-        first, loops = save.unpack(love.filesystem.read("save"), rooms)
+        first, finished = save.unpack(love.filesystem.read("save"), rooms)
     end
     start(first)
 end
@@ -183,18 +185,28 @@ function love.update(dt)
             sound.power(true)
         end
         won = won + dt
-        -- shortcut: the last room loops to the first, upgrade when the hub exists
+        -- shortcut: after the last room the game starts again, upgrade when the hub exists
         if won >= NEXT then
             helpUntil = 0
-            enterRoom(roomIndex % #rooms + 1)
+            if level == rooms.knock then
+                enterRoom(roomIndex)
+            elseif saving and roomIndex == #rooms then
+                start(1)
+            else
+                enterRoom(roomIndex % #rooms + 1)
+            end
         end
     elseif graph.solved(shown) and not queue[1] then
         won = 0
         sound.duck(PULSE)
         -- Saved now, so that closing the game during the win sequence loses nothing.
         local next = roomIndex % #rooms + 1
-        if next == 1 then loops = loops + 1 end
-        if saving then love.filesystem.write("save", save.pack(rooms[next].name, loops)) end
+        if level == rooms.knock then
+            next, finished = roomIndex, level.name
+        elseif saving and next == 1 then
+            finished = finished or level.name
+        end
+        if saving then love.filesystem.write("save", save.pack(rooms[next].name, finished)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -233,6 +245,10 @@ function love.keypressed(key)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won then return end
     if skipName() then return end
+    if key == "k" and finished then
+        helpUntil = 0
+        return enterRoom(roomIndex, level ~= rooms.knock and rooms.knock or nil)
+    end
     if not MOVES[key] and not ACTIONS[key] then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
         return
@@ -346,16 +362,18 @@ local GLYPH = {
     end,
 }
 
+local function drawRing(x, y, color)
+    love.graphics.setColor(color)
+    for i = 0, 7 do
+        local a = i * math.pi / 4 + frame * 0.12
+        love.graphics.rectangle("fill", math.floor(x + math.cos(a) * 6), math.floor(y + math.sin(a) * 6), 2, 2)
+    end
+end
+
 local function drawRune(name, x, y)
     local f = flash[name]
     local flashing = f and f.t > 0
-    if shown[name] == 0 and not flashing then
-        love.graphics.setColor(DIM)
-        for i = 0, 7 do
-            local a = i * math.pi / 4 + frame * 0.12
-            love.graphics.rectangle("fill", math.floor(x + math.cos(a) * 6), math.floor(y + math.sin(a) * 6), 2, 2)
-        end
-    end
+    if shown[name] == 0 and not flashing then drawRing(x, y, DIM) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)
@@ -470,7 +488,7 @@ end
 
 local function drawKey(letter, x, y)
     stroke({ x - 6, y - 6, x + 6, y - 6, x + 6, y + 6, x - 6, y + 6, x - 6, y - 6 }, KEYCAP, 1)
-    drawIcon(letter, x, y, WHITE)
+    if letter then drawIcon(letter, x, y, WHITE) end
 end
 
 -- side: -1 lights the left button, 1 the right.
@@ -482,6 +500,45 @@ local function drawMouse(side, x, y)
     stroke({ x, y - 7, x, y - 1 }, KEYCAP, 1)
 end
 
+-- Nimbaba, the script the names are written in, is made up but consistent. Every letter hangs a stem from the word's
+-- top line, and its number (A is 1) says which of these strokes it has, layered like the runes.
+local LETTER = {
+    [1] = { { 3, 4 }, { 2, 4 }, { 1, 4 }, { 1, 5 } },
+    [2] = { { 5, 4 }, { 6, 4 }, { 7, 4 }, { 7, 3 } },
+    [4] = { { 3, 7 }, { 2, 8 }, { 1, 9 } },
+    [8] = { { 5, 7 }, { 6, 8 }, { 7, 9 } },
+    [16] = {}, -- a gap in the stem
+}
+
+-- solid: how many of the pixels to draw, 0 to 1, so that words can scatter in and out.
+local function drawLetter(char, x, y, size, solid)
+    love.graphics.setColor(WHITE)
+    local function dot(col, row)
+        local n = math.sin((x + col) * 12.9898 + row * 78.233) * 43758.5453
+        if n - math.floor(n) < solid then
+            love.graphics.rectangle("fill", x + col * size, y + row * size, size, size)
+        end
+    end
+    local number = char:byte() - 64
+    for col = 0, 7 do dot(col, 1) end
+    for row = 2, 9 do
+        if not (graph.has(number, 16) and (row == 5 or row == 6)) then dot(4, row) end
+    end
+    for layer, dots in pairs(LETTER) do
+        if graph.has(number, layer) then
+            for _, d in ipairs(dots) do dot(d[1], d[2] + jitter(x + layer)) end
+        end
+    end
+end
+
+local function drawScript(text, size, solid)
+    local x, y = W / 2 - #text * size * 4, H / 2 - size * 5
+    for char in text:upper():gmatch(".") do
+        if char ~= " " then drawLetter(char, x, y, size, solid) end
+        x = x + size * 8
+    end
+end
+
 -- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
 local function drawControls()
     local away = math.max(time - helpUntil, won or 0) * 4
@@ -490,6 +547,7 @@ local function drawControls()
     love.graphics.setColor(0, 0, 0)
     love.graphics.rectangle("fill", 8, y - 17, 304, 34)
     stroke({ 8, y - 17, 312, y - 17, 312, y + 17, 8, y + 17, 8, y - 17 }, DIM, 1)
+    local gap = finished and 4 or 0 -- closes the gaps between groups to fit one more key
 
     drawKey("W", 32, y - 7)
     drawKey("A", 19, y + 6)
@@ -497,22 +555,27 @@ local function drawControls()
     drawKey("D", 45, y + 6)
     drawCursor(64, y, 7, 3)
 
-    drawKey("Q", 88, y)
-    drawMouse(1, 103, y)
-    drawIcon("clockwise", 118, y, ORANGE, true)
-    drawPivot(132, y)
-    drawIcon("clockwise", 146, y, ORANGE)
-    drawMouse(-1, 161, y)
-    drawKey("E", 176, y)
+    drawKey("Q", 88 - gap, y)
+    drawMouse(1, 103 - gap, y)
+    drawIcon("clockwise", 118 - gap, y, ORANGE, true)
+    drawPivot(132 - gap, y)
+    drawIcon("clockwise", 146 - gap, y, ORANGE)
+    drawMouse(-1, 161 - gap, y)
+    drawKey("E", 176 - gap, y)
 
-    drawKey("Z", 202, y)
-    drawIcon("undo", 217, y, WHITE)
+    drawKey("Z", 202 - 2 * gap, y)
+    drawIcon("undo", 217 - 2 * gap, y, WHITE)
 
-    drawKey("R", 241, y)
-    drawIcon("reset", 256, y, WHITE)
+    drawKey("R", 241 - 3 * gap, y)
+    drawIcon("reset", 256 - 3 * gap, y, WHITE)
 
-    drawKey("M", 280, y)
-    drawIcon("speaker", 296, y, WHITE)
+    drawKey("M", 280 - 4 * gap, y)
+    drawIcon("speaker", 296 - 4 * gap, y, WHITE)
+
+    if finished then
+        drawKey(nil, 300, y)
+        drawLetter("K", 296, y - 5, 1, 1)
+    end
 end
 
 local function drawRoom()
@@ -530,6 +593,17 @@ local function drawRoom()
     end
 
     pulse = won and math.max(0, won - PULSE) * 300 or 0
+    -- After the last room, the first has a decorated wall.
+    if finished and level == rooms[1] then
+        for value = 0, 4 do
+            local x, y = W / 2 + (value - 2) * 36, 20
+            if value == 0 then drawRing(x, y, PAINT) end
+            for _, layer in ipairs({ 1, 2, 4 }) do
+                local bright = layer == 4 and finished == rooms.knock.name
+                if graph.has(value, layer) then GLYPH[layer](x, y, bright and LAYER_COLOR[4] or PAINT) end
+            end
+        end
+    end
     for _, b in ipairs(level.bridges) do
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
@@ -602,46 +676,9 @@ local function drawIris()
     end
 end
 
--- Nimbaba, the script the names are written in, is made up but consistent. Every letter hangs a stem from the word's
--- top line, and its number (A is 1) says which of these strokes it has, layered like the runes.
-local LETTER = {
-    [1] = { { 3, 4 }, { 2, 4 }, { 1, 4 }, { 1, 5 } },
-    [2] = { { 5, 4 }, { 6, 4 }, { 7, 4 }, { 7, 3 } },
-    [4] = { { 3, 7 }, { 2, 8 }, { 1, 9 } },
-    [8] = { { 5, 7 }, { 6, 8 }, { 7, 9 } },
-    [16] = {}, -- a gap in the stem
-}
-
--- solid: how many of the pixels to draw, 0 to 1, so that words can scatter in and out.
-local function drawScript(text, size, solid)
-    local x, y = W / 2 - #text * size * 4, H / 2 - size * 5
-    love.graphics.setColor(WHITE)
-    local function dot(col, row)
-        local n = math.sin((x + col) * 12.9898 + row * 78.233) * 43758.5453
-        if n - math.floor(n) < solid then
-            love.graphics.rectangle("fill", x + col * size, y + row * size, size, size)
-        end
-    end
-    for char in text:upper():gmatch(".") do
-        if char ~= " " then
-            local number = char:byte() - 64
-            for col = 0, 7 do dot(col, 1) end
-            for row = 2, 9 do
-                if not (graph.has(number, 16) and (row == 5 or row == 6)) then dot(4, row) end
-            end
-            for layer, dots in pairs(LETTER) do
-                if graph.has(number, layer) then
-                    for _, d in ipairs(dots) do dot(d[1], d[2] + jitter(x + layer)) end
-                end
-            end
-        end
-        x = x + size * 8
-    end
-end
-
 local function drawTitle()
     if entered < 0 then
-        drawScript("Nimbaba", 4, math.min((entered + LOGO) / 0.6, -entered / 0.4))
+        drawScript(finished and "Nimbabka" or "Nimbaba", 4, math.min((entered + LOGO) / 0.6, -entered / 0.4))
     elseif level.name then
         drawScript(level.name, 2, math.min(entered / 0.4, 1 - (entered - TITLE) / 0.7))
     end

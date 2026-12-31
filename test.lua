@@ -43,17 +43,18 @@ local EXPECTED = {
     { start = "4,3,2,2,1,1,1", states = 2187, solution = "2,2,3,1,1,3,2" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
-for i, level in ipairs(rooms) do
+local function check(i, level, want)
     local start = {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
     local solutions, states = solve(level)
-    local want = EXPECTED[i]
     assert(level.name:match("^[%a ]+$"), "room " .. i .. " needs a name made of letters")
     assert(table.concat(start, ",") == want.start, "room " .. i .. " starts elsewhere")
     assert(states == want.states, "room " .. i .. " has " .. states .. " states")
     assert(#solutions == 1 and solutions[1] == want.solution,
         "room " .. i .. " solutions: " .. table.concat(solutions, " "))
 end
+for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
+check("knock", rooms.knock, { start = "1,1,2,2,2,1", states = 729, solution = "2,3,3,1,4,1" })
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[3], { 4, 1 })
@@ -64,20 +65,27 @@ assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solve
 -- A save survives a round trip, and a bad one starts from the first room.
 local save = require("save")
 for i, level in ipairs(rooms) do
-    local room, loops = save.unpack(save.pack(level.name, 12), rooms)
-    assert(room == i and loops == 12)
+    local room, finished = save.unpack(save.pack(level.name), rooms)
+    assert(room == i and not finished)
 end
-for _, text in ipairs({ "", "Relay", "Relay\n", "Relay\nx\n", "\0\255\n1\n" }) do
-    local room, loops = save.unpack(text, rooms)
-    assert(room == 1 and loops == 0)
+for _, name in ipairs({ rooms[#rooms].name, rooms.knock.name }) do
+    local room, finished = save.unpack(save.pack("Relay", name), rooms)
+    assert(room == 4 and finished == name)
+end
+for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Knock\n0\n" }) do
+    local room, finished = save.unpack(text, rooms)
+    assert(room == 1 and not finished)
 end
 assert(save.unpack(nil, rooms) == 1)
-local room, loops = save.unpack("Gone\n3\n", rooms)
-assert(room == 1 and loops == 3)
+-- Older saves count the times the last room was beaten, when that was a different room.
+local room, finished = save.unpack("Relay\n3\n", rooms)
+assert(room == 4 and not finished)
+room, finished = save.unpack("Gone\nThe Real Test\n", rooms)
+assert(room == 1 and finished == "The Real Test")
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()
-local function check(name, d, loop)
+local function checkSound(name, d, loop)
     local n, peak = d:getSampleCount(), 0
     for i = 0, n - 1 do peak = math.max(peak, math.abs(d:getSample(i))) end
     assert(peak > 0.1 and peak < 0.999, name .. " peaks at " .. peak)
@@ -87,5 +95,5 @@ local function check(name, d, loop)
         assert(math.abs(d:getSample(n - 1)) < 0.01, name .. " ends with a pop")
     end
 end
-for name, d in pairs(data) do check(name, d, name == "hum" or name == "bus") end
-for name, d in pairs(reversed) do check("reversed " .. name, d) end
+for name, d in pairs(data) do checkSound(name, d, name == "hum" or name == "bus") end
+for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end

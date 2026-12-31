@@ -1,18 +1,23 @@
 -- What a save holds: the room the player has reached, by name so that adding rooms can't move anyone,
--- and how many times the last room has been beaten.
+-- and the name of the last room once it has been beaten.
 local save = {}
 
-function save.pack(name, loops)
-    return name .. "\n" .. loops .. "\n"
+function save.pack(name, finished)
+    return name .. "\n" .. (finished or 0) .. "\n"
 end
 
--- Returns a room index and the loops. Anything missing, damaged or unknown means the first room.
+-- Returns a room index and the finished room's name. Anything missing, damaged or unknown means the first room, and
+-- not finished. Older saves have a number instead of that name, which counted the last room there was then.
 function save.unpack(text, rooms)
-    local name, loops = (text or ""):match("^([%a ]+)\n(%d+)\n$")
-    for i, room in ipairs(rooms) do
-        if name and room.name == name then return i, tonumber(loops) end
+    local name, last = (text or ""):match("^([%a ]+)\n([%w ]+)\n$")
+    local index, finished = 1, nil
+    local function check(i, room)
+        if room.name == name then index = i or 1 end
+        if room.name == last then finished = last end
     end
-    return 1, tonumber(loops) or 0
+    for i, room in ipairs(rooms) do check(i, room) end
+    check(nil, rooms.knock)
+    return index, finished
 end
 
 return save

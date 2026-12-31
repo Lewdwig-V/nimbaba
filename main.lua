@@ -155,6 +155,12 @@ local function answers(name, source)
     return at and stepped[source] and stepped[source] < at
 end
 
+-- Whether time can move to this step, forward or back. While one is still playing, presses are dropped and not kept
+-- for later, or holding a key would run them together.
+local function canStep(to)
+    return to and flow == 0 and not queue[1]
+end
+
 local function changing(name)
     for _, change in ipairs(coming) do if change[1] == name then return true end end
 end
@@ -581,12 +587,9 @@ function love.keypressed(key)
         table.insert(history, board())
         sound.play("clack")
         restore(table.remove(future))
-    elseif key == "v" and coming[1] then
-        if beads or flow == 1 then advance() end -- pressed again, it doesn't wait for the pulses
-        if coming[1] and not beads then flow = 1 end
-    elseif key == "c" and flow == 1 then
-        flow = -1 -- the step hadn't happened yet
-    elseif key == "c" and earlier then
+    elseif key == "v" and canStep(coming[1]) then
+        if beads then advance() else flow = 1 end
+    elseif key == "c" and canStep(earlier) then
         sound.undo("tick")
         restore(earlier)
         if not beads then phase, flow = 1, -1 end
@@ -1537,9 +1540,9 @@ local function drawButtons(buttons)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "c" then
-            drawIcon("step", 0, 0, earlier and WHITE or DIM, true)
+            drawIcon("step", 0, 0, canStep(earlier) and WHITE or DIM, true)
         elseif name == "v" then
-            drawIcon("step", 0, 0, coming[1] and WHITE or DIM)
+            drawIcon("step", 0, 0, canStep(coming[1]) and WHITE or DIM)
         elseif name == "r" then
             drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
         elseif name == "m" then
@@ -1549,7 +1552,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not (name == "v" and coming[1]) then
+        if not touching and name ~= under and not (name == "v" and canStep(coming[1])) then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

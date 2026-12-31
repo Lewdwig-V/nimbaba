@@ -224,6 +224,39 @@ local function eraseSave()
     start(1)
 end
 
+-- Fill the screen with a borderless window, or go back to an ordinary one. On Windows, LÖVE's own is exactly as big as
+-- the screen, which can get it treated as true full screen, and then the displays go black for a moment on Alt+Tab.
+-- One pixel taller, it stays a window.
+local sdl
+local windowed -- where the window was before it filled the screen, on Windows
+local function fillScreen(full)
+    if love.system.getOS() ~= "Windows" then return love.window.setFullscreen(full) end
+    if full == (windowed ~= nil) then return end
+    local ffi = require("ffi")
+    if not sdl then
+        ffi.cdef("void *SDL_GL_GetCurrentWindow(); void SDL_SetWindowBordered(void *, int); void SDL_SetWindowSize(void *, int, int);")
+        sdl = ffi.load("SDL2")
+    end
+    local window = sdl.SDL_GL_GetCurrentWindow()
+    if full then
+        local maximized = love.window.isMaximized()
+        if maximized then love.window.restore() end
+        local w, h = love.window.getMode()
+        local x, y, display = love.window.getPosition()
+        windowed = { x = x, y = y, display = display, w = w, h = h, maximized = maximized }
+        w, h = love.window.getDesktopDimensions(display)
+        sdl.SDL_SetWindowBordered(window, 0) -- only now, or the frame would count towards the size
+        love.window.setPosition(0, 0, display)
+        sdl.SDL_SetWindowSize(window, w, h + 1)
+    else
+        sdl.SDL_SetWindowBordered(window, 1)
+        love.window.setPosition(windowed.x, windowed.y, windowed.display)
+        sdl.SDL_SetWindowSize(window, windowed.w, windowed.h)
+        if windowed.maximized then love.window.maximize() end
+        windowed = nil
+    end
+end
+
 function love.load(args)
     if args[1] == "test" then
         local ok, err = pcall(require, "test")
@@ -234,7 +267,7 @@ function love.load(args)
     touching = args[1] == "touch" or system == "Android" or system == "iOS" -- the web page passes "touch"
     fill = touching or system == "Web"
     if system ~= "Web" and love.filesystem.getInfo("fullscreen") and love.filesystem.read("fullscreen") == "on" then
-        love.window.setFullscreen(true)
+        fillScreen(true)
     end
     -- Try out one room: lovec . path/to/room.lua
     if args[1] and args[1]:match("%.lua$") then
@@ -415,11 +448,11 @@ end
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
-    -- A borderless window over the whole screen. Browsers have their own way.
+    -- Browsers have their own way to fill the screen.
     if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
         if love.system.getOS() ~= "Web" then
-            local full = not love.window.getFullscreen()
-            love.window.setFullscreen(full)
+            local full = not (windowed or love.window.getFullscreen())
+            fillScreen(full)
             love.filesystem.write("fullscreen", full and "on" or "off") -- for next time
             return
         end

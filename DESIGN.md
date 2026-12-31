@@ -161,12 +161,13 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 
 * **A turn only moves the arrow.** Then white pulses wait on the arrows of each rune about to change, straining towards it. They show which rune is next, but not what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
 * **Each step is watched, not just reported.** The pulses run up the arrows, from what a rune sees to the rune itself, and all land together. Only then does it change. Stepping back plays the same thing in reverse.
-* **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again. While a step is playing they do nothing, and both buttons dim.
+* **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again. While a step is playing they do nothing. The buttons stay lit whenever there is a step to take, because dimming them on every press drew the eye away from the pulses.
 * **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Redo brings back the ripple where the player had got to.
 * **Only those keys and buttons move time,** so a click to look at something never does.
 * **One turn at a time.** No pivot turns until the ripple is over. Trying to shows the controls.
 * **The altar answers last,** and the door opens only once everything is at rest.
-* **Only the pulses move while it waits.** Whatever moves can't be read, so the runes and arrows hold still.
+* **A waiting pulse tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
+* **Only the newest step is white.** Older flashes end when the next step lands, or a rune would still show what it used to be.
 
 **Every new kind of loop gets a grey example first,** at rest, beside the one to solve, as in First Light.
 

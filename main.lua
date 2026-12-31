@@ -52,6 +52,7 @@ local coming = {}      -- the runes that change next, and what to
 local cause = {}       -- why: the runes that changed in the step before, or the pivot that turned
 local earlier          -- the board one step back in time, nil where the turn was made
 local phase, flow = 0, 0 -- how far the next step's pulses have come, 0 to 1, and which way they move: 1, -1, or 0 to wait
+local strain = 0       -- how long they have waited, in seconds
 local home             -- the board this room starts with
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
@@ -109,8 +110,8 @@ end
 -- Take the next step of a ripple that waits. After the last one, the altars answer.
 local function advance()
     local options = graph.look(level, dirs)
-    earlier, cause = board(), {}
-    phase, flow = 0, 0
+    earlier, cause, flash = board(), {}, {} -- only the newest step is white
+    phase, flow, strain = 0, 0, 0
     for _, change in ipairs(coming) do
         local name, value = unpack(change)
         flash[name] = { t = FLASH, bits = graph.xor(shown[name], value) }
@@ -130,6 +131,7 @@ local function restore(b)
     local before = dirs
     dirs = { unpack(b.dirs) }
     if not level.shapes then return ripple() end
+    flash = {}
     -- Everything comes back at once, so show which arrow was turned.
     for i in ipairs(dirs) do if dirs[i] ~= before[i] then flash["pivot" .. i] = { t = FLASH } end end
     for name, value in pairs(b.shown) do
@@ -139,7 +141,7 @@ local function restore(b)
         end
     end
     queue, coming, cause, earlier = {}, b.coming, b.cause, b.earlier
-    phase, flow = 0, 0
+    phase, flow, strain = 0, 0, 0
     residue()
 end
 
@@ -170,7 +172,7 @@ local function enterRoom(i, room, resume)
     dirs, history, future, flash, queue = {}, {}, {}, {}, {}
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
-    phase, flow = 0, 0
+    phase, flow, strain = 0, 0, 0
     zoomOut()
     for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     live = graph.live(level)
@@ -389,6 +391,8 @@ function love.update(dt)
     if flow ~= 0 then
         phase = phase + flow * dt / TICK
         if phase >= 1 then advance() elseif phase <= 0 then phase, flow = 0, 0 end
+    elseif coming[1] then
+        strain = strain + dt
     end
 
     wait = wait - dt
@@ -1013,28 +1017,40 @@ local function drawBridge(tiles, color, gap)
 end
 
 -- A pulse carries a change up an arrow, from what a rune or altar looks at to the rune or altar itself.
--- tiles: the arrow, from its owner. from, to: how far short of each end the pulse starts and stops.
+-- tiles: the arrow, from its owner. from: how far short of the far end its tail waits. to: how far short of the owner its
+-- nose stops.
 local function drawPulse(tiles, along, from, to)
-    local points, total = {}, 0
+    local points, total, slant = {}, 0, 1
     for i, pos in ipairs(tiles) do
         local x, y = center(pos)
         local last = points[i - 1]
-        if last then total = total + math.sqrt((x - last[1]) ^ 2 + (y - last[2]) ^ 2) end
+        if last then
+            local dx, dy = math.abs(x - last[1]), math.abs(y - last[2])
+            local length = math.sqrt(dx ^ 2 + dy ^ 2)
+            total, slant = total + length, length / math.max(dx, dy) -- a slanted line covers more ground per pixel
+        end
         points[i] = { x, y, total }
     end
-    -- While it waits, it keeps straining to go: a nudge the way it will travel, twice a second.
-    local nudge = flow == 0 and along == 0 and math.max(0, math.sin(time * 4 * math.pi)) * 5 or 0
-    local start = total - from
-    local head = start - nudge + (to - start) * along
-    love.graphics.setColor(WHITE)
-    for tail = 0, 4 do
-        local at = math.max(to, math.min(start + 6, head + (flow < 0 and -3 or 3) * tail))
-        for i = 2, #points do
-            local a, b = points[i - 1], points[i]
-            if at >= a[3] and at < b[3] then
-                local k, size = (at - a[3]) / (b[3] - a[3]), 6 - tail
-                love.graphics.rectangle("fill", math.floor(a[1] + (b[1] - a[1]) * k - size / 2 + 0.5),
-                    math.floor(a[2] + (b[2] - a[2]) * k - size / 2 + 0.5), size, size)
+    local start = math.max(to + 8, total - from - 9 * slant) -- even a short arrow leaves some way to go
+    -- While it waits, it keeps straining to go: a nudge the way it will travel, twice a second, after a moment's rest.
+    -- It sets off from wherever that had got to.
+    local nudge = math.max(0, -math.sin(strain * 4 * math.pi)) * math.min(5, (start - to) / 3)
+    local head = start + (to - start) * along - nudge * (1 - along)
+    -- A black edge first, to stand out from a white arrow. An altar's arrow is so short that it would eat the head.
+    for edge = queue[1] and 0 or 2, 0, -2 do
+        love.graphics.setColor(edge > 0 and { 0, 0, 0 } or WHITE)
+        for back = 0, 17 do
+            -- A nose, a body and a tail. The tail stays tucked in, clear of the arrowhead, until the pulse moves.
+            local size = back < 2 and 2 or back < 4 and 4 or back < 9 and 6 or back < 13 and 4 or 2
+            local at = math.min(head + back * slant, start + (9 - size / 2) * slant)
+            size = size + edge
+            for i = 2, #points do
+                local a, b = points[i - 1], points[i]
+                if at >= a[3] and at < b[3] then
+                    local k = (at - a[3]) / (b[3] - a[3])
+                    love.graphics.circle("fill", math.floor(a[1] + (b[1] - a[1]) * k + 0.5),
+                        math.floor(a[2] + (b[2] - a[2]) * k + 0.5), size / 2)
+                end
             end
         end
     end
@@ -1306,14 +1322,14 @@ local function drawRoom()
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
         drawBridge(tiles, tint(DIM, b[1], b[2]), 13)
-        if changing(b[1]) then table.insert(pulses, { tiles, phase, 22, 12 }) end
+        if changing(b[1]) then table.insert(pulses, { tiles, phase, 20, 12 }) end
     end
     frame = moving
     for i, altar in ipairs(level.altars) do
         for _, name in ipairs(altar.inputs) do
             drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, i, name), 20)
             if level.shapes and queue[1] and queue[1][1] == i then
-                table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TICK, 16, 20 })
+                table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TICK, 12, 17 })
             end
         end
     end
@@ -1334,9 +1350,9 @@ local function drawRoom()
         end
         if changing(p.from) then
             if target then
-                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 22, 12 })
+                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 20, 12 })
             elseif cause[i] then
-                table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 9, 12 }) -- there is no rune to start from
+                table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 7, 12 }) -- there is no rune to start from
             end
         end
     end
@@ -1440,9 +1456,9 @@ local function drawButtons(buttons)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "c" then
-            drawIcon("step", 0, 0, canStep(earlier) and WHITE or DIM, true)
+            drawIcon("step", 0, 0, earlier and WHITE or DIM, true)
         elseif name == "v" then
-            drawIcon("step", 0, 0, canStep(coming[1]) and WHITE or DIM)
+            drawIcon("step", 0, 0, coming[1] and WHITE or DIM)
         elseif name == "r" then
             drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
         elseif name == "m" then
@@ -1452,7 +1468,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not (name == "v" and canStep(coming[1]) or name == "c" and canStep(earlier)) then
+        if not touching and name ~= under and not (name == "v" and coming[1] or name == "c" and earlier) then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

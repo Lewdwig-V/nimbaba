@@ -13,7 +13,6 @@ local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.sec
 local W, H = 320, 200
 local TILE -- pixels, set by each room
 local TICK, FLASH = 0.2, 0.5
-local TRAVEL = 0.6 -- how long a step's pulses take, however far they go
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room. It waits at the iris
 -- until the player leaves by the altar. Until then the room can still be played, and a change shuts the door again.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
@@ -56,7 +55,6 @@ local coming = {}      -- the runes that change next, and what to
 local cause = {}       -- why: the runes that changed in the step before, or the pivot that turned
 local earlier          -- the board one step back in time, nil where the turn was made
 local phase, flow = 0, 0 -- how far the next step's pulses have come, 0 to 1, and which way they move: 1, -1, or 0 to wait
-local beads = false    -- shortcut: B compares two ways to draw the next step, remove it and the loser once one is chosen
 local home             -- the board this room starts with
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
@@ -124,7 +122,7 @@ local function advance()
     coming = graph.step(options, shown, graph.lookers(options, coming))
     sound.play("tick")
     if coming[1] then return end
-    queue, wait, hop, stepped = {}, beads and TICK or TRAVEL, 0, {}
+    queue, wait, hop, stepped = {}, TICK, 0, {}
     for i in ipairs(level.altars) do
         local value = graph.altar(level, i, shown)
         if shown[i] ~= value then table.insert(queue, { i, value }) end
@@ -163,13 +161,6 @@ end
 
 local function changing(name)
     for _, change in ipairs(coming) do if change[1] == name then return true end end
-end
-
--- Whether an arrow is the reason for the next step. i: its pivot, if it has one.
-local function drives(name, source, i)
-    for _, change in ipairs(coming) do
-        if change[1] == name then return cause[source] or cause[i] end
-    end
 end
 
 -- room: opened instead of room i, which stays the one to go back to.
@@ -400,7 +391,7 @@ function love.update(dt)
     if before < RESET_TIME and escHeld >= RESET_TIME then return eraseSave() end
 
     if flow ~= 0 then
-        phase = phase + flow * dt / TRAVEL
+        phase = phase + flow * dt / TICK
         if phase >= 1 then advance() elseif phase <= 0 then phase, flow = 0, 0 end
     end
 
@@ -431,7 +422,7 @@ function love.update(dt)
             sound.play("tick", 2 ^ (hop * 2.1 / 12)) -- a whole tone per step, slightly sharp
         end
         hop = hop + 1
-        wait = level.shapes and not beads and TRAVEL or TICK * 0.9 ^ hop
+        wait = TICK * 0.9 ^ hop
     end
 
     -- Any change to a solved room undoes the win.
@@ -560,7 +551,7 @@ function love.keypressed(key)
         kept[world] = { board(), history, future, roomIndex }
         return enterRoom(roomIndex, rooms.secret)
     end
-    if not MOVES[key] and not ACTIONS[key] and not (level.shapes and (key == "c" or key == "v" or key == "b")) then
+    if not MOVES[key] and not ACTIONS[key] and not (level.shapes and (key == "c" or key == "v")) then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
         return
     end
@@ -588,13 +579,11 @@ function love.keypressed(key)
         sound.play("clack")
         restore(table.remove(future))
     elseif key == "v" and canStep(coming[1]) then
-        if beads then advance() else flow = 1 end
+        flow = 1
     elseif key == "c" and canStep(earlier) then
         sound.undo("tick")
         restore(earlier)
-        if not beads then phase, flow = 1, -1 end
-    elseif key == "b" then
-        beads, phase, flow = not beads, 0, 0
+        phase, flow = 1, -1
     elseif key == "r" and leadsOut() then
         sound.play("clack")
         if level == OVERWORLD then return enterWorld(world) end
@@ -978,59 +967,6 @@ local ICON = {
         "..#####..",
         "...###...",
     },
-    next0 = {
-        "...#.#...",
-        ".#.....#.",
-        ".........",
-        "#.......#",
-        ".........",
-        "#.......#",
-        ".........",
-        ".#.....#.",
-        "...#.#...",
-    },
-    next1 = {
-        ".###.",
-        "#####",
-        "#####",
-        "#####",
-        ".###.",
-    },
-    next2 = {
-        "....#....",
-        "...#.#...",
-        "..#...#..",
-        ".#.....#.",
-        "#.......#",
-        ".#.....#.",
-        "..#...#..",
-        "...#.#...",
-        "....#....",
-    },
-    next4 = {
-        "#########",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#########",
-    },
-    next8 = {
-        "###.....###",
-        "#.........#",
-        "#.........#",
-        "...........",
-        "...........",
-        "...........",
-        "...........",
-        "...........",
-        "#.........#",
-        "#.........#",
-        "###.....###",
-    },
     Esc = {
         "###.###.###",
         "#...#...#..",
@@ -1053,21 +989,6 @@ local function drawIcon(name, x, y, color, mirrored)
                 love.graphics.rectangle("fill", x + col - (w + 1) / 2, y + row - (h + 1) / 2, 1, 1)
             end
         end
-    end
-end
-
--- What a rune is about to become, in a bubble at its shoulder. It holds still, because it only waits.
--- shortcut: always the top left one, choose a free one when a room has an arrow or the edge of the screen there.
-local function drawNext(value, x, y)
-    love.graphics.setColor(0, 0, 0)
-    love.graphics.circle("fill", x, y, 11)
-    love.graphics.setColor(WHITE)
-    love.graphics.setLineStyle("rough")
-    love.graphics.setLineWidth(1)
-    love.graphics.circle("line", x, y, 9)
-    if value == 0 then drawIcon("next0", x, y, WHITE) end
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        if graph.has(value, layer) then drawIcon("next" .. layer, x, y, WHITE) end
     end
 end
 
@@ -1095,19 +1016,6 @@ local function drawBridge(tiles, color, gap)
     end
 end
 
--- White beads along an arrow that is why a rune is about to change. A white arrow is one that is pointed at.
-local function drawBeads(tiles)
-    love.graphics.setColor(WHITE)
-    for i = 2, #tiles do
-        local ax, ay = center(tiles[i - 1])
-        local bx, by = center(tiles[i])
-        local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
-        for at = i == 2 and 16 or 8, len - (i == #tiles and 18 or 0), 8 do
-            love.graphics.rectangle("fill", math.floor(ax + (bx - ax) * at / len - 1.5), math.floor(ay + (by - ay) * at / len - 1.5), 4, 4)
-        end
-    end
-end
-
 -- A pulse carries a change up an arrow, from what a rune or altar looks at to the rune or altar itself.
 -- tiles: the arrow, from its owner. from, to: how far short of each end the pulse starts and stops.
 local function drawPulse(tiles, along, from, to)
@@ -1118,11 +1026,13 @@ local function drawPulse(tiles, along, from, to)
         if last then total = total + math.sqrt((x - last[1]) ^ 2 + (y - last[2]) ^ 2) end
         points[i] = { x, y, total }
     end
+    -- While it waits, it keeps straining to go: a nudge the way it will travel, twice a second.
+    local nudge = flow == 0 and along == 0 and math.max(0, math.sin(time * 4 * math.pi)) * 5 or 0
+    local start = total - from
+    local head = start - nudge + (to - start) * along
     love.graphics.setColor(WHITE)
-    for tail = 0, 3 do
-        local start = total - from
-        local behind = (flow < 0 and -4 or 4) * tail
-        local at = math.max(to, math.min(start, start + (to - start) * along + behind))
+    for tail = 0, 4 do
+        local at = math.max(to, math.min(start + 6, head + (flow < 0 and -3 or 3) * tail))
         for i = 2, #points do
             local a, b = points[i - 1], points[i]
             if at >= a[3] and at < b[3] then
@@ -1400,15 +1310,14 @@ local function drawRoom()
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
         drawBridge(tiles, tint(DIM, b[1], b[2]), 13)
-        if beads and drives(b[1], b[2]) then drawBeads(tiles) end
-        if not beads and changing(b[1]) then table.insert(pulses, { tiles, phase, 18, 12 }) end
+        if changing(b[1]) then table.insert(pulses, { tiles, phase, 22, 12 }) end
     end
     frame = moving
     for i, altar in ipairs(level.altars) do
         for _, name in ipairs(altar.inputs) do
             drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, i, name), 20)
-            if level.shapes and not beads and queue[1] and queue[1][1] == i then
-                table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TRAVEL, 16, 20 })
+            if level.shapes and queue[1] and queue[1][1] == i then
+                table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TICK, 16, 20 })
             end
         end
     end
@@ -1427,10 +1336,9 @@ local function drawRoom()
             local dx, dy = unpack(graph.STEP[dirs[i]])
             stroke({ x + dx * 5, y + dy * 5, x + dx * 10, y + dy * 10 }, color)
         end
-        if beads and drives(p.from, target, i) then drawBeads({ level.nodes[p.from], p.pos, target and level.nodes[target] }) end
-        if not beads and changing(p.from) then
+        if changing(p.from) then
             if target then
-                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 18, 12 })
+                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 22, 12 })
             elseif cause[i] then
                 table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 9, 12 }) -- there is no rune to start from
             end
@@ -1447,10 +1355,6 @@ local function drawRoom()
     end
 
     for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end
-    for _, change in ipairs(beads and coming or {}) do
-        local x, y = center(level.nodes[change[1]])
-        drawNext(change[2], x - 13, y - 13)
-    end
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
     local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
@@ -1552,7 +1456,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not (name == "v" and canStep(coming[1])) then
+        if not touching and name ~= under and not (name == "v" and canStep(coming[1]) or name == "c" and canStep(earlier)) then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

@@ -8,16 +8,16 @@ local TAU = 2 * math.pi
 
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
-    hum = 0.09, bus = 0.13,
+    hum = 0.09, bus = 0.13, -- bus: all its voices together
     click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03, live0 = 0.06,
 }
 for _, layer in ipairs({ 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
-local LOOPS = { hum = true, bus = true }
+local LOOPS = { hum = true, bus1 = true, bus2 = true, bus4 = true, bus8 = true }
 
 local sources, undos = {}, {}
 local last = "click"
-local ducked, layers = 0, 0
+local ducked, voices = 0, {} -- voices: how many altars hold each layer
 local DEAD = 0.08 -- how long an empty rune cuts the hum
 
 -- Fills a buffer from wave(t). One-shots get a tiny fade at each end so they never pop.
@@ -39,26 +39,9 @@ function sound.build()
     local function ring(hz, decay, t) return t < 0 and 0 or sin(hz, t) * math.exp(-decay * t) end
     local function burst(decay, t) return t < 0 and 0 or noise() * math.exp(-decay * t) end
 
-    -- Clicks on the bus that bounce like a dropped ball: each gap is shorter than the one before.
-    local bounces = {}
-    for _, start in ipairs({ 0.13, 0.9, 1.38 }) do
-        local at, gap = start, 0.12 + rng:random() * 0.03
-        for i = 1, 6 do
-            table.insert(bounces, { at = at, level = 0.5 * 0.75 ^ i })
-            at, gap = at + gap, gap * 0.7
-        end
-    end
-
     local data = {
         -- Mains hum. The 100 and 150 Hz parts are what small speakers can actually play.
         hum = synth(1, function(t) return 0.5 * sin(50, t) + 0.3 * sin(100, t) + 0.15 * sin(150, t) end, true),
-        bus = synth(2, function(t)
-            local sum = 0
-            local delay = 0.004 + 0.002 * sin(0.5, t) -- a comb filter sweeping once per loop
-            for k = 1, 8 do sum = sum + sin(75 * k, t) * math.cos(math.pi * 75 * k * delay) / k * 0.25 end
-            for _, b in ipairs(bounces) do sum = sum + b.level * ring(1300, 250, t - b.at) end
-            return sum
-        end, true),
 
         click = synth(0.03, function(t) return 0.5 * burst(900, t) + 0.6 * ring(1800, 400, t) end),
         -- Two hits: the solenoid throws, then seats.
@@ -85,7 +68,30 @@ function sound.build()
         rune8 = synth(0.35, function(t) return 0.7 * math.sin(TAU * 2400 * t + 5 * sin(6, t)) end),
     }
 
-    -- A rune that can change rings on through a comb filter, at the bus's own pitch. One that can't is cut short.
+    -- The bus has a voice for each layer: a comb-filtered hum at its own pitch, and the layer's own sound bouncing
+    -- like a dropped ball, each gap shorter than the one before.
+    for layer, hz in pairs({ [1] = 107, [2] = 75, [4] = 56.5, [8] = 151 }) do
+        local hit, bounced = data["rune" .. layer], {}
+        local length = math.min(hit:getSampleCount(), math.floor(0.05 * RATE))
+        for _, start in ipairs({ 0.13, 0.9, 1.38 }) do
+            local at, gap = start, 0.12 + rng:random() * 0.03
+            for i = 1, 6 do
+                for s = 0, length - 1 do
+                    local n = math.floor(at * RATE) + s
+                    bounced[n] = (bounced[n] or 0) + 0.6 * 0.75 ^ i * hit:getSample(s) * (1 - s / length)
+                end
+                at, gap = at + gap, gap * 0.7
+            end
+        end
+        data["bus" .. layer] = synth(2, function(t)
+            local sum = 0
+            local delay = 0.004 + 0.002 * sin(0.5, t) -- the comb sweeps once per loop
+            for k = 1, 8 do sum = sum + sin(hz * k, t) * math.cos(math.pi * hz * k * delay) / k * 0.25 end
+            return sum + (bounced[math.floor(t * RATE + 0.5)] or 0)
+        end, true)
+    end
+
+    -- A rune that can change rings on through a comb filter, like the bus. One that can't is cut short.
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         local dry = data["rune" .. layer]
         local n, delay = dry:getSampleCount(), RATE / 75
@@ -126,7 +132,7 @@ function sound.load()
     local data, reversed = sound.build()
     for name, d in pairs(data) do
         sources[name] = love.audio.newSource(d)
-        sources[name]:setVolume(VOLUME[name])
+        sources[name]:setVolume(VOLUME[name] or 0) -- the bus is set in update
     end
     for name, d in pairs(reversed) do
         undos[name] = love.audio.newSource(d)
@@ -170,15 +176,16 @@ function sound.rune(value, live)
     if live then sources.live0:play() end -- not sound.play: undo should still repeat the last action
 end
 
--- The bus hums while any altar still holds layers, higher and faster the more there are.
+-- The bus hums while any altar still holds layers, with a voice for each. Two altars holding the same one drive
+-- its voice higher and faster.
 function sound.residue(altars)
-    layers = 0
+    voices = {}
     for _, value in ipairs(altars) do
         for _, layer in ipairs({ 1, 2, 4, 8 }) do
-            if graph.has(value, layer) then layers = layers + 1 end
+            if graph.has(value, layer) then voices[layer] = (voices[layer] or 0) + 1 end
         end
     end
-    sources.bus:setPitch(1 + 0.25 * math.max(0, layers - 1))
+    for layer, count in pairs(voices) do sources["bus" .. layer]:setPitch(1 + 0.25 * (count - 1)) end
 end
 
 -- low: the hum drops an octave once the door is open.
@@ -189,7 +196,11 @@ end
 function sound.update(dt)
     local on = ducked <= 0
     sources.hum:setVolume(on and VOLUME.hum or 0)
-    sources.bus:setVolume(on and layers > 0 and VOLUME.bus or 0)
+    local count = 0
+    for _ in pairs(voices) do count = count + 1 end
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        sources["bus" .. layer]:setVolume(on and voices[layer] and VOLUME.bus / math.sqrt(count) or 0)
+    end
     ducked = math.max(0, ducked - dt)
 end
 

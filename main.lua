@@ -355,7 +355,7 @@ local function drawRune(name, x, y, paired)
     local f = flash[name]
     local flashing = f and f.t > 0
     local moving = frame
-    if not live[name] then frame = 0 end -- runes that can never change hold still
+    if level.nodes[name] and not live[name] then frame = 0 end -- runes that can never change hold still; altars always can
     if shown[name] == 0 and not flashing then
         love.graphics.setColor(DIM)
         for i = 0, 7 do

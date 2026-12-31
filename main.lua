@@ -358,7 +358,7 @@ local ACTIONS = { space = true, ["return"] = true, e = true, q = true, z = true,
 
 -- Keys for leaving the game or controlling the computer, not for playing.
 local function isSystemKey(key)
-    return key:match("alt$") or key:match("gui$") or key:match("^volume") or key:match("^audio") or key == "printscreen"
+    return key:match("alt$") or key:match("ctrl$") or key:match("gui$") or key:match("^volume") or key:match("^audio") or key == "printscreen"
 end
 
 -- Playing on moves the controls out of the way, if they cover part of the room.
@@ -370,7 +370,7 @@ function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     -- A borderless window over the whole screen. Browsers have their own way.
-    if key == "f11" or key == "return" and love.keyboard.isDown("lalt", "ralt") then
+    if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
         if love.system.getOS() ~= "Web" then
             local full = not love.window.getFullscreen()
             love.window.setFullscreen(full)

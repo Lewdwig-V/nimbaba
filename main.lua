@@ -186,10 +186,10 @@ local function laps()
     return count
 end
 
--- The secret room that an altar opens on when the room is left as its painting shows, once the last room is beaten.
+-- The secret room that an altar opens on when the room is left as its painting shows.
 local function hidden()
     local paint = level.paint
-    if not paint or secret() or not hasBeaten(rooms[#rooms]) or queue[1] then return end
+    if not paint or not rooms.secrets or queue[1] then return end
     if paint.laps then return coming[1] and laps() >= paint.laps and rooms.secrets[paint.way] or nil end
     if coming[1] then return end
     for i, value in ipairs(paint.runes) do if shown[i] ~= value then return end end
@@ -1297,16 +1297,15 @@ local function drawFrame(x, y, slide, color)
     stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
 end
 
--- Once the last room is beaten, some rooms have a painting of an open altar, with what opens it: runes to leave there,
--- or how many times to go round.
+-- Some rooms have a painting of an open altar, with what opens it: runes to leave there, or how many times to go round.
 local function drawPainting()
     local paint = level.paint
-    if not paint or not hasBeaten(rooms[#rooms]) then return end
+    if not paint or not rooms.secrets then return end
     local moving, room = frame, rooms.secrets[paint.way]
     frame = 0 -- paint holds still
     local x, y = center(paint.pos)
     for i, value in ipairs(paint.runes or { 0 }) do
-        local px = x + (i - 1) * 40
+        local px = x + (i - 1) * 36
         drawFrame(px, y, 4, PAINT)
         for _, layer in ipairs({ 1, 2, 4 }) do
             if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or PAINT) end

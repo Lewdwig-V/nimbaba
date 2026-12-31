@@ -1,12 +1,12 @@
 -- The first room in this world with two altars, and one loop feeds both. E and F look at each other, so whatever one
--- of them is, the other can't be. The painting is for whoever has beaten the last room.
+-- of them is, the other can't be.
 return {
     name = "Six of One",
     tile = 16,
     w = 19,
     h = 12,
     sign = { 3, 3 },
-    paint = { pos = { 13, 9 }, runes = { 3, 3 }, way = 2 },
+    paint = { pos = { 13.5, 9 }, runes = { 3, 3 }, way = 2 },
     altars = { { pos = { 7, 3 }, inputs = { "A", "E" } }, { pos = { 7, 9 }, inputs = { "B", "F" } } },
     nodes = {
         A = { 4, 3 }, B = { 4, 9 }, C = { 1, 6 }, D = { 4, 6 }, E = { 10, 4 },

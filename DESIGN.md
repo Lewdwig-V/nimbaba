@@ -339,7 +339,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | World | Triggers to try |
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
-| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Here We Go Again, follow the ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
+| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
 | 3 | Places: something at the far edge of a big room that only a diagonal arrow reaches |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
@@ -350,7 +350,10 @@ Left out:
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
 
-**The paintings in World 2** appear once its boss is beaten, as the mural does in the first world. Each is of an altar standing open, with what opens it inside: two runes, or five scratches.
+**The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: two runes, or five scratches.
+
+* **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
+* **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.
 
 * **The scratches light up, one a lap,** so a player who has begun can see that it is going somewhere. Stepping back puts them out again.
 * **The door opens on an altar that isn't empty,** and nobody goes through it without choosing to. That is as unwise as it looks.

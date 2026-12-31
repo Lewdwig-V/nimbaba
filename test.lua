@@ -260,7 +260,7 @@ for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
 end
 -- The second world can have several rooms to remember.
 local names = second[#second].name .. "," .. second.secrets[2].name
-for _, last in ipairs({ second[#second].name, names, names .. ",Gone" }) do
+for _, last in ipairs({ second[#second].name, second.secrets[1].name, names, names .. ",Gone" }) do
     local at, done = save.unpack(save.pack("Round Table", last), second)
     assert(second[at].name == "Round Table" and done == last:gsub(",Gone", ""))
 end

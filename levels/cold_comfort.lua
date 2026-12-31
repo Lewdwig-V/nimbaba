@@ -5,6 +5,7 @@ return {
     tile = 16,
     w = 19,
     h = 12,
+    paint = { pos = { 9, 2 }, laps = 5, way = 1 },
     altars = { { pos = { 6, 5 }, inputs = { "A", "C" } } },
     nodes = {
         A = { 3, 5 }, B = { 3, 8 }, C = { 5, 10 }, D = { 9, 7 }, E = { 16, 6 },

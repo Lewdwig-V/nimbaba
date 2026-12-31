@@ -142,6 +142,7 @@ Every new room answers these before it goes in:
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
 | Brute-force resistance | How many presses does a player who isn't thinking need? |
 | One new idea | What does it teach or subvert that the room before didn't? |
+| Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 

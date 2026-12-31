@@ -94,9 +94,10 @@ Anything added later has to fit one of these views or replace it, not draw over 
 * **Heard, when pointed at:** their sound is short and dry. A rune that can change bounces a few times, quieter and quicker, like something still loose. The bounces stay apart, because an echo fast enough to blur becomes a silly twang.
 * **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and bounces.
 
-**Later:**
+**A ripple shows its path.** Changes travel rune by rune, with a tick each, but the next rune can be across the room. So before each step, the arrows it follows turn white, from the rune about to change to those that just did, and they stay lit as long as its flash.
 
-* **A clearer ripple:** changes already travel rune by rune, with a tick each. Making each step easier to follow matters most once arrows can circle back, because players will need to see where a ripple gets stuck.
+* **White still means "I rely on this",** as when pointing. It only shows what has already changed, never what a turn would do.
+* **A loop that jams is one step,** because none of its runes comes first. They flash together, even those that look the same as before, and the first glints set off from there. So the ripple is seen to arrive, and to get no further than an argument.
 
 **Decided against:**
 
@@ -254,7 +255,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | The rune is $*0$ | Dead air: even the drone cuts out for a moment |
 | That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
 | That rune is fixed | It is cut short, with no bounces |
-| The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
+| The $\text{mex}$ ripple | A tick per step, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The drone drops an octave |
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |

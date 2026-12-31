@@ -97,8 +97,9 @@ function sound.build()
         local full = data["rune" .. layer]
         local length = math.min(full:getSampleCount() / RATE, 0.08)
         local function hit(t)
-            if t < 0 or t >= length then return 0 end
-            return full:getSample(math.floor(t * RATE + 0.5)) * math.min(1, (length - t) * RATE / 60)
+            local i = math.floor(t * RATE + 0.5)
+            if i < 0 or i >= length * RATE - 0.5 then return 0 end
+            return full:getSample(i) * math.min(1, (length * RATE - i) / 60)
         end
         local function bounces(t)
             return 0.5 * hit(t - 0.1) + 0.3 * hit(t - 0.18) + 0.18 * hit(t - 0.24) + 0.1 * hit(t - 0.285)

@@ -130,7 +130,7 @@ local function checkSound(name, d, loop)
         assert(math.abs(d:getSample(n - 1)) < 0.01, name .. " ends with a pop")
     end
 end
-for name, d in pairs(data) do checkSound(name, d, name == "hum" or name:match("^bus") ~= nil) end
+for name, d in pairs(data) do checkSound(name, d, (name:match("^drone") or name:match("^bus")) ~= nil) end
 for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 
 -- In any window, buttons stay in the window, clear of the game and each other, and are big enough to hit.

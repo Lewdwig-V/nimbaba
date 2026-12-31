@@ -200,20 +200,20 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 
 | When | Sound |
 |---|---|
-| Always | A faint mains hum: the room is powered on |
+| Always | A faint drone: the room is powered on. There are six, from mains hum to air in a shaft, shuffled. Each plays for a minute or two, then slowly gives way to the next |
 | The cursor moves | A dry relay click |
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
-| The rune is $*0$ | Dead air: even the hum cuts out for a moment |
+| The rune is $*0$ | Dead air: even the drone cuts out for a moment |
 | That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
 | That rune is fixed | It is cut short, with no bounces |
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
-| The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
+| The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The drone drops an octave |
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. If two altars hold the same layer, its voice runs higher and faster |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. They never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

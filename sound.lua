@@ -167,7 +167,7 @@ function sound.rune(value, live)
     end
     if value > 0 then return end
     sound.duck(DEAD)
-    if live then sound.play("live0") end
+    if live then sources.live0:play() end -- not sound.play: undo should still repeat the last action
 end
 
 -- The bus hums while any altar still holds layers, higher and faster the more there are.

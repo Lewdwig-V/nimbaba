@@ -4,6 +4,7 @@ return {
     name = "Twin Echoes",
     w = 13,
     h = 8,
+    sign = { 3, 3 },
     altars = { { pos = { 6, 2 }, inputs = { "L3", "R3" } } },
     nodes = {
         L3 = { 3, 2 }, L2 = { 1, 4 }, L1 = { 3, 6 }, L0 = { 5, 4 },

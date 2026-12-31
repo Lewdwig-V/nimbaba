@@ -12,8 +12,8 @@ return {
     require("levels.inside_job"),
     require("levels.thin_air"),
     require("levels.cold_comfort"),
-    require("levels.double_booked"),
     require("levels.six_of_one"),
+    require("levels.double_booked"),
     require("levels.where_we_came_in"),
     -- Not part of the order. A painting in another room says how each is found.
     secrets = { require("levels.are_we_there_yet"), require("levels.well_you_asked") },

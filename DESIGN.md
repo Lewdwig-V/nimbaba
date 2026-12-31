@@ -220,8 +220,8 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 | 10. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
 | 11. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
 | 12. Cold Comfort | The ring a loop needs has to be a dot first, for just long enough |
-| 13. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
-| 14. Six of One | Two altars, and one loop feeds both |
+| 13. Six of One | Two altars, and one loop feeds both |
+| 14. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
 | 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is |
 | Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
 | Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |

@@ -13,6 +13,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
+* **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
 * **Hint by example:** locked graphs show finished, working examples to study. They never point at the answer.
 * **Rooms are the only gate:** nothing is announced as learned or unlocked. Players who already understand can walk past the early rooms.
 

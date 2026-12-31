@@ -42,7 +42,7 @@ Run the test after every change.
 ## Adding a room
 
 1. Answer the questions under "Checking a Room" in `DESIGN.md`.
-2. Add the file to `levels/`, with `shapes` for what the runes of any loop show at the start, and with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
+2. Add the file to `levels/`, with `shapes` for what the runes of any loop show at the start (`shapes` also makes ripples wait for the player, as in every room of the second world; use `{}` if there is no loop), and with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
 3. Add it to `levels/init.lua` or `levels/second.lua`, and to `test.lua`. If it is in the order, add it to the table in `DESIGN.md`.
 4. Play it through, by hand or with real clicks.
 

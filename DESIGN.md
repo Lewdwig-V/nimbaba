@@ -157,7 +157,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **A loop remembers.** The same arrows can rest in more than one way, so the order of the turns matters. The first world never does that.
 * **Runes in the same step change together,** so there is no hidden order.
 
-**The player controls time.** In a room with loops:
+**The player controls time,** in every room of this world. The first world never does it. Later worlds may, one room at a time, to mix loops with their own rules or to turn an old habit into a mistake. In a room where the player controls time:
 
 * **A turn only moves the arrow.** Then white pulses wait on the arrows of each rune about to change, straining towards it. They show which rune is next, but not what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
 * **Each step is watched, not just reported.** The pulses run up the arrows, from what a rune sees to the rune itself, and all land together. Only then does it change. Stepping back plays the same thing in reverse.

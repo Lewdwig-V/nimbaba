@@ -168,6 +168,7 @@ assert(#second == #SECOND, "every room needs a SECOND entry")
 for i, level in ipairs(second) do
     local want, start = SECOND[i], {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
+    assert(level.shapes, level.name .. " must let the player step its ripples")
     local boards, solutions, turns, endless, moved = explore(level)
     assert(level.name:match("^[%a ]+$") and #level.name <= 20, "room two " .. i .. " needs a name made of letters")
     local list = {}

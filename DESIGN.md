@@ -87,6 +87,8 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 
 Anything added later has to fit one of these views or replace it, not draw over it.
 
+**Loose arrows.** An arrow that hits nothing isn't counted at all, which is not the same as pointing at a $*0$. So it is a stub with no head, and it stays orange when its rune is pointed at. Drawn as a short arrow, it had its own designer thinking it pointed at a $*0$. That it can be *useful* is still for Loose End to teach.
+
 **Fixed runes.** Some runes can never change, because they own no pivot and neither does anything they lead to.
 
 * **Seen:** if it wobbles, it can change. Fixed runes and grey arrows hold still. Every other rune wobbles, and so do orange arrows, altars and the gold arrows that belong to them.

@@ -1022,13 +1022,14 @@ local function drawRoom()
         local x, y = center(p.pos)
         local fx, fy = center(level.nodes[p.from])
         local target = graph.target(level, i, dirs[i])
-        local color = tint(ORANGE, level.nodes[p.from], level.nodes[target])
+        -- An arrow that hits nothing doesn't count, so it has no head, and pointing at its rune doesn't light it.
+        local color = target and tint(ORANGE, level.nodes[p.from], level.nodes[target]) or ORANGE
         stroke({ fx, fy, x, y }, color)
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
-            local step = graph.STEP[dirs[i]]
-            drawBridge({ p.pos, { p.pos[1] + step[1], p.pos[2] + step[2] } }, color, TILE - 11)
+            local dx, dy = unpack(graph.STEP[dirs[i]])
+            stroke({ x + dx * 5, y + dy * 5, x + dx * 10, y + dy * 10 }, color)
         end
     end
 

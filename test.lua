@@ -32,6 +32,7 @@ local EXPECTED = {
     { start = "2", states = 3, solution = "4" },
     { start = "2,1", states = 9, solution = "4,3" },
     { start = "4,1", states = 9, solution = "3,3" },
+    { start = "2,3,3", states = 27, solution = "3,4,1" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
     { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
@@ -88,7 +89,7 @@ local function checkLive(i, level)
 end
 for i, level in ipairs(rooms) do checkLive(i, level) end
 checkLive("knock", rooms.knock)
-local live = graph.live(rooms[4])
+local live = graph.live(rooms[5])
 assert(live.R and live.G and live.C and not live.A and not live.L3)
 
 for i, level in ipairs(rooms) do
@@ -97,7 +98,7 @@ for i, level in ipairs(rooms) do
 end
 for _, name in ipairs({ rooms[#rooms].name, rooms.knock.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
-    assert(room == 4 and finished == name)
+    assert(room == 5 and finished == name)
 end
 for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Knock\n0\n" }) do
     local room, finished = save.unpack(text, rooms)
@@ -106,7 +107,7 @@ end
 assert(save.unpack(nil, rooms) == 1)
 -- Older saves count wins of whichever room was last then, so the count can't say which room was beaten.
 local room, finished = save.unpack("Relay\n3\n", rooms)
-assert(room == 4 and not finished)
+assert(room == 5 and not finished)
 room, finished = save.unpack("Gone\nThe Real Test\n", rooms)
 assert(room == 1 and finished == "The Real Test")
 
@@ -125,13 +126,15 @@ end
 for name, d in pairs(data) do checkSound(name, d, name == "hum" or name:match("^bus") ~= nil) end
 for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 
--- On any screen, touch buttons stay in the window, clear of the game and each other, and are big enough to hit.
+-- In any window, buttons stay in the window, clear of the game and each other, and are big enough to hit.
 local touch = require("touch")
-for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, { 1024, 698 }, { 820, 1106 }, { 640, 400 } }) do
-    local w, h = unpack(size)
-    local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c" }, { "d", "e", "f" })
+for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, { 1024, 698 }, { 820, 1106 }, { 640, 400 },
+    { 1440, 800, true }, { 432, 200, true }, { 1920, 1080, true }, { 700, 900, true } }) do
+    local w, h, whole = unpack(size)
+    local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, { "e", "f", "g" }, whole)
     local where = " at " .. w .. "x" .. h
-    assert(#buttons == 6 and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
+    assert(not whole or scale % 1 == 0, "uneven pixels" .. where)
+    assert(#buttons == 7 and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
     for i, b in ipairs(buttons) do
         local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
         assert(b[4] >= 44, "small button" .. where)
@@ -143,3 +146,4 @@ for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, 
         end
     end
 end
+assert(select(3, touch.layout(1440, 800, 320, 200, {}, {}, true)) == 4, "the window opens at four times the game's size")

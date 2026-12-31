@@ -1,4 +1,4 @@
--- Teaches chains: a pivot can change a rune that another pivot needs.
+-- A longer chain than Hollow's: a pivot can change a rune that another pivot needs.
 -- R needs a ring, a dot and a diamond. The diamond (G) needs a dot (C), which needs a ring (E).
 -- Found by a layout search: one solution in 243 states, and hard to reach by guessing.
 return {

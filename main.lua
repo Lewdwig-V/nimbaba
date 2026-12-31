@@ -7,7 +7,8 @@ local touch = require("touch")
 local W, H = 320, 200
 local TILE -- pixels, set by each room
 local TICK, FLASH = 0.14, 0.5
--- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
+-- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room. It waits at the iris
+-- until the player leaves by the altar. Until then the room can still be played, and a change shuts the door again.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
 local CONTROLS_Y = 178
@@ -18,6 +19,7 @@ local LOGO = 2.6  -- the game's name shows first, when the game starts or starts
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
+local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
 
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
@@ -29,8 +31,8 @@ local PAINT = { 0.2, 0.21, 0.31 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 
 local canvas, time, frame = nil, 0, 0
-local dirs, history = {}, {}
-local kept             -- the dirs and history of the room left for Knock, to go back to
+local dirs, history, future = {}, {}, {} -- history: settings to undo to; future: to redo to
+local kept             -- the dirs, history and future of the room left for Knock, to go back to
 local live             -- the runes in this room that can ever change
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
@@ -45,13 +47,16 @@ local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
-local won              -- seconds since the altar emptied, nil until then; input is locked while set
+local won              -- seconds since the altar emptied, nil until then; stays at IRIS until the player leaves
+local hops = {}        -- which beats have a rune to hop on them, 0 and 1
+local rest, beat = 0, 0 -- seconds since a solved room came to rest, and the beats its runes have hopped to
 local pulse = 0        -- bridges nearer the altar than this are lit white
-local touching = false -- on a touch screen: buttons show in place of the controls box
+local touching = false -- on a touch screen: a tap turns one way at a time, and there is no controls box
 local fill = false     -- use all the space, in place of scaling by whole numbers
 local turn = 1         -- which way a tap turns, 1 clockwise or -1
 local zoom, panX, panY = 1, 0, 0 -- pan is in window units
-local pressed = {}     -- finger -> the name of the button it is on
+local pressed = {}     -- finger, or "mouse" -> the name of the button it is on
+local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
@@ -82,12 +87,17 @@ local function enterRoom(i, room, resume)
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
-    dirs, history, flash, queue = {}, {}, {}, {}
+    dirs, history, future, flash, queue = {}, {}, {}, {}, {}
     entered, won, hover, focus = level.name and 0 or TITLE, nil, nil, nil
     zoomOut()
     reset()
     live = graph.live(level)
-    if resume then dirs, history = unpack(kept) end
+    hops = {}
+    for name in pairs(live) do
+        local pos = level.nodes[name]
+        hops[(pos[1] + pos[2]) % 2] = true
+    end
+    if resume then dirs, history, future = unpack(kept) end
     local values, altars = graph.evaluate(level, dirs)
     shown, ajar = values, {}
     for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
@@ -105,8 +115,23 @@ local function listen(x, y)
     end
 end
 
+-- Leave a solved room by an open door: an altar, or a tile next to one with nothing on it. Returns whether it did.
+local function leaveBy(x, y)
+    if won ~= IRIS or queue[1] or not x then return false end
+    for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return false end end
+    for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return false end end
+    for _, altar in ipairs(level.altars) do
+        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then
+            won = IRIS + 0.001
+            return true
+        end
+    end
+    return false
+end
+
 local function remember()
     table.insert(history, { unpack(dirs) })
+    future = {}
 end
 
 local function rotateAtCursor(step)
@@ -170,7 +195,9 @@ function love.update(dt)
     -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
     local before = escHeld
     local down = love.keyboard.isDown("escape")
-    for _, name in pairs(pressed) do down = down or name == "escape" end
+    for id, name in pairs(pressed) do
+        down = down or name == "escape" and (id ~= "mouse" or love.mouse.isDown(1))
+    end
     escHeld = holding and down and before + math.min(dt, 0.1) or 0
     if before < RESET_TIME and escHeld >= RESET_TIME then return eraseSave() end
 
@@ -204,15 +231,39 @@ function love.update(dt)
         wait = TICK * 0.9 ^ hop
     end
 
+    -- Any change to a solved room undoes the win.
+    if won and won <= IRIS and (queue[1] or not graph.solved(shown)) then
+        won = nil
+        sound.power(false)
+    end
+    if won == IRIS then
+        rest = rest + dt
+        local now = 2 * math.floor(rest / SWING) + (rest % SWING >= OFFBEAT and 1 or 0)
+        if now ~= beat then
+            beat = now
+            if hops[beat % 2] then sound.hop(beat % 2, rest) end
+        end
+        frame = beat % 3 -- the wobble keeps time too
+    end
     if won then
         if won < PULSE and won + dt >= PULSE then
             sound.play("clunk")
             sound.power(true)
         end
-        won = won + dt
-        -- Back out, so that the altar is seen opening.
-        local left = math.max(0, 1 - dt * 8)
-        zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+        if won < IRIS then
+            won = math.min(IRIS, won + dt)
+            -- Back out, so that the altar is seen opening.
+            local left = math.max(0, 1 - dt * 8)
+            zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+            if won == IRIS then
+                rest, beat = 0, -1
+                -- Point at the altar, which shows what feeds it and what cancels.
+                cursor = { unpack(level.altars[1].pos) }
+                focus = { unpack(cursor) }
+            end
+        elseif won > IRIS then
+            won = won + dt
+        end
         -- shortcut: after the last room the game starts again, upgrade when the hub exists
         if won >= NEXT then
             helpUntil = 0
@@ -226,6 +277,7 @@ function love.update(dt)
         end
     elseif graph.solved(shown) and not queue[1] then
         won = 0
+        helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
         -- Saved now, so that closing the game during the win sequence loses nothing.
         local next = roomIndex % #rooms + 1
@@ -245,6 +297,17 @@ function love.update(dt)
     end
 end
 
+local viewport -- defined below
+
+-- Zoomed in, move the room so that the keyboard's cursor stays in the middle part of the window.
+local function followCursor()
+    local vx, vy, scale = viewport()
+    local ww, wh = love.graphics.getDimensions()
+    local x, y = vx + (OX + (cursor[1] + 0.5) * TILE) * scale, vy + (OY + (cursor[2] + 0.5) * TILE) * scale
+    panX = panX + math.max(0, ww * 0.25 - x) - math.max(0, x - ww * 0.75)
+    panY = panY + math.max(0, wh * 0.25 - y) - math.max(0, y - wh * 0.75)
+end
+
 -- Any key or click skips a name, and does nothing else.
 local function skipName()
     if entered >= TITLE then return false end
@@ -256,7 +319,7 @@ local MOVES = {
     up = 1, right = 2, down = 3, left = 4,
     w = 1, d = 2, s = 3, a = 4,
 }
-local ACTIONS = { space = true, ["return"] = true, e = true, q = true, z = true, r = true, m = true }
+local ACTIONS = { space = true, ["return"] = true, e = true, q = true, z = true, x = true, r = true, m = true }
 
 -- Keys for leaving the game or controlling the computer, not for playing.
 local function isSystemKey(key)
@@ -272,12 +335,12 @@ function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
-    if won then return end
+    if won and won ~= IRIS and not (won < IRIS and key == "z") then return end
     if skipName() then return end
     if key == "k" and finished then
         helpUntil = 0
         if level == rooms.knock then return enterRoom(roomIndex, nil, true) end
-        kept = { dirs, history }
+        kept = { dirs, history, future }
         return enterRoom(roomIndex, rooms.knock)
     end
     if not MOVES[key] and not ACTIONS[key] then
@@ -293,14 +356,21 @@ function love.keypressed(key)
             cursor, focus = { x, y }, { x, y }
             sound.play("click")
             listen(x, y)
+            if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
-        rotateAtCursor(1)
+        if not leaveBy(cursor[1], cursor[2]) then rotateAtCursor(1) end
     elseif key == "q" then
         rotateAtCursor(-1)
     elseif key == "z" and #history > 0 then
+        table.insert(future, dirs)
         dirs = table.remove(history)
         sound.undo()
+        ripple()
+    elseif key == "x" and #future > 0 then
+        table.insert(history, dirs)
+        dirs = table.remove(future)
+        sound.play("clack")
         ripple()
     elseif key == "r" then
         remember()
@@ -311,18 +381,11 @@ function love.keypressed(key)
 end
 
 -- Where the game is in the window, its scale, and the buttons to draw over it.
-local function viewport()
+function viewport()
     local ww, wh = love.graphics.getDimensions()
     local dpi = love.graphics.getDPIScale()
-    local x, y, scale, buttons
-    if touching then
-        x, y, scale, buttons = touch.layout(ww, wh, W, H,
-            { "z", "r", finished and "k" or nil }, { "turn", "m", "escape" })
-    else
-        scale = math.min(ww / W, wh / H)
-        if not fill then scale = math.max(1, math.floor(scale)) end
-        x, y, buttons = (ww - W * scale) / 2, (wh - H * scale) / 2, {}
-    end
+    local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
@@ -335,6 +398,35 @@ local function tileAt(mx, my)
     local x = math.floor(((mx - vx) / scale - OX) / TILE)
     local y = math.floor(((my - vy) / scale - OY) / TILE)
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
+end
+
+local function buttonAt(mx, my)
+    local _, _, _, buttons = viewport()
+    for _, b in ipairs(buttons) do
+        if math.abs(mx - b[2]) <= b[4] / 2 and math.abs(my - b[3]) <= b[4] / 2 then return b[1] end
+    end
+end
+
+-- id: the finger, or "mouse".
+local function press(id, name)
+    pressed[id] = name
+    if name == "turn" then
+        holding = false
+        turn = -turn
+        sound.play("click")
+        return
+    end
+    if name == "escape" then zoomOut() end -- to show the hold
+    love.keypressed(name)
+end
+
+-- Zoom by a factor, moving what was at ox, oy to nx, ny.
+local function zoomAt(ox, oy, nx, ny, factor)
+    local vx, vy = viewport()
+    local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
+    zoom = zoom * grown
+    panX = panX + nx - vx - (ox - vx) * grown
+    panY = panY + ny - vy - (oy - vy) * grown
 end
 
 local function turnAt(x, y, step)
@@ -352,17 +444,54 @@ end
 
 function love.mousepressed(mx, my, button, istouch)
     if istouch then return end -- see love.touchpressed
+    local name = buttonAt(mx, my)
+    if name then
+        if button == 1 then press("mouse", name) end
+        return
+    end
     holding = false
-    if won then return end
+    if won and won ~= IRIS then return end
     if skipName() then return end
     hideControls()
     local x, y = tileAt(mx, my)
-    if button <= 2 and x then turnAt(x, y, button == 2 and -1 or 1) end
+    -- Zoomed in, a drag that doesn't start on a pivot moves the room.
+    dragging = zoom > 1
+    for _, p in ipairs(level.pivots) do
+        if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
+    end
+    if button <= 2 and x and not leaveBy(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
-function love.mousemoved(mx, my, _, _, istouch)
-    if istouch or won or entered < TITLE then return end
-    pointAt(tileAt(mx, my))
+function love.mousereleased(_, _, button, istouch)
+    if istouch then return end
+    dragging = false
+    if button == 1 then pressed.mouse = nil end
+end
+
+-- Letting go outside the window may never be heard of, and the erase button must not stay held.
+function love.focus(focused)
+    if not focused then pressed, dragging = {}, false end
+end
+
+function love.mousemoved(mx, my, dx, dy, istouch)
+    if istouch then return end
+    local name = buttonAt(mx, my)
+    if name ~= pressed.mouse then pressed.mouse = nil end
+    if won and won ~= IRIS or entered < TITLE then return end
+    if dragging then
+        panX, panY = panX + dx, panY + dy
+    elseif name then
+        pointAt()
+    else
+        pointAt(tileAt(mx, my))
+    end
+end
+
+function love.wheelmoved(_, dy)
+    if won and won ~= IRIS or entered < TITLE then return end
+    if love.system.getOS() == "Web" then dy = dy / 60 end -- browsers count pixels, not notches, and trackpads only a few
+    local mx, my = love.mouse.getPosition()
+    zoomAt(mx, my, mx, my, 1.2 ^ math.max(-1, math.min(1, dy)))
 end
 
 -- The tile a finger means: the one under it or, if that has nothing to point at, the nearest close by that does.
@@ -386,23 +515,11 @@ end
 -- One finger points, and turns a pivot if it is a tap. Zoomed in, it moves the room about. Two fingers zoom.
 function love.touchpressed(id, x, y)
     touching, fill = true, true
-    local _, _, _, buttons = viewport()
-    for _, b in ipairs(buttons) do
-        if math.abs(x - b[2]) <= b[4] / 2 and math.abs(y - b[3]) <= b[4] / 2 then
-            pressed[id] = b[1]
-            if b[1] == "turn" then
-                holding = false
-                turn = -turn
-                sound.play("click")
-                return
-            end
-            if b[1] == "escape" then zoomOut() end -- to show the hold
-            return love.keypressed(b[1])
-        end
-    end
+    local name = buttonAt(x, y)
+    if name then return press(id, name) end
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
-    if won or skipName() or fingers[2] then return end
+    if won and won ~= IRIS or skipName() or fingers[2] then return end
     tap = { x, y, love.timer.getTime(), id }
     pointAt(tileNear(x, y))
 end
@@ -421,15 +538,10 @@ function love.touchmoved(id, x, y)
     end
     local ox, oy, before = spread()
     f[2], f[3] = x, y
-    if won or entered < TITLE then return end
+    if won and won ~= IRIS or entered < TITLE then return end
     if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
-    -- Keep what was between the fingers between them.
-    local vx, vy = viewport()
-    local grown = math.max(1, math.min(MAX_ZOOM, zoom * after / before)) / zoom
-    zoom = zoom * grown
-    panX = panX + nx - vx - (ox - vx) * grown
-    panY = panY + ny - vy - (oy - vy) * grown
+    zoomAt(ox, oy, nx, ny, after / before)
 end
 
 function love.touchreleased(id, x, y)
@@ -439,7 +551,9 @@ function love.touchreleased(id, x, y)
     end
     if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
-        if tx and not won and love.timer.getTime() - tap[3] < TAP then turnAt(tx, ty, turn) end
+        if love.timer.getTime() - tap[3] < TAP then
+            if tx and not won or won == IRIS and tx and not leaveBy(tx, ty) then turnAt(tx, ty, turn) end
+        end
         tap = nil
     end
     if not fingers[1] then hover = nil end -- what was pointed at stays lit, out from under the finger
@@ -511,8 +625,17 @@ local function drawRing(x, y, color)
     end
 end
 
+-- In a solved room the runes that can change hop, neighbors in turn. The ones that can't still hold still.
+local function hop(name)
+    local pos = level.nodes[name]
+    if won ~= IRIS or not pos or not live[name] then return 0 end
+    local since = (rest - (pos[1] + pos[2]) % 2 * OFFBEAT) % SWING
+    return since < 0.25 and math.floor(math.sin(math.pi * since / 0.25) * 4 + 0.5) or 0
+end
+
 -- paired: layers to draw faded, because their twins cancel them.
 local function drawRune(name, x, y, paired)
+    y = y - hop(name)
     local f = flash[name]
     local flashing = f and f.t > 0
     local moving = frame
@@ -576,6 +699,7 @@ local ICON = {
     E = { "#####", "#....", "####.", "#....", "#####" },
     Z = { "#####", "...#.", "..#..", ".#...", "#####" },
     W = { "#...#", "#...#", "#.#.#", "##.##", "#...#" },
+    X = { "#...#", ".#.#.", "..#..", ".#.#.", "#...#" },
     A = { ".###.", "#...#", "#####", "#...#", "#...#" },
     S = { ".####", "#....", ".###.", "....#", "####." },
     D = { "####.", "#...#", "#...#", "#...#", "####." },
@@ -740,41 +864,58 @@ end
 -- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
 local function drawControls()
     if touching then return end
-    local away = math.max(time - helpUntil, won or 0) * 4
+    local away = math.max(time - helpUntil, won and won ~= IRIS and won or 0) * 4
     if away >= 1 then return end
     local y = CONTROLS_Y + math.floor(math.max(0, away) * 40)
     love.graphics.setColor(0, 0, 0)
     love.graphics.rectangle("fill", 8, y - 17, 304, 34)
     stroke({ 8, y - 17, 312, y - 17, 312, y + 17, 8, y + 17, 8, y - 17 }, DIM, 1)
-    local gap = finished and 0 or 6 -- more space between groups, without the one more key
-
     drawKey("W", 32, y - 7)
     drawKey("A", 19, y + 6)
     drawKey("S", 32, y + 6)
     drawKey("D", 45, y + 6)
     drawCursor(64, y, 7, 3)
 
-    drawKey("Q", 92 + gap, y)
-    drawMouse(1, 107 + gap, y)
-    drawIcon("clockwise", 122 + gap, y, ORANGE, true)
-    drawPivot(136 + gap, y)
-    drawIcon("clockwise", 150 + gap, y, ORANGE)
-    drawMouse(-1, 165 + gap, y)
-    drawKey("E", 180 + gap, y)
+    drawKey("Q", 93, y)
+    drawMouse(1, 108, y)
+    drawIcon("clockwise", 123, y, ORANGE, true)
+    drawPivot(137, y)
+    drawIcon("clockwise", 151, y, ORANGE)
+    drawMouse(-1, 166, y)
+    drawKey("E", 181, y)
 
-    drawKey("Z", 208 + 2 * gap, y - 7)
-    drawIcon("undo", 223 + 2 * gap, y - 7, WHITE)
-    drawKey("R", 208 + 2 * gap, y + 6)
-    drawIcon("reset", 223 + 2 * gap, y + 6, WHITE)
+    drawKey("Z", 207, y - 7)
+    drawIcon("undo", 221, y - 7, WHITE)
+    drawKey("X", 207, y + 6)
+    drawIcon("undo", 221, y + 6, WHITE, true)
 
-    drawKey("M", 251 + 3 * gap, y - 7)
-    drawIcon("speaker", 268 + 3 * gap, y - 7, WHITE)
-    drawKey("Esc", 251 + 3 * gap, y + 6, true)
-    drawBomb(268 + 3 * gap, y + 6)
+    drawKey("R", 243, y - 7)
+    drawIcon("reset", 257, y - 7, WHITE)
+    drawKey("M", 243, y + 6)
+    drawIcon("speaker", 257, y + 6, WHITE)
 
+    local up = finished and 7 or 0 -- makes room for one more key
+    drawKey("Esc", 281, y - up, true)
+    drawBomb(298, y - up)
     if finished then
-        drawKey(nil, 296, y)
-        drawLetter("K", 292, y - 5, 1, 1)
+        drawKey(nil, 281, y + 6)
+        drawLetter("K", 277, y + 1, 1, 1)
+    end
+end
+
+-- The way on: through an open altar, one doorway after another, each further off than the last.
+local function drawWay(x, y, color)
+    for i = 0, 2 do
+        local near = (i + 1 - rest / SWING % 1) / 3 -- 1 at the door, 0 far away
+        local w, h, arm = math.floor(2 + 10 * near), math.floor(2 + 17 * near), math.floor(1 + 5 * near)
+        local shade = {}
+        for c = 1, 3 do shade[c] = color[c] * math.min(1, 0.15 + near) end
+        love.graphics.setColor(shade)
+        for _, d in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+            local cx, cy = x + d[1] * w, y + d[2] * h
+            love.graphics.rectangle("fill", math.min(cx, cx - d[1] * arm), cy, arm + 1, 1)
+            love.graphics.rectangle("fill", cx, math.min(cy, cy - d[2] * arm), 1, arm + 1)
+        end
     end
 end
 
@@ -788,7 +929,7 @@ local function drawRoom()
     end
 
     local function pointedAt(pos)
-        return focus and not won and focus[1] == pos[1] and focus[2] == pos[2]
+        return focus and (not won or won == IRIS) and focus[1] == pos[1] and focus[2] == pos[2]
     end
     -- Pointing at a rune or an altar lights the arrows it is worked out from, and tints those of whatever relies on it.
     local function tint(color, owner, source)
@@ -813,7 +954,7 @@ local function drawRoom()
         end
     end
 
-    pulse = won and math.max(0, won - PULSE) * 300 or 0
+    pulse = won and won < IRIS and math.max(0, won - PULSE) * 300 or 0
     -- After the last room, the first has a decorated wall.
     if finished and level == rooms[1] then
         local moving = frame
@@ -871,7 +1012,7 @@ local function drawRoom()
     local color = open == 1 and WHITE or GOLD
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
-        drawRune(i, x, y)
+        if won == IRIS then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
         local slide = math.floor(math.max(open * 12, ajar[i] * 4))
         stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
         stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
@@ -879,7 +1020,10 @@ local function drawRoom()
         stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
     end
 
-    if won then return end
+    if won and won ~= IRIS then return end
+    for _, altar in ipairs(level.altars) do
+        if won and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
+    end
     local x, y = center(cursor)
     drawCursor(x, y, 10, 4)
 end
@@ -926,10 +1070,11 @@ local function drawHold()
     love.graphics.arc("fill", x, y, 10, top, top + 2 * math.pi * escHeld / RESET_TIME, 32)
 end
 
--- Buttons for touch screens, in the margins and never in the game's own picture.
+-- Buttons for fingers and mice, in the margins and never in the game's own picture.
 local function drawButtons(buttons)
     local dpi = love.graphics.getDPIScale()
     pulse = 0 -- a win must not light them
+    local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]
         local held = false
@@ -944,6 +1089,8 @@ local function drawButtons(buttons)
             drawIcon("clockwise", 0, 0, ORANGE, turn < 0)
         elseif name == "z" then
             drawIcon("undo", 0, 0, history[1] and WHITE or DIM)
+        elseif name == "x" then
+            drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "r" then
             drawIcon("reset", 0, 0, WHITE)
         elseif name == "m" then
@@ -952,6 +1099,11 @@ local function drawButtons(buttons)
             drawBomb(0, 0)
         else
             drawLetter("K", -4, -5, 1, 1)
+        end
+        if not touching and name ~= under then
+            -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
+            love.graphics.setColor(0, 0, 0, 0.55)
+            love.graphics.rectangle("fill", -10, -10, 21, 21)
         end
         love.graphics.pop()
     end

@@ -9,7 +9,7 @@ local TAU = 2 * math.pi
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
     hum = 0.09, bus = 0.13, -- bus: all its voices together
-    click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
+    hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03, live0 = 0.06,
 }
 for _, layer in ipairs({ 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
@@ -58,6 +58,9 @@ function sound.build()
             return 0.45 * ring(55, 4, t) + 0.25 * ring(83, 5, t) + 0.2 * ring(147, 7, t) + 0.15 * ring(211, 9, t)
                 + 0.3 * burst(70, t)
         end),
+
+        -- Soft and round, like a finger on a pipe. Not wood, which would mean a diamond.
+        hop = synth(0.22, function(t) return (0.6 * ring(196, 18, t) + 0.3 * ring(392, 30, t)) * math.min(1, t / 0.004) end),
 
         rune1 = synth(0.02, function(t) return burst(350, t) end),
         rune2 = synth(0.2, function(t) return 0.7 * ring(245, 30, t) + 0.25 * ring(676, 60, t) end),
@@ -159,6 +162,15 @@ end
 function sound.undo()
     undos[last]:stop()
     undos[last]:play()
+end
+
+-- A solved room's runes hop, on beat 0 or 1. It quietens over some seconds, for players who stay to think.
+-- Not sound.play: undo should still repeat the last action.
+function sound.hop(beat, rest)
+    sources.hop:stop()
+    sources.hop:setPitch(beat == 1 and 4 / 3 or 1)
+    sources.hop:setVolume(VOLUME.hop * math.max(0.35, 1 - rest / 12))
+    sources.hop:play()
 end
 
 -- Cut the room's hum for a moment.

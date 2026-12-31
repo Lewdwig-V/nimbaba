@@ -8,7 +8,7 @@ local TAU = 2 * math.pi
 
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
-    hum = 0.09, bus = 0.05,
+    hum = 0.09, bus = 0.13,
     click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }

@@ -10,4 +10,6 @@ return {
     require("levels.breather"),
     require("levels.long_way_round"),
     require("levels.tangle"),
+    require("levels.copycat"),
+    require("levels.real_test"),
 }

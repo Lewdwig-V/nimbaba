@@ -5,9 +5,6 @@ local sound = require("sound")
 local touch = require("touch")
 
 local OVERWORLD = require("levels.overworld")
--- shortcut: the second world is closed, and the way between the worlds with it, until its loops are easier to read. Its
--- save is left alone. To open it again, remove this and both its uses.
-local CLOSED = true
 local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.second"), file = "second" } }
 
 local W, H = 320, 200
@@ -25,7 +22,6 @@ local LOGO = 2.6  -- the game's name shows first, when the game starts or starts
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
-local BEAT = 0.8 -- seconds between a jammed rune's changes
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
 
 local WHITE = { 1, 1, 1 }
@@ -38,21 +34,26 @@ local PAINT = { 0.2, 0.21, 0.31 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 
 local canvas, time, frame = nil, 0, 0
-local dirs, history, future = {}, {}, {} -- history: settings to undo to; future: to redo to
+local dirs, history, future = {}, {}, {} -- history: boards to undo to; future: to redo to
 local world = 1        -- which of WORLDS the rooms belong to; in the overworld, the one the player came from
-local kept = {}        -- by world: the dirs, history, future and number of the room the player left, to go back to
+local kept = {}        -- by world: the board, history, future and number of the room the player left, to go back to
 local places = {}      -- by world: the number of the room that the overworld's altar leads to
 local leaving          -- the world whose altar the player is going through
 local live             -- the runes in this room that can ever change
 local roomIndex, level, OX, OY, cursor
-local jammed = {}      -- the other value of each jammed rune on screen, and the layers a jam denies each altar
-local options = {}     -- what each rune looks at
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
-local queue, wait, hop = {}, 0, 0 -- queue: the steps to come, each a list of changes; hop: steps so far in this ripple
+local queue, wait, hop = {}, 0, 0 -- queue: the steps to come, each a change; hop: steps so far in this ripple
 local stepped = {}     -- name -> the step of this ripple in which it changed
-local argued = 0       -- when the jam on screen began, so that it starts with a look
+-- In a room with loops, a ripple waits, and the player steps it forward and back in time. Undo is something else: it
+-- takes back a whole turn.
+local coming = {}      -- the runes that change next, and what to
+local cause = {}       -- why: the runes that changed in the step before, or the pivot that turned
+local earlier          -- the board one step back in time, nil where the turn was made
+local phase, flow = 0, 0 -- how far the next step's pulses have come, 0 to 1, and which way they move: 1, -1, or 0 to wait
+local strain = 0       -- how long they have waited, in seconds
+local home             -- the board this room starts with
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
@@ -78,53 +79,92 @@ local function zoomOut()
     zoom, panX, panY = 1, 0, 0
 end
 
--- What a rune shows right now. Jammed ones swing between two values.
-local function face(name)
-    if level.altars[name] then return shown[name] + (jammed[name] or 0) end
-    return jammed[name] and math.floor((time - argued) / BEAT) % 2 == 1 and jammed[name] or shown[name]
-end
-
--- A jammed altar never opens, whatever it shows.
-local function opened()
-    for i in ipairs(level.altars) do if jammed[i] then return false end end
-    return graph.solved(shown)
-end
-
 local function residue()
-    local values, jam = {}, false
-    for i in ipairs(level.altars) do values[i], jam = face(i), jam or jammed[i] ~= nil end
-    sound.residue(values, jam)
+    local values = {}
+    for i in ipairs(level.altars) do values[i] = shown[i] end
+    sound.residue(values)
 end
 
--- Queue every rune that is out of date, sinks first, so the change runs up the graph. Runes that jam do it together,
--- because none of them comes first.
+-- Whether the player controls time here. The overworld has a loop too, but nothing to turn.
+local function stepping()
+    return level.shapes and level.pivots[1]
+end
+
+-- Everything that undo has to bring back. Only a room with loops needs the shapes: anywhere else the arrows decide them.
+local function board()
+    local now = {}
+    for name, value in pairs(shown) do now[name] = value end
+    if level.shapes then
+        for _, change in ipairs(queue) do now[change[1]] = change[2] end -- the altar was about to answer
+    end
+    return { dirs = { unpack(dirs) }, shown = now, coming = coming, cause = cause, earlier = earlier }
+end
+
+-- Queue every rune that is out of date, sinks first, so the change runs up the graph.
 local function ripple()
-    local values, altars, order, jams, looks = graph.evaluate(level, dirs)
-    options = looks
+    local values, altars, order = graph.evaluate(level, dirs)
     queue, wait, hop, stepped = {}, TICK, 0, {}
-    local jam
     for _, name in ipairs(order) do
-        if shown[name] ~= values[name] or jammed[name] ~= jams[name] then
-            local step = jams[name] and jam or {}
-            if not step[1] then table.insert(queue, step) end
-            if jams[name] then jam = step end
-            table.insert(step, { name, values[name], jams[name] })
-        end
+        if shown[name] ~= values[name] then table.insert(queue, { name, values[name] }) end
     end
     for i, value in ipairs(altars) do
-        if shown[i] ~= value or jammed[i] ~= jams[i] then table.insert(queue, { { i, value, jams[i] } }) end
+        if shown[i] ~= value then table.insert(queue, { i, value }) end
     end
+end
+
+-- Take the next step of a ripple that waits. After the last one, the altars answer.
+local function advance()
+    local options = graph.look(level, dirs)
+    earlier, cause, flash = board(), {}, {} -- only the newest step is white
+    phase, flow, strain = 0, 0, 0
+    for _, change in ipairs(coming) do
+        local name, value = unpack(change)
+        flash[name] = { t = FLASH, bits = graph.xor(shown[name], value) }
+        shown[name], cause[name] = value, true
+    end
+    coming = graph.step(options, shown, graph.lookers(options, coming))
+    sound.play("tick")
+    if coming[1] then return end
+    queue, wait, hop, stepped = {}, TICK, 0, {}
+    for i in ipairs(level.altars) do
+        local value = graph.altar(level, i, shown)
+        if shown[i] ~= value then table.insert(queue, { i, value }) end
+    end
+end
+
+local function restore(b)
+    local before = dirs
+    dirs = { unpack(b.dirs) }
+    if not level.shapes then return ripple() end
+    flash = {}
+    -- Everything comes back at once, so show which arrow was turned.
+    for i in ipairs(dirs) do if dirs[i] ~= before[i] then flash["pivot" .. i] = { t = FLASH } end end
+    for name, value in pairs(b.shown) do
+        if shown[name] ~= value then
+            flash[name] = { t = FLASH, bits = graph.xor(shown[name], value) }
+            shown[name] = value
+        end
+    end
+    queue, coming, cause, earlier = {}, b.coming, b.cause, b.earlier
+    phase, flow, strain = 0, 0, 0
+    residue()
 end
 
 -- Whether a rune or altar is changing, or about to, because of one that changed earlier in this ripple.
 local function answers(name, source)
     local at = flash[name] and flash[name].t > 0 and stepped[name]
-    for _, change in ipairs(queue[1] or {}) do if change[1] == name then at = hop end end
+    if queue[1] and queue[1][1] == name then at = hop end
     return at and stepped[source] and stepped[source] < at
 end
 
-local function reset()
-    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+-- Whether time can move to this step, forward or back. While one is still playing, presses are dropped and not kept
+-- for later, or holding a key would run them together.
+local function canStep(to)
+    return to and flow == 0 and not queue[1]
+end
+
+local function changing(name)
+    for _, change in ipairs(coming) do if change[1] == name then return true end end
 end
 
 -- room: opened instead of room i, which stays the one to go back to.
@@ -136,19 +176,34 @@ local function enterRoom(i, room, resume)
     cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
     dirs, history, future, flash, queue = {}, {}, {}, {}, {}
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
+    coming, cause, earlier = {}, {}, nil
+    phase, flow, strain = 0, 0, 0
     zoomOut()
-    reset()
+    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     live = graph.live(level)
     hops = {}
     for name in pairs(live) do
         local pos = level.nodes[name]
         hops[(pos[1] + pos[2]) % 2] = true
     end
-    if resume then dirs, history, future = unpack(kept[world]) end
-    local values, altars, _, jams, looks = graph.evaluate(level, dirs)
-    options = looks
-    shown, ajar, jammed = values, {}, jams
-    for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
+    local function show()
+        local values, altars = graph.evaluate(level, dirs)
+        shown, ajar = values, {}
+        for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
+    end
+    show()
+    home = board()
+    if resume then
+        local left
+        left, history, future = unpack(kept[world])
+        if level.shapes then
+            restore(left)
+            flash = {}
+        else
+            dirs = left.dirs
+            show()
+        end
+    end
     if level == OVERWORLD then won, rest, beat, focus = IRIS, 0, 0, { unpack(cursor) } end -- solved from the start
     sound.power(level == OVERWORLD)
     residue()
@@ -174,10 +229,14 @@ end
 -- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, but not before a new
 -- player has got past the first room.
 local function leadsOut()
-    if CLOSED then return false end
     if level == OVERWORLD then return true end
     if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
+    if coming[1] then return false end
     for i, p in ipairs(level.pivots) do if dirs[i] ~= p.dir then return false end end
+    -- A loop can rest in other shapes than it started with, although every arrow is back.
+    if level.shapes then
+        for name in pairs(level.nodes) do if shown[name] ~= home.shown[name] then return false end end
+    end
     return true
 end
 
@@ -189,10 +248,10 @@ end
 -- Sound the rune on a tile, if there is one.
 local function listen(x, y)
     for i, altar in ipairs(level.altars) do
-        if x == altar.pos[1] and y == altar.pos[2] then return sound.rune(face(i), true) end
+        if x == altar.pos[1] and y == altar.pos[2] then return sound.rune(shown[i], true) end
     end
     for name, pos in pairs(level.nodes) do
-        if pos[1] == x and pos[2] == y then sound.rune(face(name), live[name]) end
+        if pos[1] == x and pos[2] == y then sound.rune(shown[name], live[name]) end
     end
 end
 
@@ -211,17 +270,21 @@ local function leaveBy(x, y)
 end
 
 local function remember()
-    table.insert(history, { unpack(dirs) })
+    table.insert(history, board())
     future = {}
 end
 
 local function rotateAtCursor(step)
     for i, p in ipairs(level.pivots) do
         if p.pos[1] == cursor[1] and p.pos[2] == cursor[2] then
+            -- One turn at a time. Trying shows the controls, for the way to step on.
+            if coming[1] then helpUntil = time + HELP_TIME return end
             remember()
             dirs[i] = graph.rotate(level, i, dirs[i], step)
             sound.play("clack")
-            ripple()
+            if not level.shapes then return ripple() end
+            cause, earlier = { [i] = true }, nil
+            coming = graph.step(graph.look(level, dirs), shown, { p.from })
         end
     end
 end
@@ -306,7 +369,7 @@ function love.load(args)
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         first, finished = place(1)
-        if not CLOSED and love.filesystem.read("world") == "2" then
+        if love.filesystem.read("world") == "2" then
             world, rooms = 2, WORLDS[2].rooms
             first = place(2)
         end
@@ -330,32 +393,33 @@ function love.update(dt)
     escHeld = holding and down and before + math.min(dt, 0.1) or 0
     if before < RESET_TIME and escHeld >= RESET_TIME then return eraseSave() end
 
+    if flow ~= 0 then
+        phase = phase + flow * dt / TICK
+        if phase >= 1 then advance() elseif phase <= 0 then phase, flow = 0, 0 end
+    elseif coming[1] then
+        strain = strain + dt
+    end
+
     wait = wait - dt
     if queue[1] and wait <= 0 then
-        local cancelled, calm = false, true
-        for name in pairs(level.nodes) do calm = calm and not jammed[name] end
-        for _, change in ipairs(table.remove(queue, 1)) do
-            local name, value, jam = unpack(change)
-            local bits = graph.xor(shown[name], value)
-            if level.nodes[name] and jam then
-                if calm then argued = time end
-                bits = graph.xor(value, jam) -- what it argues about, even if it shows the same as before
-            elseif level.altars[name] and not jam then
-                -- Flash the layers that meet and cancel, not only the ones that changed.
-                for _, layer in ipairs({ 1, 2, 4, 8 }) do
-                    local count = 0
-                    for _, input in ipairs(level.altars[name].inputs) do
-                        if graph.has(shown[input], layer) then count = count + 1 end
-                    end
-                    if count > 1 then
-                        cancelled = true
-                        if not graph.has(bits, layer) then bits = bits + layer end
-                    end
+        local cancelled = false
+        local name, value = unpack(table.remove(queue, 1))
+        local bits = graph.xor(shown[name], value)
+        if level.altars[name] then
+            -- Flash the layers that meet and cancel, not only the ones that changed.
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                local count = 0
+                for _, input in ipairs(level.altars[name].inputs) do
+                    if graph.has(shown[input], layer) then count = count + 1 end
+                end
+                if count > 1 then
+                    cancelled = true
+                    if not graph.has(bits, layer) then bits = bits + layer end
                 end
             end
-            shown[name], jammed[name], stepped[name] = value, jam, hop
-            flash[name] = { t = FLASH, bits = bits }
         end
+        shown[name], stepped[name] = value, hop
+        flash[name] = { t = FLASH, bits = bits }
         residue()
         if cancelled then
             sound.play("thwip")
@@ -367,7 +431,7 @@ function love.update(dt)
     end
 
     -- Any change to a solved room undoes the win.
-    if won and won <= IRIS and (queue[1] or not opened()) then
+    if won and won <= IRIS and (queue[1] or coming[1] or not graph.solved(shown)) then
         won = nil
         sound.power(false)
     end
@@ -415,7 +479,7 @@ function love.update(dt)
                 enterRoom(roomIndex % #rooms + 1)
             end
         end
-    elseif opened() and not queue[1] then
+    elseif graph.solved(shown) and not queue[1] and not coming[1] then
         won = 0
         helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
@@ -431,7 +495,7 @@ function love.update(dt)
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
-            local step = shown[i] == 0 and not jammed[i] and dt * 5 or -dt * 5
+            local step = shown[i] == 0 and dt * 5 or -dt * 5
             ajar[i] = math.max(0, math.min(1, ajar[i] + step))
         end
     end
@@ -484,15 +548,15 @@ function love.keypressed(key)
         end
     end
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
-    if won and won ~= IRIS and not (won < IRIS and key == "z") then return end
+    if won and won ~= IRIS and not (won < IRIS and (key == "z" or key == "c")) then return end
     if skipName() then return end
     if key == "k" and knows() then
         helpUntil = 0
         if level == rooms.secret then return enterRoom(roomIndex, nil, true) end
-        kept[world] = { dirs, history, future, roomIndex }
+        kept[world] = { board(), history, future, roomIndex }
         return enterRoom(roomIndex, rooms.secret)
     end
-    if not MOVES[key] and not ACTIONS[key] then
+    if not MOVES[key] and not ACTIONS[key] and not (stepping() and (key == "c" or key == "v")) then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
         return
     end
@@ -512,25 +576,28 @@ function love.keypressed(key)
     elseif key == "q" then
         rotateAtCursor(-1)
     elseif key == "z" and #history > 0 then
-        table.insert(future, dirs)
-        dirs = table.remove(history)
-        sound.undo()
-        ripple()
+        table.insert(future, board())
+        sound.undo(level.shapes and "clack" or nil) -- the last sound may have been a step, which goes back differently
+        restore(table.remove(history))
     elseif key == "x" and #future > 0 then
-        table.insert(history, dirs)
-        dirs = table.remove(future)
+        table.insert(history, board())
         sound.play("clack")
-        ripple()
+        restore(table.remove(future))
+    elseif key == "v" and canStep(coming[1]) then
+        flow = 1
+    elseif key == "c" and canStep(earlier) then
+        sound.undo("tick")
+        restore(earlier)
+        phase, flow = 1, -1
     elseif key == "r" and leadsOut() then
         sound.play("clack")
         if level == OVERWORLD then return enterWorld(world) end
-        kept[world] = { dirs, history, future, roomIndex }
+        kept[world] = { board(), history, future, roomIndex }
         enterOverworld()
     elseif key == "r" then
         remember()
-        reset()
         sound.play("clack")
-        ripple()
+        restore(home)
     end
 end
 
@@ -539,6 +606,10 @@ function viewport()
     local ww, wh = love.graphics.getDimensions()
     local dpi = love.graphics.getDPIScale()
     local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
+    if stepping() then
+        table.insert(right, 1, "c")
+        table.insert(right, 2, "v")
+    end
     local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
     -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
     for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
@@ -789,26 +860,6 @@ local function hop(name)
     return since < 0.25 and math.floor(math.sin(math.pi * since / 0.25) * 4 + 0.5) or 0
 end
 
--- A layer that a jam denies an altar: torn into strips that never line up. It is never a ring, which means done.
-local function drawTorn(layer, x, y)
-    local tick = math.floor(time * 8)
-    for row = -12, 12, 3 do
-        local n = math.sin(row * 12.9898 + tick * 78.233 + layer) * 43758.5453
-        n = n - math.floor(n)
-        if n > 0.2 then
-            love.graphics.setScissor(x - 20, y + row, 40, 2)
-            local dx = math.floor(n * 9) - 4
-            if layer == 1 then
-                love.graphics.setColor(LAYER_COLOR[1])
-                if math.abs(row) < 6 then love.graphics.rectangle("fill", x + dx - 2, y + row, 4, 2) end
-            else
-                GLYPH[layer](x + dx, y, LAYER_COLOR[layer])
-            end
-        end
-    end
-    love.graphics.setScissor()
-end
-
 -- paired: layers to draw faded, because their twins cancel them.
 local function drawRune(name, x, y, paired)
     y = y - hop(name)
@@ -816,87 +867,15 @@ local function drawRune(name, x, y, paired)
     local flashing = f and f.t > 0
     local moving = frame
     if level.nodes[name] and not live[name] then frame = 0 end -- runes that can never change hold still; altars always can
-    if level.altars[name] and jammed[name] then
-        for _, layer in ipairs({ 1, 2, 4, 8 }) do
-            if graph.has(jammed[name], layer) then drawTorn(layer, x, y) end
-        end
-    end
-    if face(name) == 0 and not flashing then drawRing(x, y, DIM) end
+    if shown[name] == 0 and not flashing then drawRing(x, y, DIM) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)
-        elseif graph.has(level.altars[name] and shown[name] or face(name), layer) then
+        elseif graph.has(shown[name], layer) then
             GLYPH[layer](x, y, graph.has(paired or 0, layer) and DIM or LAYER_COLOR[layer])
         end
     end
     frame = moving
-end
-
--- A bridge through tile positions, stopping short of the last one with an arrowhead.
-local function drawBridge(tiles, color, gap)
-    local points = {}
-    for _, pos in ipairs(tiles) do
-        local x, y = center(pos)
-        table.insert(points, x)
-        table.insert(points, y)
-    end
-    local n = #points
-    local dx, dy = points[n - 1] - points[n - 3], points[n] - points[n - 2]
-    local len = math.sqrt(dx * dx + dy * dy)
-    dx, dy = dx / len, dy / len
-    local x, y = points[n - 1] - dx * gap, points[n] - dy * gap
-    points[n - 1], points[n] = x, y
-    stroke(points, color)
-    -- The head is a fan of lines from its tip, a pixel apart at most, so that wobbling can't open a gap.
-    local lx, ly = wobble(x - dx * 5 - dy * 4, y - dy * 5 + dx * 4)
-    local rx, ry = wobble(x - dx * 5 + dy * 4, y - dy * 5 - dx * 4)
-    x, y = wobble(x, y)
-    for i = 0, 10 do
-        line(x, y, lx + (rx - lx) * i / 10, ly + (ry - ly) * i / 10, color, 2)
-    end
-end
-
--- Where a loop jams, each rune's look runs along its arrow. All land at once, and the runes change.
-local function drawLook(tiles)
-    local points, total = {}, 0
-    for i, pos in ipairs(tiles) do
-        local x, y = center(pos)
-        local before = points[i - 1]
-        if before then total = total + math.sqrt((x - before[1]) ^ 2 + (y - before[2]) ^ 2) end
-        points[i] = { x, y, total }
-    end
-    local t = ((time - argued) / BEAT % 1 - 0.2) / 0.8
-    if t < 0 then return end
-    love.graphics.setColor(WHITE)
-    for tail = 0, 2 do
-        local at = 12 + (total - 25) * t - tail * 3
-        for i = 2, #points do
-            local a, b = points[i - 1], points[i]
-            if at >= math.max(12, a[3]) and at < b[3] then
-                local k, size = (at - a[3]) / (b[3] - a[3]), 5 - tail
-                love.graphics.rectangle("fill", math.floor(a[1] + (b[1] - a[1]) * k - size / 2 + 0.5),
-                    math.floor(a[2] + (b[2] - a[2]) * k - size / 2 + 0.5), size, size)
-            end
-        end
-    end
-end
-
-local function drawPivot(x, y)
-    love.graphics.setColor(ORANGE)
-    love.graphics.circle("fill", x, y, 5)
-    love.graphics.setColor(0, 0, 0)
-    love.graphics.circle("fill", x, y, 2)
-end
-
--- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
-local function drawCursor(x, y, reach, length)
-    love.graphics.setColor(WHITE)
-    reach = reach + math.floor(time * 2.5) % 2
-    for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
-        for i = 0, length - 1 do
-            love.graphics.rectangle("fill", x + s[1] * (reach - i) - 1, y + s[2] * (reach - i) - 1, 2, 2)
-        end
-    end
 end
 
 -- Small shapes are fixed bitmaps, because the wobble would make them unreadable.
@@ -909,6 +888,8 @@ local ICON = {
     A = { ".###.", "#...#", "#####", "#...#", "#...#" },
     S = { ".####", "#....", ".###.", "....#", "####." },
     D = { "####.", "#...#", "#...#", "#...#", "####." },
+    C = { ".####", "#....", "#....", "#....", ".####" },
+    V = { "#...#", "#...#", "#...#", ".#.#.", "..#.." },
     R = { "####.", "#...#", "####.", "#..#.", "#...#" },
     M = { "#...#", "##.##", "#.#.#", "#...#", "#...#" },
     clockwise = {
@@ -939,6 +920,15 @@ local ICON = {
         "#.###.###",
         "#..##..##",
         "#...#...#",
+    },
+    step = {
+        "##.#.....",
+        "##.###...",
+        "##.#####.",
+        "##.######",
+        "##.#####.",
+        "##.###...",
+        "##.#.....",
     },
     globe = {
         "...##ooo...",
@@ -1003,6 +993,88 @@ local function drawIcon(name, x, y, color, mirrored)
                 love.graphics.setColor(dot == "#" and color or DIM)
                 love.graphics.rectangle("fill", x + col - (w + 1) / 2, y + row - (h + 1) / 2, 1, 1)
             end
+        end
+    end
+end
+
+-- A bridge through tile positions, stopping short of the last one with an arrowhead.
+local function drawBridge(tiles, color, gap)
+    local points = {}
+    for _, pos in ipairs(tiles) do
+        local x, y = center(pos)
+        table.insert(points, x)
+        table.insert(points, y)
+    end
+    local n = #points
+    local dx, dy = points[n - 1] - points[n - 3], points[n] - points[n - 2]
+    local len = math.sqrt(dx * dx + dy * dy)
+    dx, dy = dx / len, dy / len
+    local x, y = points[n - 1] - dx * gap, points[n] - dy * gap
+    points[n - 1], points[n] = x, y
+    stroke(points, color)
+    -- The head is a fan of lines from its tip, a pixel apart at most, so that wobbling can't open a gap.
+    local lx, ly = wobble(x - dx * 5 - dy * 4, y - dy * 5 + dx * 4)
+    local rx, ry = wobble(x - dx * 5 + dy * 4, y - dy * 5 - dx * 4)
+    x, y = wobble(x, y)
+    for i = 0, 10 do
+        line(x, y, lx + (rx - lx) * i / 10, ly + (ry - ly) * i / 10, color, 2)
+    end
+end
+
+-- A pulse carries a change up an arrow, from what a rune or altar looks at to the rune or altar itself.
+-- tiles: the arrow, from its owner. from: how far short of the far end its tail waits. to: how far short of the owner its
+-- nose stops.
+local function drawPulse(tiles, along, from, to)
+    local points, total, slant = {}, 0, 1
+    for i, pos in ipairs(tiles) do
+        local x, y = center(pos)
+        local last = points[i - 1]
+        if last then
+            local dx, dy = math.abs(x - last[1]), math.abs(y - last[2])
+            local length = math.sqrt(dx ^ 2 + dy ^ 2)
+            total, slant = total + length, length / math.max(dx, dy) -- a slanted line covers more ground per pixel
+        end
+        points[i] = { x, y, total }
+    end
+    local start = math.max(to + 8, total - from - 9 * slant) -- even a short arrow leaves some way to go
+    -- While it waits, it keeps straining to go: a nudge the way it will travel, twice a second, after a moment's rest.
+    -- It sets off from wherever that had got to.
+    local nudge = math.max(0, -math.sin(strain * 4 * math.pi)) * math.min(5, (start - to) / 3)
+    local head = start + (to - start) * along - nudge * (1 - along)
+    -- A black edge first, to stand out from a white arrow. An altar's arrow is so short that it would eat the head.
+    for edge = queue[1] and 0 or 2, 0, -2 do
+        love.graphics.setColor(edge > 0 and { 0, 0, 0 } or WHITE)
+        for back = 0, 17 do
+            -- A nose, a body and a tail. The tail stays tucked in, clear of the arrowhead, until the pulse moves.
+            local size = back < 2 and 2 or back < 4 and 4 or back < 9 and 6 or back < 13 and 4 or 2
+            local at = math.min(head + back * slant, start + (9 - size / 2) * slant)
+            size = size + edge
+            for i = 2, #points do
+                local a, b = points[i - 1], points[i]
+                if at >= a[3] and at < b[3] then
+                    local k = (at - a[3]) / (b[3] - a[3])
+                    love.graphics.circle("fill", math.floor(a[1] + (b[1] - a[1]) * k + 0.5),
+                        math.floor(a[2] + (b[2] - a[2]) * k + 0.5), size / 2)
+                end
+            end
+        end
+    end
+end
+
+local function drawPivot(x, y)
+    love.graphics.setColor(ORANGE)
+    love.graphics.circle("fill", x, y, 5)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.circle("fill", x, y, 2)
+end
+
+-- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
+local function drawCursor(x, y, reach, length)
+    love.graphics.setColor(WHITE)
+    reach = reach + math.floor(time * 2.5) % 2
+    for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+        for i = 0, length - 1 do
+            love.graphics.rectangle("fill", x + s[1] * (reach - i) - 1, y + s[2] * (reach - i) - 1, 2, 2)
         end
     end
 end
@@ -1135,18 +1207,27 @@ local function drawControls()
     drawKey("D", 45, y + 6)
     drawCursor(64, y, 7, 3)
 
-    drawKey("Q", 93, y)
-    drawMouse(1, 108, y)
-    drawIcon("clockwise", 123, y, ORANGE, true)
-    drawPivot(137, y)
-    drawIcon("clockwise", 151, y, ORANGE)
-    drawMouse(-1, 166, y)
-    drawKey("E", 181, y)
+    -- Rooms that can be stepped have more keys to fit in.
+    local mid, gap = stepping() and 119 or 137, stepping() and 13 or 15
+    drawKey("Q", mid - 14 - 2 * gap, y)
+    drawMouse(1, mid - 14 - gap, y)
+    drawIcon("clockwise", mid - 14, y, ORANGE, true)
+    drawPivot(mid, y)
+    drawIcon("clockwise", mid + 14, y, ORANGE)
+    drawMouse(-1, mid + 14 + gap, y)
+    drawKey("E", mid + 14 + 2 * gap, y)
 
-    drawKey("Z", 207, y - 7)
-    drawIcon("undo", 221, y - 7, WHITE)
-    drawKey("X", 207, y + 6)
-    drawIcon("undo", 221, y + 6, WHITE, true)
+    if stepping() then
+        drawKey("C", 212, y - 7)
+        drawIcon("step", 226, y - 7, WHITE, true)
+        drawKey("V", 212, y + 6)
+        drawIcon("step", 226, y + 6, WHITE)
+    end
+    local undo = stepping() and 180 or 207
+    drawKey("Z", undo, y - 7)
+    drawIcon("undo", undo + 14, y - 7, WHITE)
+    drawKey("X", undo, y + 6)
+    drawIcon("undo", undo + 14, y + 6, WHITE, true)
 
     drawKey("R", 243, y - 7)
     drawIcon(leadsOut() and "globe" or "reset", 257, y - 7, WHITE)
@@ -1210,7 +1291,7 @@ local function drawRoom()
             for _, layer in ipairs({ 1, 2, 4, 8 }) do
                 local twin
                 for _, name in ipairs(altar.inputs) do
-                    if not jammed[name] and graph.has(shown[name], layer) then
+                    if graph.has(shown[name], layer) then
                         if twin then
                             paired[name], paired[twin] = paired[name] + layer, paired[twin] + layer
                             twin = nil
@@ -1240,18 +1321,21 @@ local function drawRoom()
     end
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
-    local looks = {}
+    local pulses = {}
     for _, b in ipairs(level.bridges) do
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
         drawBridge(tiles, tint(DIM, b[1], b[2]), 13)
-        if graph.locked(options, jammed, b[1], b[2]) then table.insert(looks, tiles) end
+        if changing(b[1]) then table.insert(pulses, { tiles, phase, 20, 12 }) end
     end
     frame = moving
     for i, altar in ipairs(level.altars) do
         for _, name in ipairs(altar.inputs) do
             drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, i, name), 20)
+            if level.shapes and queue[1] and queue[1][1] == i then
+                table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TICK, 12, 17 })
+            end
         end
     end
     for i, p in ipairs(level.pivots) do
@@ -1260,20 +1344,26 @@ local function drawRoom()
         local target = graph.target(level, i, dirs[i])
         -- An arrow that hits nothing doesn't count, so it has no head, and pointing at its rune doesn't light it.
         local color = target and tint(ORANGE, p.from, target) or ORANGE
+        local turned = flash["pivot" .. i]
+        if turned and turned.t > 0 then color = WHITE end
         stroke({ fx, fy, x, y }, color)
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
-            if graph.locked(options, jammed, p.from, target) then
-                table.insert(looks, { level.nodes[p.from], p.pos, level.nodes[target] })
-            end
         else
             local dx, dy = unpack(graph.STEP[dirs[i]])
             stroke({ x + dx * 5, y + dy * 5, x + dx * 10, y + dy * 10 }, color)
         end
+        if changing(p.from) then
+            if target then
+                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 20, 12 })
+            elseif cause[i] then
+                table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 7, 12 }) -- there is no rune to start from
+            end
+        end
     end
 
+    for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors
-    for _, tiles in ipairs(looks) do drawLook(tiles) end
     for name, pos in pairs(level.nodes) do
         local x, y = center(pos)
         love.graphics.setColor(0, 0, 0)
@@ -1370,6 +1460,10 @@ local function drawButtons(buttons)
             drawIcon("undo", 0, 0, history[1] and WHITE or DIM)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
+        elseif name == "c" then
+            drawIcon("step", 0, 0, earlier and WHITE or DIM, true)
+        elseif name == "v" then
+            drawIcon("step", 0, 0, coming[1] and WHITE or DIM)
         elseif name == "r" then
             drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
         elseif name == "m" then
@@ -1379,7 +1473,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under then
+        if not touching and name ~= under and not (name == "v" and coming[1] or name == "c" and earlier) then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

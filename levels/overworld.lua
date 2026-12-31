@@ -1,5 +1,5 @@
 -- Where the worlds meet: a room that is already solved, with a way into each world through its altar.
--- The first is fed by two runes that match, and the second by a loop that has settled.
+-- The first is fed by two runes that match, and the second by a loop at rest.
 return {
     tile = 16,
     w = 19,
@@ -20,5 +20,6 @@ return {
         { "A", "B" },
         { "B", "A", via = { { 18, 7 }, { 18, 4 } } },
     },
+    shapes = { A = 1, B = 0 },
     pivots = {},
 }

@@ -1,16 +1,22 @@
--- Teaches the jam: two runes that look at each other, and would both be rings alone, never settle.
--- Letting one of them see a ring as well frees both.
+-- The first loop that players close themselves. Only one of A and B can be the dot, and the altar needs A. With a
+-- ring as well, A goes past the dot to the diamond, and the ripple brings it back.
 return {
     name = "Staring Contest",
     w = 12,
     h = 7,
-    altars = { { pos = { 4, 2 }, inputs = { "L", "A" } } },
-    nodes = { L = { 1, 2 }, L0 = { 1, 5 }, A = { 7, 2 }, B = { 10, 2 }, Z = { 7, 6 } },
+    altars = { { pos = { 4, 3 }, inputs = { "L", "A" } } },
+    nodes = {
+        L = { 1, 3 }, L0 = { 1, 6 }, A = { 7, 3 }, B = { 10, 1 }, Z1 = { 10, 6 },
+        Z2 = { 11, 3 }, Z3 = { 7, 6 },
+    },
     bridges = {
         { "L", "L0" },
-        { "A", "B" },
-        { "B", "A", via = { { 10, 0 }, { 7, 0 } } },
+        { "A", "B", via = { { 7, 1 } } },
     },
+    shapes = {},
     -- dir: 1 up, 2 right, 3 down, 4 left
-    pivots = { { from = "A", pos = { 7, 4 }, dir = 4 } },
+    pivots = {
+        { from = "B", pos = { 10, 3 }, dir = 3 },
+        { from = "A", pos = { 7, 5 }, dir = 2 },
+    },
 }

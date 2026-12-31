@@ -19,79 +19,51 @@ local function looped(options)
     return false
 end
 
--- Every jam must be one a player can prove: careful reasoning may not find a single answer for a jammed rune.
-local function checkJam(values, jams, options)
-    local names, found, answers = {}, {}, 0
-    for name in pairs(options) do
-        if jams[name] then
-            assert(jams[name] ~= values[name], name .. " is jammed but holds still")
-            table.insert(names, name)
-            found[name] = {}
+-- Let a ripple run, one step at a time. Returns where it comes to rest, or nil if it goes round for ever.
+-- Marks every rune that changes on the way in moved, if given.
+local function run(options, values, front, moved)
+    local now, met = {}, {}
+    for name, value in pairs(values) do now[name] = value end
+    while true do
+        local changes = graph.step(options, now, front)
+        if not changes[1] then return now end
+        for _, change in ipairs(changes) do
+            now[change[1]] = change[2]
+            if moved then moved[change[1]] = true end
         end
-    end
-    local guess = {}
-    for name, value in pairs(values) do guess[name] = value end
-    local function try(i)
-        if i <= #names then
-            for value = 0, #options[names[i]] do
-                guess[names[i]] = value
-                try(i + 1)
-            end
-            return
-        end
-        for _, name in ipairs(names) do
-            local seen, mex = {}, 0
-            for _, o in ipairs(options[name]) do seen[guess[o]] = true end
-            while seen[mex] do mex = mex + 1 end
-            if mex ~= guess[name] then return end
-        end
-        answers = answers + 1
-        for _, name in ipairs(names) do found[name][guess[name]] = true end
-    end
-    if #names == 0 then return end
-    try(1)
-    if answers == 0 then return end
-    for _, name in ipairs(names) do
-        assert(next(found[name], next(found[name])) ~= nil, "a player could prove that jammed " .. name .. " has one answer")
+        front = graph.lookers(options, changes)
+        table.sort(front)
+        local key = { table.concat(front, " ") }
+        for name, value in pairs(now) do key[#key + 1] = name .. value end
+        table.sort(key)
+        key = table.concat(key, " ")
+        if met[key] then return end
+        met[key] = true
     end
 end
 
--- The rules for loops. Each case: what every node looks at, then what each settles on, with nil for jammed.
-for _, case in ipairs({
-    { { a = { "b" }, b = { "a" } }, {} },
-    { { a = { "b", "z" }, b = { "a" }, z = {} }, { a = 1, b = 0, z = 0 } },
-    { { a = { "b", "z" }, b = { "a", "z" }, z = {} }, { z = 0 } },
-    { { a = { "b" }, b = { "c" }, c = { "a" } }, {} },
-    { { a = { "b", "z" }, b = { "c" }, c = { "a" }, z = {} }, { a = 2, b = 1, c = 0, z = 0 } },
-    { { a = { "b", "d" }, b = { "c" }, c = { "a" }, d = { "z" }, z = {} }, { d = 1, z = 0 } }, -- a dot is no way out
-    { { a = { "b", "z" }, b = { "a", "z" }, c = { "a" }, d = { "a", "z" }, z = {} }, { c = 0, z = 0 } }, -- c settles anyway
-}) do
-    local options, want = unpack(case)
-    local values, _, jams = graph.settle(options)
-    for name in pairs(options) do
-        local got = jams[name] == nil and values[name] or nil
-        assert(got == want[name], "a loop has " .. name .. " at " .. tostring(got))
-    end
-    checkJam(values, jams, options)
+local function same(a, b)
+    for name, value in pairs(a) do if b[name] ~= value then return false end end
+    return true
 end
--- A ripple follows this order, so a rune comes after what it sees, even when it could settle sooner.
-local _, order = graph.settle({ x = { "y" }, y = { "z" }, z = {} })
-assert(table.concat(order) == "zyx", "settles in the order " .. table.concat(order))
-assert(not pcall(checkJam, { a = 2, b = 1, c = 0 }, { a = 0, b = 0, c = 1 }, { a = { "b", "c" }, b = { "c" }, c = { "a" } }),
-    "missed a jam that has one answer")
 
 -- Try every pivot setting the player can reach.
-local function solve(level, loops)
+local function solve(level)
     local solutions, states = {}, 0
     local function try(i, dirs)
         if i > #level.pivots then
             states = states + 1
-            local values, altars, _, jams, options = graph.evaluate(level, dirs)
-            assert(loops or not looped(options), "a loop in a room of the first world")
-            checkJam(values, jams, options)
-            local open = graph.solved(altars)
-            for a in ipairs(altars) do open = open and not jams[a] end
-            if open then table.insert(solutions, table.concat(dirs, ",")) end
+            local values, altars, _, options = graph.evaluate(level, dirs)
+            assert(not looped(options), "a loop in a room of the first world")
+            if graph.solved(altars) then table.insert(solutions, table.concat(dirs, ",")) end
+            -- Taken a step at a time, every turn ends where working from the bottom up does.
+            for p, pivot in ipairs(level.pivots) do
+                local before = dirs[p]
+                dirs[p] = graph.rotate(level, p, before, 1)
+                local after, _, _, looks = graph.evaluate(level, dirs)
+                assert(same(after, run(looks, values, { pivot.from })), "stepping ends elsewhere in " .. level.name)
+                dirs[p] = before
+            end
             return
         end
         local first = level.pivots[i].dir
@@ -125,10 +97,10 @@ local EXPECTED = {
     { start = "1,1,2,2,2,1", states = 729, solution = "2,3,3,1,4,1" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
-local function check(i, level, want, loops)
+local function check(i, level, want)
     local start = {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
-    local solutions, states = solve(level, loops)
+    local solutions, states = solve(level)
     assert(level.name:match("^[%a ]+$") and #level.name <= 20, "room " .. i .. " needs a name made of letters")
     assert(table.concat(start, ",") == want.start, "room " .. i .. " starts elsewhere")
     assert(states == want.states, "room " .. i .. " has " .. states .. " states")
@@ -138,23 +110,84 @@ end
 for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
 check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution = "1,2,2,1,1,2,4" })
 
--- The second world, which has loops.
+-- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution.
 local second = require("levels.second")
+local function explore(level)
+    local dirs = {}
+    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+    local values, _, _, options = graph.evaluate(level, dirs)
+    local all = {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    table.sort(all)
+    assert(not graph.step(options, values, all)[1], level.name .. " doesn't start at rest")
+    local found, met, solutions, turns, endless, moved = {}, {}, {}, nil, 0, {}
+    local function add(d, v, n)
+        local key = table.concat(d, ",") .. ":"
+        for _, name in ipairs(all) do key = key .. v[name] end
+        if not met[key] then met[key] = true table.insert(found, { d, v, n }) end
+    end
+    add(dirs, values, 0)
+    local at = 1
+    while found[at] do
+        local d, v, n = unpack(found[at])
+        local altars = {}
+        for i in ipairs(level.altars) do altars[i] = graph.altar(level, i, v) end
+        if graph.solved(altars) then
+            solutions[table.concat(d, ",")], turns = true, turns or n
+        else
+            for i, p in ipairs(level.pivots) do
+                for step = -1, 1, 2 do
+                    local e = { unpack(d) }
+                    e[i] = graph.rotate(level, i, d[i], step)
+                    local after = run(graph.look(level, e), v, { p.from }, moved)
+                    if after then add(e, after, n + 1) else endless = endless + 1 end
+                end
+            end
+        end
+        at = at + 1
+    end
+    return found, solutions, turns, endless, moved
+end
+-- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
-    { start = "4", states = 3, solution = "3" },
-    { start = "3,1", states = 9, solution = "2,3" },
-    { start = "3,2", states = 9, solution = "2,1" },
-    { start = "4,4", states = 9, solution = "2,3" },
-    { start = "2,1,4", states = 27, solution = "4,3,3" },
-    { start = "1,2,4", states = 27, solution = "3,1,2" },
+    { start = "2", boards = 3, solution = "4", turns = 1, endless = 0 },
+    { start = "4", boards = 4, solution = "4", turns = 2, endless = 0 },
+    { start = "3,2", boards = 9, solution = "4,3", turns = 2, endless = 0 },
+    { start = "3,2", boards = 9, solution = "2,3", turns = 2, endless = 0 },
+    { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
+    { start = "3,2", boards = 9, solution = "2,1", turns = 2, endless = 0 },
+    { start = "4,4", boards = 7, solution = "2,3", turns = 2, endless = 4 },
+    { start = "1,2", boards = 13, solution = "3,1", turns = 2, endless = 0 },
+    { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
+    { start = "2,3,2,1", boards = 87, solution = "1,2,4,2", turns = 4, endless = 6 },
+    { start = "2,1,1", boards = 29, solution = "4,1,1", turns = 4, endless = 27 },
+    { start = "1,2,2", boards = 44, solution = "2,2,2", turns = 5, endless = 0 },
+    { start = "4,2,4,1", boards = 79, solution = "2,3,4,1", turns = 6, endless = 36 },
 }
 assert(#second == #SECOND, "every room needs a SECOND entry")
-for i, level in ipairs(second) do check("two " .. i, level, SECOND[i], true) end
+for i, level in ipairs(second) do
+    local want, start = SECOND[i], {}
+    for j, p in ipairs(level.pivots) do start[j] = p.dir end
+    assert(level.shapes, level.name .. " must let the player step its ripples")
+    local boards, solutions, turns, endless, moved = explore(level)
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20, "room two " .. i .. " needs a name made of letters")
+    local list = {}
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    local got = ("start %s, boards %d, solution %s, turns %s, endless %d"):format(table.concat(start, ","), #boards,
+        table.concat(list, " "), tostring(turns), endless)
+    assert(got == ("start %s, boards %d, solution %s, turns %d, endless %d"):format(want.start, want.boards,
+        want.solution, want.turns, want.endless), level.name .. ": " .. got)
+    -- Runes called fixed never change, and all the others do, if only partway through a ripple.
+    local live = graph.live(level)
+    for name in pairs(level.nodes) do
+        assert((live[name] or false) == (moved[name] or false), level.name .. " is wrong about whether " .. name .. " can change")
+    end
+end
 
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")
-local _, ways, _, stuck = graph.evaluate(overworld, {})
-assert(graph.solved(ways) and next(stuck) == nil and #overworld.pivots == 0)
+local _, ways = graph.evaluate(overworld, {})
+assert(graph.solved(ways) and #overworld.pivots == 0)
 for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
 
 -- Twin Echoes starts as DESIGN.md describes.
@@ -176,10 +209,10 @@ local function checkLive(i, level)
             end
             return
         end
-        local values, _, _, jammed = graph.evaluate(level, dirs)
-        first = first or { values, jammed }
+        local values = graph.evaluate(level, dirs)
+        first = first or values
         for name, value in pairs(values) do
-            if value ~= first[1][name] or jammed[name] ~= first[2][name] then changed[name] = true end
+            if value ~= first[name] then changed[name] = true end
         end
     end
     try(1)
@@ -189,7 +222,6 @@ local function checkLive(i, level)
 end
 for i, level in ipairs(rooms) do checkLive(i, level) end
 checkLive("secret", rooms.secret)
-for i, level in ipairs(second) do checkLive("two " .. i, level) end
 local live = graph.live(rooms[6])
 assert(live.R and live.G and live.C and not live.A and not live.L3)
 
@@ -244,18 +276,20 @@ local touch = require("touch")
 for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, { 1024, 698 }, { 820, 1106 }, { 640, 400 },
     { 1440, 800, true }, { 432, 200, true }, { 1920, 1080, true }, { 700, 900, true } }) do
     local w, h, whole = unpack(size)
-    local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, { "e", "f", "g" }, whole)
-    local where = " at " .. w .. "x" .. h
-    assert(not whole or scale % 1 == 0, "uneven pixels" .. where)
-    assert(#buttons == 7 and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
-    for i, b in ipairs(buttons) do
-        local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
-        assert(b[4] >= 44, "small button" .. where)
-        assert(bx - half >= 0 and bx + half <= w and by - half >= 0 and by + half <= h, "button outside" .. where)
-        assert(bx + half <= x or bx - half >= x + 320 * scale or by - half >= y + 200 * scale, "button on the game" .. where)
-        for j = 1, i - 1 do
-            local c = buttons[j]
-            assert(math.abs(bx - c[2]) >= 2 * half or math.abs(by - c[3]) >= 2 * half, "buttons overlap" .. where)
+    for _, right in ipairs({ { "e", "f", "g" }, { "e", "f", "g", "h", not whole and "i" or nil } }) do -- only touch has 5
+        local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, right, whole)
+        local where = " at " .. w .. "x" .. h
+        assert(not whole or scale % 1 == 0, "uneven pixels" .. where)
+        assert(#buttons == 4 + #right and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
+        for i, b in ipairs(buttons) do
+            local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
+            assert(b[4] >= 44, "small button" .. where)
+            assert(bx - half >= 0 and bx + half <= w and by - half >= 0 and by + half <= h, "button outside" .. where)
+            assert(bx + half <= x or bx - half >= x + 320 * scale or by - half >= y + 200 * scale, "button on the game" .. where)
+            for j = 1, i - 1 do
+                local c = buttons[j]
+                assert(math.abs(bx - c[2]) >= 2 * half or math.abs(by - c[3]) >= 2 * half, "buttons overlap" .. where)
+            end
         end
     end
 end

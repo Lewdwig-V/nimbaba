@@ -24,7 +24,7 @@ Run the test after every change.
 | `main.lua` | Input, drawing, the win sequence, saving |
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
-| `touch.lua` | Where the buttons and the game go on a touch screen |
+| `touch.lua` | Where the buttons and the game go in the window |
 | `levels/` | One file per room; `init.lua` sets the order |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |

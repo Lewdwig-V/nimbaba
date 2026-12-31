@@ -50,11 +50,12 @@ local escHeld = 0      -- seconds Esc has been held
 local won              -- seconds since the altar emptied, nil until then; stays at IRIS until the player leaves
 local rest, beat = 0, 0 -- seconds since a solved room came to rest, and the beats its runes have hopped to
 local pulse = 0        -- bridges nearer the altar than this are lit white
-local touching = false -- on a touch screen: buttons show in place of the controls box
+local touching = false -- on a touch screen: a tap turns one way at a time, and there is no controls box
 local fill = false     -- use all the space, in place of scaling by whole numbers
 local turn = 1         -- which way a tap turns, 1 clockwise or -1
 local zoom, panX, panY = 1, 0, 0 -- pan is in window units
-local pressed = {}     -- finger -> the name of the button it is on
+local pressed = {}     -- finger, or "mouse" -> the name of the button it is on
+local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
@@ -188,7 +189,9 @@ function love.update(dt)
     -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
     local before = escHeld
     local down = love.keyboard.isDown("escape")
-    for _, name in pairs(pressed) do down = down or name == "escape" end
+    for id, name in pairs(pressed) do
+        down = down or name == "escape" and (id ~= "mouse" or love.mouse.isDown(1))
+    end
     escHeld = holding and down and before + math.min(dt, 0.1) or 0
     if before < RESET_TIME and escHeld >= RESET_TIME then return eraseSave() end
 
@@ -288,6 +291,17 @@ function love.update(dt)
     end
 end
 
+local viewport -- defined below
+
+-- Zoomed in, move the room so that the keyboard's cursor stays in the middle part of the window.
+local function followCursor()
+    local vx, vy, scale = viewport()
+    local ww, wh = love.graphics.getDimensions()
+    local x, y = vx + (OX + (cursor[1] + 0.5) * TILE) * scale, vy + (OY + (cursor[2] + 0.5) * TILE) * scale
+    panX = panX + math.max(0, ww * 0.25 - x) - math.max(0, x - ww * 0.75)
+    panY = panY + math.max(0, wh * 0.25 - y) - math.max(0, y - wh * 0.75)
+end
+
 -- Any key or click skips a name, and does nothing else.
 local function skipName()
     if entered >= TITLE then return false end
@@ -336,6 +350,7 @@ function love.keypressed(key)
             cursor, focus = { x, y }, { x, y }
             sound.play("click")
             listen(x, y)
+            if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
         if not leaveBy(cursor[1], cursor[2]) then rotateAtCursor(1) end
@@ -360,18 +375,11 @@ function love.keypressed(key)
 end
 
 -- Where the game is in the window, its scale, and the buttons to draw over it.
-local function viewport()
+function viewport()
     local ww, wh = love.graphics.getDimensions()
     local dpi = love.graphics.getDPIScale()
-    local x, y, scale, buttons
-    if touching then
-        x, y, scale, buttons = touch.layout(ww, wh, W, H,
-            { "z", "x", "r", finished and "k" or nil }, { "turn", "m", "escape" })
-    else
-        scale = math.min(ww / W, wh / H)
-        if not fill then scale = math.max(1, math.floor(scale)) end
-        x, y, buttons = (ww - W * scale) / 2, (wh - H * scale) / 2, {}
-    end
+    local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
@@ -384,6 +392,35 @@ local function tileAt(mx, my)
     local x = math.floor(((mx - vx) / scale - OX) / TILE)
     local y = math.floor(((my - vy) / scale - OY) / TILE)
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
+end
+
+local function buttonAt(mx, my)
+    local _, _, _, buttons = viewport()
+    for _, b in ipairs(buttons) do
+        if math.abs(mx - b[2]) <= b[4] / 2 and math.abs(my - b[3]) <= b[4] / 2 then return b[1] end
+    end
+end
+
+-- id: the finger, or "mouse".
+local function press(id, name)
+    pressed[id] = name
+    if name == "turn" then
+        holding = false
+        turn = -turn
+        sound.play("click")
+        return
+    end
+    if name == "escape" then zoomOut() end -- to show the hold
+    love.keypressed(name)
+end
+
+-- Zoom by a factor, moving what was at ox, oy to nx, ny.
+local function zoomAt(ox, oy, nx, ny, factor)
+    local vx, vy = viewport()
+    local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
+    zoom = zoom * grown
+    panX = panX + nx - vx - (ox - vx) * grown
+    panY = panY + ny - vy - (oy - vy) * grown
 end
 
 local function turnAt(x, y, step)
@@ -401,17 +438,54 @@ end
 
 function love.mousepressed(mx, my, button, istouch)
     if istouch then return end -- see love.touchpressed
+    local name = buttonAt(mx, my)
+    if name then
+        if button == 1 then press("mouse", name) end
+        return
+    end
     holding = false
     if won and won ~= IRIS then return end
     if skipName() then return end
     hideControls()
     local x, y = tileAt(mx, my)
+    -- Zoomed in, a drag that doesn't start on a pivot moves the room.
+    dragging = zoom > 1
+    for _, p in ipairs(level.pivots) do
+        if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
+    end
     if button <= 2 and x and not leaveBy(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
-function love.mousemoved(mx, my, _, _, istouch)
-    if istouch or won and won ~= IRIS or entered < TITLE then return end
-    pointAt(tileAt(mx, my))
+function love.mousereleased(_, _, button, istouch)
+    if istouch then return end
+    dragging = false
+    if button == 1 then pressed.mouse = nil end
+end
+
+-- Letting go outside the window may never be heard of, and the erase button must not stay held.
+function love.focus(focused)
+    if not focused then pressed, dragging = {}, false end
+end
+
+function love.mousemoved(mx, my, dx, dy, istouch)
+    if istouch then return end
+    local name = buttonAt(mx, my)
+    if name ~= pressed.mouse then pressed.mouse = nil end
+    if won and won ~= IRIS or entered < TITLE then return end
+    if dragging then
+        panX, panY = panX + dx, panY + dy
+    elseif name then
+        pointAt()
+    else
+        pointAt(tileAt(mx, my))
+    end
+end
+
+function love.wheelmoved(_, dy)
+    if won and won ~= IRIS or entered < TITLE then return end
+    if love.system.getOS() == "Web" then dy = dy / 60 end -- browsers count pixels, not notches, and trackpads only a few
+    local mx, my = love.mouse.getPosition()
+    zoomAt(mx, my, mx, my, 1.2 ^ math.max(-1, math.min(1, dy)))
 end
 
 -- The tile a finger means: the one under it or, if that has nothing to point at, the nearest close by that does.
@@ -435,20 +509,8 @@ end
 -- One finger points, and turns a pivot if it is a tap. Zoomed in, it moves the room about. Two fingers zoom.
 function love.touchpressed(id, x, y)
     touching, fill = true, true
-    local _, _, _, buttons = viewport()
-    for _, b in ipairs(buttons) do
-        if math.abs(x - b[2]) <= b[4] / 2 and math.abs(y - b[3]) <= b[4] / 2 then
-            pressed[id] = b[1]
-            if b[1] == "turn" then
-                holding = false
-                turn = -turn
-                sound.play("click")
-                return
-            end
-            if b[1] == "escape" then zoomOut() end -- to show the hold
-            return love.keypressed(b[1])
-        end
-    end
+    local name = buttonAt(x, y)
+    if name then return press(id, name) end
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
     if won and won ~= IRIS or skipName() or fingers[2] then return end
@@ -473,12 +535,7 @@ function love.touchmoved(id, x, y)
     if won and won ~= IRIS or entered < TITLE then return end
     if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
-    -- Keep what was between the fingers between them.
-    local vx, vy = viewport()
-    local grown = math.max(1, math.min(MAX_ZOOM, zoom * after / before)) / zoom
-    zoom = zoom * grown
-    panX = panX + nx - vx - (ox - vx) * grown
-    panY = panY + ny - vy - (oy - vy) * grown
+    zoomAt(ox, oy, nx, ny, after / before)
 end
 
 function love.touchreleased(id, x, y)
@@ -1007,10 +1064,11 @@ local function drawHold()
     love.graphics.arc("fill", x, y, 10, top, top + 2 * math.pi * escHeld / RESET_TIME, 32)
 end
 
--- Buttons for touch screens, in the margins and never in the game's own picture.
+-- Buttons for fingers and mice, in the margins and never in the game's own picture.
 local function drawButtons(buttons)
     local dpi = love.graphics.getDPIScale()
     pulse = 0 -- a win must not light them
+    local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]
         local held = false
@@ -1035,6 +1093,11 @@ local function drawButtons(buttons)
             drawBomb(0, 0)
         else
             drawLetter("K", -4, -5, 1, 1)
+        end
+        if not touching and name ~= under then
+            -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
+            love.graphics.setColor(0, 0, 0, 0.55)
+            love.graphics.rectangle("fill", -10, -10, 21, 21)
         end
         love.graphics.pop()
     end

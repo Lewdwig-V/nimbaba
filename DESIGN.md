@@ -8,7 +8,7 @@ Here is a concrete blueprint for the game's visual language, core mechanics, pro
 
 The game never explains itself in words. It should feel a little cryptic at first, and players work out the rules by experimenting. We guide them gently, through **progressive disclosure**:
 
-* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Touch screens have buttons with the same glyphs in the margins instead.
+* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
 * **Names nobody can read:** each room briefly shows its name in Nimbaba, an invented script. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
@@ -17,7 +17,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
 * **The way on is in the room:** no button, banner or prompt. An altar's open door shows more doorways, one beyond another, and going through it leads on. The altar is pointed at as it opens, which lights what feeds it and fades what cancelled.
 * **A solved room is still alive:** the door is open for as long as the altar is empty. Everything still works, so players can undo and redo to retrace how they got there, in both directions. Any change shuts the door, and putting it right opens it again.
 * **Solved means at ease:** the runes that can change hop on a lazy beat, neighbors in turn, and the wobble keeps time with them. The runes that can never change still hold still, because that means something.
-* **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. The controls show a key that keeps filling beside a bomb with a lit fuse, and touch screens have a button with the bomb. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
+* **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. The controls show a key that keeps filling beside a bomb with a lit fuse, and one of the buttons has the bomb. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
 * **Hint by example:** locked graphs show finished, working examples to study. They never point at the answer.
 * **Rooms are the only gate:** nothing is announced as learned or unlocked. Players who already understand can walk past the early rooms.
 
@@ -108,22 +108,23 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 #### The First World
 
-Five rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first five *thinking* they understand. The boss is the real test.
+Six rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first six *thinking* they understand. The boss is the real test.
 
 | Room | Idea |
 |---|---|
 | 1. First Light | Turn a pivot; matching runes cancel |
 | 2. Second Light | Ring and dot make a diamond |
 | 3. Twin Echoes | All three make a diamond with a dot |
-| 4. Relay | Build one rune to make another |
-| 5. Loose End | Aiming at nothing is useful |
-| 6. Domino | One turn sets off a chain reaction |
-| 7. Tug of War | Two altars share runes, so fixing one can break the other. One emptied alone stands ajar |
-| 8. Breather | A simpler chain, set off by aiming at nothing |
-| 9. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot |
-| 10. Tangle | Crossing lines, with one rune feeding both parts of the answer |
-| 11. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
-| 12. The Real Test | The boss: everything at once, with seven pivots and a long chain |
+| 4. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
+| 5. Relay | Build one rune to make another, through a longer chain |
+| 6. Loose End | Aiming at nothing is useful |
+| 7. Domino | One turn sets off a chain reaction |
+| 8. Tug of War | Two altars share runes, so fixing one can break the other. One emptied alone stands ajar |
+| 9. Breather | A simpler chain, set off by aiming at nothing |
+| 10. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
+| 11. Tangle | Crossing lines, with one rune feeding both parts of the answer |
+| 12. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
+| 13. The Real Test | The boss: everything at once, with seven pivots and a long chain |
 
 Arrows that circle back on themselves are a new rule, so they wait for the next world.
 

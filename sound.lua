@@ -91,28 +91,24 @@ function sound.build()
         end, true)
     end
 
-    -- A rune that can change rings on through a comb filter, like the bus. One that can't is cut short.
+    -- A rune that can't change is cut short. One that can also bounces, quieter and quicker each time. The bounces
+    -- must stay too far apart to blur into a note.
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        local dry = data["rune" .. layer]
-        local n, delay = dry:getSampleCount(), RATE / 75
-        local wet, loudest, peak = {}, 0, 0
-        for i = 0, n + math.floor(0.5 * RATE) - 1 do
-            wet[i] = (i < n and dry:getSample(i) or 0) + 0.9 * (wet[i - delay] or 0)
-            loudest = math.max(loudest, math.abs(wet[i]))
+        local full = data["rune" .. layer]
+        local function at(d, t)
+            local i = math.floor(t * RATE + 0.5)
+            return i >= 0 and i < d:getSampleCount() and d:getSample(i) or 0
         end
-        for i = 0, n - 1 do peak = math.max(peak, math.abs(dry:getSample(i))) end
-        data["live" .. layer] = synth((#wet + 1) / RATE, function(t)
-            return wet[math.floor(t * RATE + 0.5)] * peak / loudest
-        end)
-        data["rune" .. layer] = synth(math.min(n / RATE, 0.08), function(t)
-            return dry:getSample(math.floor(t * RATE + 0.5))
-        end)
+        local short = synth(math.min(full:getSampleCount() / RATE, 0.08), function(t) return at(full, t) end)
+        local function bounces(t)
+            return 0.5 * at(short, t - 0.1) + 0.3 * at(short, t - 0.18) + 0.18 * at(short, t - 0.24)
+                + 0.1 * at(short, t - 0.285)
+        end
+        data["rune" .. layer] = short
+        data["live" .. layer] = synth(0.4, function(t) return at(short, t) + bounces(t) end)
+        -- An empty rune that can change: dead air, then a dot's bounces without the dot.
+        if layer == 1 then data.live0 = synth(0.4, bounces) end
     end
-    -- An empty rune that can change: dead air, then a dot's echo without the dot.
-    local echo, skip = data.live1, 0.02 - DEAD
-    data.live0 = synth(0.5, function(t)
-        return t < DEAD and 0 or echo:getSample(math.floor((t + skip) * RATE + 0.5))
-    end)
 
     local reversed = {}
     for name, d in pairs(data) do
@@ -163,7 +159,7 @@ function sound.duck(seconds)
     ducked = math.max(ducked, seconds)
 end
 
--- One texture per layer. Zero is dead air. live: the rune can change, so it rings on.
+-- One texture per layer. Zero is dead air. live: the rune can change, so it bounces.
 function sound.rune(value, live)
     sources.live0:stop()
     for _, layer in ipairs({ 1, 2, 4, 8 }) do

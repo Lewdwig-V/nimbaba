@@ -16,4 +16,4 @@ curl -sSfL "$engine/LICENSE" -o "$out/LICENSE-love.js"
 SUMS
 
 git archive --format=zip -o "$out/game.love" HEAD '*.lua'
-cp web/index.html "$out/"
+cp web/index.html web/icon.png "$out/"

@@ -9,7 +9,9 @@ local TICK, FLASH = 0.14, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
-local CONTROLS_TIME = 11
+local CONTROLS_Y = 178
+local CONTROLS_TIME = 11 -- how long the controls show when the game starts
+local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, once
 
@@ -33,6 +35,7 @@ local focus            -- the tile last pointed at, by mouse or cursor; its arro
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local loops = 0        -- how many times the last room has been beaten
 local saving = true    -- off while trying out one room
+local helpUntil = CONTROLS_TIME -- when the controls slide away
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
 
@@ -113,6 +116,7 @@ function love.load(args)
         first, loops = save.unpack(love.filesystem.read("save"), rooms)
     end
     enterRoom(first)
+    if first ~= 1 then helpUntil = 0 end
     if level.name then entered, time = -LOGO, -LOGO end
 end
 
@@ -160,7 +164,10 @@ function love.update(dt)
         end
         won = won + dt
         -- shortcut: the last room loops to the first, upgrade when the hub exists
-        if won >= NEXT then enterRoom(roomIndex % #rooms + 1) end
+        if won >= NEXT then
+            helpUntil = 0
+            enterRoom(roomIndex % #rooms + 1)
+        end
     elseif graph.solved(shown) and not queue[1] then
         won = 0
         sound.duck(PULSE)
@@ -188,11 +195,27 @@ local MOVES = {
     up = 1, right = 2, down = 3, left = 4,
     w = 1, d = 2, s = 3, a = 4,
 }
+local ACTIONS = { space = true, ["return"] = true, e = true, q = true, z = true, r = true, m = true }
+
+-- Keys for leaving the game or controlling the computer, not for playing.
+local function isSystemKey(key)
+    return key:match("alt$") or key:match("gui$") or key:match("^volume") or key:match("^audio") or key == "printscreen"
+end
+
+-- Playing on moves the controls out of the way, if they cover part of the room.
+local function hideControls()
+    if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
+end
 
 function love.keypressed(key)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won then return end
     if skipName() then return end
+    if not MOVES[key] and not ACTIONS[key] then
+        if not isSystemKey(key) then helpUntil = time + HELP_TIME end
+        return
+    end
+    hideControls()
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
         local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
@@ -235,6 +258,7 @@ end
 function love.mousepressed(mx, my, button)
     if won then return end
     if skipName() then return end
+    hideControls()
     local x, y = tileAt(mx, my)
     if button <= 2 and x then
         if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
@@ -435,11 +459,11 @@ local function drawMouse(side, x, y)
     stroke({ x, y - 7, x, y - 1 }, KEYCAP, 1)
 end
 
--- The one place letters appear: keycaps, briefly, when the game starts.
+-- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
 local function drawControls()
-    local away = math.max(time - CONTROLS_TIME, won or 0) * 4
-    if roomIndex ~= 1 or away >= 1 then return end
-    local y = 178 + math.floor(math.max(0, away) * 40)
+    local away = math.max(time - helpUntil, won or 0) * 4
+    if away >= 1 then return end
+    local y = CONTROLS_Y + math.floor(math.max(0, away) * 40)
     love.graphics.setColor(0, 0, 0)
     love.graphics.rectangle("fill", 8, y - 17, 304, 34)
     stroke({ 8, y - 17, 312, y - 17, 312, y + 17, 8, y + 17, 8, y - 17 }, DIM, 1)

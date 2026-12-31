@@ -85,6 +85,11 @@ local function residue()
     sound.residue(values)
 end
 
+-- Whether the player controls time here. The overworld has a loop too, but nothing to turn.
+local function stepping()
+    return level.shapes and level.pivots[1]
+end
+
 -- Everything that undo has to bring back. Only a room with loops needs the shapes: anywhere else the arrows decide them.
 local function board()
     local now = {}
@@ -551,7 +556,7 @@ function love.keypressed(key)
         kept[world] = { board(), history, future, roomIndex }
         return enterRoom(roomIndex, rooms.secret)
     end
-    if not MOVES[key] and not ACTIONS[key] and not (level.shapes and (key == "c" or key == "v")) then
+    if not MOVES[key] and not ACTIONS[key] and not (stepping() and (key == "c" or key == "v")) then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
         return
     end
@@ -601,7 +606,7 @@ function viewport()
     local ww, wh = love.graphics.getDimensions()
     local dpi = love.graphics.getDPIScale()
     local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
-    if level.shapes then
+    if stepping() then
         table.insert(right, 1, "c")
         table.insert(right, 2, "v")
     end
@@ -1202,8 +1207,8 @@ local function drawControls()
     drawKey("D", 45, y + 6)
     drawCursor(64, y, 7, 3)
 
-    -- Rooms with loops have more keys to fit in.
-    local mid, gap = level.shapes and 119 or 137, level.shapes and 13 or 15
+    -- Rooms that can be stepped have more keys to fit in.
+    local mid, gap = stepping() and 119 or 137, stepping() and 13 or 15
     drawKey("Q", mid - 14 - 2 * gap, y)
     drawMouse(1, mid - 14 - gap, y)
     drawIcon("clockwise", mid - 14, y, ORANGE, true)
@@ -1212,13 +1217,13 @@ local function drawControls()
     drawMouse(-1, mid + 14 + gap, y)
     drawKey("E", mid + 14 + 2 * gap, y)
 
-    if level.shapes then
+    if stepping() then
         drawKey("C", 212, y - 7)
         drawIcon("step", 226, y - 7, WHITE, true)
         drawKey("V", 212, y + 6)
         drawIcon("step", 226, y + 6, WHITE)
     end
-    local undo = level.shapes and 180 or 207
+    local undo = stepping() and 180 or 207
     drawKey("Z", undo, y - 7)
     drawIcon("undo", undo + 14, y - 7, WHITE)
     drawKey("X", undo, y + 6)

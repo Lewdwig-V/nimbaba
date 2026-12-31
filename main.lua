@@ -48,6 +48,7 @@ local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
 local won              -- seconds since the altar emptied, nil until then; stays at IRIS until the player leaves
+local hops = {}        -- which beats have a rune to hop on them, 0 and 1
 local rest, beat = 0, 0 -- seconds since a solved room came to rest, and the beats its runes have hopped to
 local pulse = 0        -- bridges nearer the altar than this are lit white
 local touching = false -- on a touch screen: a tap turns one way at a time, and there is no controls box
@@ -91,6 +92,11 @@ local function enterRoom(i, room, resume)
     zoomOut()
     reset()
     live = graph.live(level)
+    hops = {}
+    for name in pairs(live) do
+        local pos = level.nodes[name]
+        hops[(pos[1] + pos[2]) % 2] = true
+    end
     if resume then dirs, history, future = unpack(kept) end
     local values, altars = graph.evaluate(level, dirs)
     shown, ajar = values, {}
@@ -235,7 +241,7 @@ function love.update(dt)
         local now = 2 * math.floor(rest / SWING) + (rest % SWING >= OFFBEAT and 1 or 0)
         if now ~= beat then
             beat = now
-            sound.hop(beat % 2, rest)
+            if hops[beat % 2] then sound.hop(beat % 2, rest) end
         end
         frame = beat % 3 -- the wobble keeps time too
     end
@@ -624,7 +630,7 @@ local function hop(name)
     local pos = level.nodes[name]
     if won ~= IRIS or not pos or not live[name] then return 0 end
     local since = (rest - (pos[1] + pos[2]) % 2 * OFFBEAT) % SWING
-    return rest > OFFBEAT and since < 0.25 and math.floor(math.sin(math.pi * since / 0.25) * 4 + 0.5) or 0
+    return since < 0.25 and math.floor(math.sin(math.pi * since / 0.25) * 4 + 0.5) or 0
 end
 
 -- paired: layers to draw faded, because their twins cancel them.

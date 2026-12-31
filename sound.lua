@@ -95,17 +95,17 @@ function sound.build()
     -- must stay too far apart to blur into a note.
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         local full = data["rune" .. layer]
-        local function at(d, t)
-            local i = math.floor(t * RATE + 0.5)
-            return i >= 0 and i < d:getSampleCount() and d:getSample(i) or 0
+        local length = math.min(full:getSampleCount() / RATE, 0.08)
+        local function hit(t)
+            if t < 0 or t >= length then return 0 end
+            return full:getSample(math.floor(t * RATE + 0.5)) * math.min(1, (length - t) * RATE / 60)
         end
-        local short = synth(math.min(full:getSampleCount() / RATE, 0.08), function(t) return at(full, t) end)
         local function bounces(t)
-            return 0.5 * at(short, t - 0.1) + 0.3 * at(short, t - 0.18) + 0.18 * at(short, t - 0.24)
-                + 0.1 * at(short, t - 0.285)
+            return 0.5 * hit(t - 0.1) + 0.3 * hit(t - 0.18) + 0.18 * hit(t - 0.24) + 0.1 * hit(t - 0.285)
         end
-        data["rune" .. layer] = short
-        data["live" .. layer] = synth(0.4, function(t) return at(short, t) + bounces(t) end)
+        -- Made as loops, which skips the usual fade: fading the start twice would dull the click.
+        data["rune" .. layer] = synth(length, hit, true)
+        data["live" .. layer] = synth(0.4, function(t) return hit(t) + bounces(t) end, true)
         -- An empty rune that can change: dead air, then a dot's bounces without the dot.
         if layer == 1 then data.live0 = synth(0.4, bounces) end
     end

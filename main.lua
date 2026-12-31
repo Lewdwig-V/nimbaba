@@ -47,6 +47,7 @@ local focus            -- the tile last pointed at, by mouse or cursor; its arro
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local finished         -- the name of the last room, or of the secret one, once beaten
 local saving = true    -- off while trying out one room
+local saveFile = "save"
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
@@ -178,7 +179,7 @@ end
 local function eraseSave()
     finished = nil
     -- Written, not removed: another open browser tab would put a removed save back.
-    if saving then love.filesystem.write("save", save.pack(rooms[1].name)) end
+    if saving then love.filesystem.write(saveFile, save.pack(rooms[1].name)) end
     start(1)
 end
 
@@ -189,8 +190,12 @@ function love.load(args)
         os.exit(ok and 0 or 1)
     end
     local system = love.system.getOS()
-    touching = args[1] == "touch" or system == "Android" or system == "iOS" -- the web page passes "touch"
+    local given = {}
+    for _, arg in ipairs(args) do given[arg] = true end
+    touching = given.touch or system == "Android" or system == "iOS" -- the web page passes "touch"
     fill = touching or system == "Web"
+    -- The second world, until it joins the game. It keeps its own place.
+    if given.second then rooms, saveFile = require("levels.second"), "second" end
     -- Try out one room: lovec . path/to/room.lua
     if args[1] and args[1]:match("%.lua$") then
         rooms = { assert(loadfile(args[1]))() }
@@ -202,8 +207,8 @@ function love.load(args)
     sound.load()
     local first = 1
     -- Ask before reading: a missing file freezes the browser version.
-    if saving and love.filesystem.getInfo("save") then
-        first, finished = save.unpack(love.filesystem.read("save"), rooms)
+    if saving and love.filesystem.getInfo(saveFile) then
+        first, finished = save.unpack(love.filesystem.read(saveFile), rooms)
     end
     start(first)
 end
@@ -306,11 +311,11 @@ function love.update(dt)
         local next = roomIndex % #rooms + 1
         if level == rooms.secret then
             next, finished = roomIndex, level.name
-        elseif saving and next == 1 then
+        elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
         end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write("save", save.pack(rooms[next].name, finished)) end
+        if saving then love.filesystem.write(saveFile, save.pack(rooms[next].name, finished)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do

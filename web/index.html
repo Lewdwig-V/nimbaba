@@ -42,11 +42,21 @@
   // The engine only looks at the canvas's size when the window's changes, but an address bar can come and go later.
   new ResizeObserver(() => dispatchEvent(new Event("resize"))).observe(document.getElementById("canvas"));
 
-  // The engine starts sound as a touch begins, but iPhones only allow it as one ends, and stop it again after a call.
+  // The engine starts sound once, as a touch begins. iPhones only allow it as one ends, and cut it off when the player
+  // switches to another app. So pause it on leaving, and start it on coming back or, if that isn't allowed, on a tap.
   if (window.AudioContext) window.AudioContext = class extends AudioContext {
     constructor(...options) {
       super(...options);
-      addEventListener("touchend", () => { if (this.state !== "running") this.resume(); }, true);
+      const quiet = () => {}; // refused: the next tap tries again
+      let last = -1;
+      addEventListener("visibilitychange", () => (document.hidden ? this.suspend() : this.resume()).catch(quiet), true);
+      addEventListener("touchend", () => {
+        // Safari can say it is running with its clock stopped, and then only starts again from a pause.
+        const stuck = this.state === "running" && this.currentTime === last;
+        last = this.currentTime;
+        if (stuck) this.suspend().catch(quiet);
+        if (stuck || this.state !== "running") this.resume().catch(quiet);
+      }, true);
     }
   };
 

@@ -53,7 +53,7 @@ local turn = 1         -- which way a tap turns, 1 clockwise or -1
 local zoom, panX, panY = 1, 0, 0 -- pan is in window units
 local pressed = {}     -- finger -> the name of the button it is on
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
-local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time }
+local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
 local function zoomOut()
     zoom, panX, panY = 1, 0, 0
@@ -403,7 +403,7 @@ function love.touchpressed(id, x, y)
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
     if won or skipName() or fingers[2] then return end
-    tap = { x, y, love.timer.getTime() }
+    tap = { x, y, love.timer.getTime(), id }
     pointAt(tileNear(x, y))
 end
 
@@ -437,11 +437,12 @@ function love.touchreleased(id, x, y)
     for i, f in ipairs(fingers) do
         if f[1] == id then table.remove(fingers, i) break end
     end
-    if tap and not won and love.timer.getTime() - tap[3] < TAP then
+    if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
-        if tx then turnAt(tx, ty, turn) end
+        if tx and not won and love.timer.getTime() - tap[3] < TAP then turnAt(tx, ty, turn) end
+        tap = nil
     end
-    if not fingers[1] then tap, hover = nil, nil end -- what was pointed at stays lit, out from under the finger
+    if not fingers[1] then hover = nil end -- what was pointed at stays lit, out from under the finger
 end
 
 function love.resize()

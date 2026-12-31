@@ -159,7 +159,7 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 
 1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
-3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles in the secret post-game wing.
+3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
 
 ---
 

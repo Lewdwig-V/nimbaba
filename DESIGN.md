@@ -166,7 +166,7 @@ Arrows can now circle back. The rule stays the same, a rune is what it cannot se
 * **It has a sound:** the altar's hum holds taut, with no bounces, and uneven snags of tape break it.
 * **No hint:** the board shows which arrows are jammed, but never which pivot would free them.
 
-The first seven rooms are gentle. All but the second have one new idea each:
+The first six rooms are gentle. All but the second have one new idea each:
 
 | Room | Idea |
 |---|---|
@@ -174,9 +174,10 @@ The first seven rooms are gentle. All but the second have one new idea each:
 | 2. Who Blinked | Nothing new, to keep the first climb gentle. Freeing the jam is now a step and not the end: the room also needs the dot it leaves behind, and has to be aimed at the right twin |
 | 3. Cold Comfort | Looking out at a dot frees nothing. The dot has to become a ring, as in Hollow |
 | 4. Round Table | A loop of three, freed by one way out. The rune that has it is the diamond, so it matters which one does |
-| 5. Either Way | A jammed rune never cancels, even when either way of settling it would open the altar |
-| 6. Mind the Gap | Twins always differ, so the question is by how much |
-| 7. Odd Couple | The first trap: giving both twins a ring, so that they match again. The two rooms before it teach what it needs, one thing each |
+| 5. Mind the Gap | Twins always differ, so the question is by how much |
+| 6. Odd Couple | The first trap: giving both twins a ring, so that they match again. Mind the Gap teaches what it needs, that twins always differ |
+
+Either Way used to come before Mind the Gap, to teach that a jammed rune never cancels. Every jammed altar already shows that, and the room played like Cold Comfort again.
 
 The rest of the world turns what the first one taught against the player, who has to get creative. The main traps:
 

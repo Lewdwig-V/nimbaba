@@ -145,7 +145,6 @@ local SECOND = {
     { start = "3,1", states = 9, solution = "2,3" },
     { start = "3,2", states = 9, solution = "2,1" },
     { start = "4,4", states = 9, solution = "2,3" },
-    { start = "1,4", states = 9, solution = "3,3" },
     { start = "2,1,4", states = 27, solution = "4,3,3" },
     { start = "1,2,4", states = 27, solution = "3,1,2" },
 }
@@ -221,6 +220,9 @@ room, finished = save.unpack("The Real Test\n0\n", rooms)
 assert(room == #rooms and not finished)
 room, finished = save.unpack("First Light\nThe Real Test\n", rooms)
 assert(room == 1 and finished == "Knock")
+-- Either Way came just before Mind the Gap.
+room = save.unpack("Either Way\n0\n", second)
+assert(second[room].name == "Mind the Gap")
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()

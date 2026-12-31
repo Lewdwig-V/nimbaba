@@ -4,7 +4,6 @@ return {
     require("levels.who_blinked"),
     require("levels.cold_comfort"),
     require("levels.round_table"),
-    require("levels.either_way"),
     require("levels.mind_the_gap"),
     require("levels.odd_couple"),
 }

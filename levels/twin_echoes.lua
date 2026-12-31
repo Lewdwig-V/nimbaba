@@ -1,6 +1,7 @@
 -- Positions are {column, row} from 0. Bridges run from a node to one of its options.
 -- The locked left graph mirrors the solved right graph.
 return {
+    name = "Twin Echoes",
     w = 13,
     h = 8,
     altar = { 6, 2 },

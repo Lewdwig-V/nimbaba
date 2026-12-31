@@ -8,7 +8,9 @@ local TICK, FLASH = 0.14, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
-local CONTROLS_TIME = 10
+local CONTROLS_TIME = 11
+local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
+local LOGO = 2.6  -- the game's name shows first, once
 
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
@@ -25,7 +27,7 @@ local shown = {}       -- runes on screen, which lag behind the real values duri
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
 local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
-local entered = 0      -- seconds since the room opened
+local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
 
@@ -49,7 +51,7 @@ local function enterRoom(i)
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack(level.pivots[1].pos) }
     dirs, history, flash, queue = {}, {}, {}, {}
-    entered, won, hover = 0, nil, nil
+    entered, won, hover = level.name and 0 or TITLE, nil, nil
     reset()
     local values, altar = graph.evaluate(level, dirs)
     shown = values
@@ -96,6 +98,7 @@ function love.load(args)
     canvas = love.graphics.newCanvas(W, H)
     sound.load()
     enterRoom(1)
+    if level.name then entered, time = -LOGO, -LOGO end
 end
 
 function love.update(dt)
@@ -149,6 +152,13 @@ function love.update(dt)
     end
 end
 
+-- Any key or click skips a name, and does nothing else.
+local function skipName()
+    if entered >= TITLE then return false end
+    entered = entered < 0 and 0 or TITLE
+    return true
+end
+
 local MOVES = {
     up = 1, right = 2, down = 3, left = 4,
     w = 1, d = 2, s = 3, a = 4,
@@ -157,6 +167,7 @@ local MOVES = {
 function love.keypressed(key)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won then return end
+    if skipName() then return end
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
         local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
@@ -198,6 +209,7 @@ end
 
 function love.mousepressed(mx, my, button)
     if won then return end
+    if skipName() then return end
     local x, y = tileAt(mx, my)
     if button <= 2 and x then
         if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
@@ -207,7 +219,7 @@ function love.mousepressed(mx, my, button)
 end
 
 function love.mousemoved(mx, my)
-    if won then return end
+    if won or entered < TITLE then return end
     local x, y = tileAt(mx, my)
     local tile = x and x .. "," .. y
     if tile ~= hover and x then listen(x, y) end
@@ -482,7 +494,7 @@ end
 
 -- Black out everything outside a circle on the altar that opens on entry and closes on a win.
 local function drawIris()
-    local size = math.min(1, entered / IRIS_TIME)
+    local size = math.min(1, (entered - TITLE) / IRIS_TIME)
     if won then size = math.min(size, 1 - (won - IRIS) / IRIS_TIME) end
     if size >= 1 then return end
     local x, y = center(level.altar)
@@ -496,12 +508,58 @@ local function drawIris()
     end
 end
 
+-- Nimbaba, the script the names are written in, is made up but consistent. Every letter hangs a stem from the word's
+-- top line, and its number (A is 1) says which of these strokes it has, layered like the runes.
+local LETTER = {
+    [1] = { { 3, 4 }, { 2, 4 }, { 1, 4 }, { 1, 5 } },
+    [2] = { { 5, 4 }, { 6, 4 }, { 7, 4 }, { 7, 3 } },
+    [4] = { { 3, 7 }, { 2, 8 }, { 1, 9 } },
+    [8] = { { 5, 7 }, { 6, 8 }, { 7, 9 } },
+    [16] = {}, -- a gap in the stem
+}
+
+-- solid: how many of the pixels to draw, 0 to 1, so that words can scatter in and out.
+local function drawScript(text, size, solid)
+    local x, y = W / 2 - #text * size * 4, H / 2 - size * 5
+    love.graphics.setColor(WHITE)
+    local function dot(col, row)
+        local n = math.sin((x + col) * 12.9898 + row * 78.233) * 43758.5453
+        if n - math.floor(n) < solid then
+            love.graphics.rectangle("fill", x + col * size, y + row * size, size, size)
+        end
+    end
+    for char in text:upper():gmatch(".") do
+        if char ~= " " then
+            local number = char:byte() - 64
+            for col = 0, 7 do dot(col, 1) end
+            for row = 2, 9 do
+                if not (graph.has(number, 16) and (row == 5 or row == 6)) then dot(4, row) end
+            end
+            for layer, dots in pairs(LETTER) do
+                if graph.has(number, layer) then
+                    for _, d in ipairs(dots) do dot(d[1], d[2] + jitter(x + layer)) end
+                end
+            end
+        end
+        x = x + size * 8
+    end
+end
+
+local function drawTitle()
+    if entered < 0 then
+        drawScript("Nimbaba", 4, math.min((entered + LOGO) / 0.6, -entered / 0.4))
+    elseif level.name then
+        drawScript(level.name, 2, math.min(entered / 0.4, 1 - (entered - TITLE) / 0.7))
+    end
+end
+
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
     drawRoom()
     drawControls()
     drawIris()
+    drawTitle()
     love.graphics.setCanvas()
     love.graphics.setColor(1, 1, 1)
     local vx, vy, scale = viewport()

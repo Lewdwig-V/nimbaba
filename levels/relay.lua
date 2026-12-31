@@ -2,6 +2,7 @@
 -- R needs a ring, a dot and a diamond. The diamond (G) needs a dot (C), which needs a ring (E).
 -- Found by a layout search: one solution in 243 states, and hard to reach by guessing.
 return {
+    name = "Relay",
     tile = 16,
     w = 19,
     h = 12,

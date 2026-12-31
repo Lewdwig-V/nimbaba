@@ -2,6 +2,7 @@
 -- B turns A's ring into a dot, E turns both into a diamond, and R also needs the ring at the far left.
 -- Found by tools/search.mjs: one solution in 729 states.
 return {
+    name = "Loose End",
     tile = 16,
     w = 19,
     h = 12,

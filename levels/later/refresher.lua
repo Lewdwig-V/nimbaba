@@ -1,6 +1,7 @@
 -- Found by tools/search.mjs. Mean presses to win: random 302, altar 358, pieces 219, picky 2000, picky altar 2000, picky pieces 2000.
 -- test.lua entry: { start = "1,1,3,3,1", states = 243, solution = "3,2,2,3,4" }
 return {
+    name = "Refresher",
     tile = 16,
     w = 19,
     h = 12,

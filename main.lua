@@ -968,17 +968,22 @@ local function drawRoom()
         return { (color[1] + 1) / 2, (color[2] + 1) / 2, (color[3] + 1) / 2 }
     end
     -- Pointing at an altar also fades the layers that cancel in the runes that feed it.
-    -- shortcut: right for two inputs, upgrade when an altar has three that share a layer
+    -- Each layer cancels in pairs, in the order of the inputs. An odd one out keeps its color: it is what is left over.
     local paired = {}
     for _, altar in ipairs(level.altars) do
         if pointedAt(altar.pos) then
-            -- Not what the altar shows, which lags behind its runes during a ripple.
-            local left = 0
-            for _, name in ipairs(altar.inputs) do left = graph.xor(left, shown[name]) end
-            for _, name in ipairs(altar.inputs) do
-                paired[name] = 0
-                for _, layer in ipairs({ 1, 2, 4, 8 }) do
-                    if graph.has(shown[name], layer) and not graph.has(left, layer) then paired[name] = paired[name] + layer end
+            for _, name in ipairs(altar.inputs) do paired[name] = 0 end
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                local twin
+                for _, name in ipairs(altar.inputs) do
+                    if graph.has(shown[name], layer) then
+                        if twin then
+                            paired[name], paired[twin] = paired[name] + layer, paired[twin] + layer
+                            twin = nil
+                        else
+                            twin = name
+                        end
+                    end
                 end
             end
         end

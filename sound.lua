@@ -10,13 +10,15 @@ local TAU = 2 * math.pi
 local VOLUME = {
     hum = 0.09, bus = 0.13,
     click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
-    rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
+    rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03, live0 = 0.06,
 }
+for _, layer in ipairs({ 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
 local LOOPS = { hum = true, bus = true }
 
 local sources, undos = {}, {}
 local last = "click"
 local ducked, layers = 0, 0
+local DEAD = 0.08 -- how long an empty rune cuts the hum
 
 -- Fills a buffer from wave(t). One-shots get a tiny fade at each end so they never pop.
 local function synth(seconds, wave, loop)
@@ -83,6 +85,29 @@ function sound.build()
         rune8 = synth(0.35, function(t) return 0.7 * math.sin(TAU * 2400 * t + 5 * sin(6, t)) end),
     }
 
+    -- A rune that can change rings on through a comb filter, at the bus's own pitch. One that can't is cut short.
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        local dry = data["rune" .. layer]
+        local n, delay = dry:getSampleCount(), RATE / 75
+        local wet, loudest, peak = {}, 0, 0
+        for i = 0, n + math.floor(0.5 * RATE) - 1 do
+            wet[i] = (i < n and dry:getSample(i) or 0) + 0.9 * (wet[i - delay] or 0)
+            loudest = math.max(loudest, math.abs(wet[i]))
+        end
+        for i = 0, n - 1 do peak = math.max(peak, math.abs(dry:getSample(i))) end
+        data["live" .. layer] = synth((#wet + 1) / RATE, function(t)
+            return wet[math.floor(t * RATE + 0.5)] * peak / loudest
+        end)
+        data["rune" .. layer] = synth(math.min(n / RATE, 0.08), function(t)
+            return dry:getSample(math.floor(t * RATE + 0.5))
+        end)
+    end
+    -- An empty rune that can change: dead air, then a dot's echo without the dot.
+    local echo, skip = data.live1, 0.02 - DEAD
+    data.live0 = synth(0.5, function(t)
+        return t < DEAD and 0 or echo:getSample(math.floor((t + skip) * RATE + 0.5))
+    end)
+
     local reversed = {}
     for name, d in pairs(data) do
         if not LOOPS[name] then
@@ -132,12 +157,17 @@ function sound.duck(seconds)
     ducked = math.max(ducked, seconds)
 end
 
--- One texture per layer. Zero is dead air.
-function sound.rune(value)
-    if value == 0 then return sound.duck(0.08) end
+-- One texture per layer. Zero is dead air. live: the rune can change, so it rings on.
+function sound.rune(value, live)
+    sources.live0:stop()
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        if graph.has(value, layer) then sound.play("rune" .. layer) end
+        sources["rune" .. layer]:stop()
+        sources["live" .. layer]:stop()
+        if graph.has(value, layer) then sound.play((live and "live" or "rune") .. layer) end
     end
+    if value > 0 then return end
+    sound.duck(DEAD)
+    if live then sound.play("live0") end
 end
 
 -- The bus hums while any altar still holds layers, higher and faster the more there are.

@@ -63,6 +63,28 @@ assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solve
 
 -- A save survives a round trip, and a bad one starts from the first room.
 local save = require("save")
+-- Runes called fixed never change, however the pivots are set.
+for i, level in ipairs(rooms) do
+    local live, dirs, first = graph.live(level), {}, nil
+    local function try(p)
+        if p <= #level.pivots then
+            for dir = 1, 4 do
+                dirs[p] = dir
+                if graph.target(level, p, dir) ~= level.pivots[p].from then try(p + 1) end
+            end
+            return
+        end
+        local values = graph.evaluate(level, dirs)
+        first = first or values
+        for name, value in pairs(values) do
+            assert(live[name] or value == first[name], "room " .. i .. " can change " .. name)
+        end
+    end
+    try(1)
+end
+local live = graph.live(rooms[4])
+assert(live.R and live.G and live.C and not live.A and not live.L3)
+
 for i, level in ipairs(rooms) do
     local room, loops = save.unpack(save.pack(level.name, 12), rooms)
     assert(room == i and loops == 12)

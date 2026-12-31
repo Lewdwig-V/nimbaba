@@ -67,7 +67,7 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 | Pointing at | Shows |
 |---|---|
 | A rune or an altar | The arrows it is worked out from, in white |
-| A rune | The arrows of everything that relies on it, in a paler tint of their own color |
+| A rune | The arrows that point at it, from the runes and altars that rely on it, in a paler tint of their own color |
 | An altar | The layers that cancel, faded in the runes that feed it. Whatever keeps its color is what is left over |
 
 **One question at a time.** A rune answers "what do I rely on, and what relies on me?" An altar answers "what cancels?" The two views never mix:
@@ -78,12 +78,15 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 
 Anything added later has to fit one of these views or replace it, not draw over it.
 
+**Fixed runes.** Some runes can never change, because they own no pivot and neither does anything they lead to.
+
+* **Seen:** they hold still. Every rune that can change wobbles, and so do all the arrows.
+* **Heard, when pointed at:** their sound is short and dry. A rune that can change rings on through a comb filter at the bus's own pitch, like something still wired in.
+* **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and rings.
+
 **Later:**
 
 * **A clearer ripple:** changes already travel rune by rune, with a tick each. Making each step easier to follow matters most once arrows can circle back, because players will need to see where a ripple gets stuck.
-* **Fixed runes sound fixed:** some runes can never change, because they own no pivot and neither does anything they lead to. Pointing at one would play its texture short and dry. A rune that can change would ring on through the bus, like something still wired in. See the soundscape.
-  * The board has to show it too, because the game must work muted: fixed runes wobble less.
-  * It depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still rings, or the sound would leak answers.
 
 **Decided against:**
 
@@ -178,6 +181,8 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
 | The rune is $*0$ | Dead air: even the hum cuts out for a moment |
+| That rune can change | It rings on, rattling at the bus's pitch. After a $*0$, only the echo is heard |
+| That rune is fixed | It is cut short, with no echo |
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
@@ -187,12 +192,3 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
 **Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), a stuttering tape-snag for loops, and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
-
-**Also later, on the bus:** when the cursor or pointer lands on a rune, the bus says whether it can ever change.
-
-| The rune | Can change | Fixed |
-|---|---|---|
-| Holds layers | Its texture, with a short comb-filtered tail | Its texture alone, cut short |
-| Is $*0$ | The hum cuts out, but the bus keeps going | Everything cuts out |
-
-The difference has to be in the rune's own sound, not in the bus getting louder or quieter: the bus is faint, and it is silent once every altar is empty.

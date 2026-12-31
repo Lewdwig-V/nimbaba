@@ -206,8 +206,12 @@ function love.load(args)
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
     local first = 1
-    -- Ask before reading: a missing file freezes the browser version.
-    if saving and love.filesystem.getInfo(saveFile) then
+    if saving then
+        -- Both saves have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
+        -- Ask, and don't just read: a missing file freezes the browser version.
+        for _, file in ipairs({ "save", "second" }) do
+            if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
+        end
         first, finished = save.unpack(love.filesystem.read(saveFile), rooms)
     end
     start(first)

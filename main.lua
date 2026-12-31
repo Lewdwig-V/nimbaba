@@ -366,6 +366,10 @@ end
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
+    -- A borderless window over the whole screen. Browsers have their own way.
+    if key == "f11" or key == "return" and love.keyboard.isDown("lalt", "ralt") then
+        if love.system.getOS() ~= "Web" then return love.window.setFullscreen(not love.window.getFullscreen()) end
+    end
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and key == "z") then return end
     if skipName() then return end

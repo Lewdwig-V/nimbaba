@@ -8,7 +8,7 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 
 | To | Run |
 |---|---|
-| Play | `love .` |
+| Play | `love .`; F11 or Alt+Enter fills the screen |
 | Test | `love . test` prints `ok`, or what failed |
 | Try one room, without touching the save | `love . path/to/room.lua` |
 | Play the second world so far, with its own save | `love . second`, or add `?second` to the web address |

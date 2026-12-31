@@ -82,7 +82,7 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 
 * Only one thing is pointed at, and it is either a rune or an altar, so only one view is ever on.
 * Each view has its own means. Runes change only the color of arrows. Altars light their own arrows, and are the only thing that fades layers.
-* Within a rune's view, white always means "I rely on this" and the paler tint always means "this relies on me". No arrow can be both.
+* Within a rune's view, white always means "I rely on this" and the paler tint always means "this relies on me". No arrow can be both. A ripple is the one exception: the arrows it follows turn white for a moment, wherever the player points.
 
 Anything added later has to fit one of these views or replace it, not draw over it.
 

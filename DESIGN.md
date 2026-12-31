@@ -8,12 +8,12 @@ Here is a concrete blueprint for the game's visual language, core mechanics, pro
 
 The game never explains itself in words. It should feel a little cryptic at first, and players work out the rules by experimenting. We guide them gently, through **progressive disclosure**:
 
-* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words.
+* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Touch screens have buttons with the same glyphs in the margins instead.
 * **Names nobody can read:** each room briefly shows its name in Nimbaba, an invented script. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
-* **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
+* **Starting over takes intent:** holding Esc for five seconds erases the save and restarts the game. The controls show a key that keeps filling beside a bomb with a lit fuse, and touch screens have a button with the bomb. A filling pie shows that it is a hold, so no words are needed, and letting go early changes nothing.
 * **Hint by example:** locked graphs show finished, working examples to study. They never point at the answer.
 * **Rooms are the only gate:** nothing is announced as learned or unlocked. Players who already understand can walk past the early rooms.
 

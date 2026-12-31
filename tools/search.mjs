@@ -1,23 +1,44 @@
 // Finds rooms that are hard to guess, and ranks them with simulated players.
-//   node tools/search.mjs <output folder> [seconds] [pivots] [seed] [chain]
+//   node tools/search.mjs <output folder> [--seconds 40] [--pivots 5] [--seed 1] [--chain 0] [--altars 1]
 // chain: how many runes, altar included, the best winning turn must change at once.
+// altars: with 2, both must be emptied, and rooms where fixing one breaks the other are preferred.
 // Then play one with:  lovec . <output folder>/1.lua
-// shortcut: every room gets the same locked example and needs a diamond with a dot; upgrade when that feels samey
+// shortcut: every room gets the same locked example and the same goals; upgrade when that feels samey
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const W = 19, H = 12, TILE = 16, LEFT_EDGE = 6;
 const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
-const ALTAR = [7, 3], ROOT = [10, 3], GOAL = 3;
-// The locked example. Beams may reach these runes, so their values matter. Codes start at 100.
-const LOCKED = [["L3", [4, 3], 3], ["L2", [1, 3], 2], ["L1", [1, 6], 1], ["L0", [4, 6], 0], ["Z", [1, 0], 0]];
-const LOCKED_BRIDGES = [["L3", "L2"], ["L3", "L1"], ["L3", "L0"], ["L2", "L1"], ["L2", "Z"], ["L1", "L0"]];
-const at = name => LOCKED.find(l => l[0] === name)[1];
-// The diagonal one is left out: overlap() only knows straight lines, and nothing can get near it.
-const LOCKED_LINES = [[at("L3"), ALTAR], [ROOT, ALTAR], ...LOCKED_BRIDGES.map(([a, b]) => [at(a), at(b)])]
-  .filter(([a, b]) => a[0] === b[0] || a[1] === b[1]);
+// Each altar compares a rune from the locked example with one the player builds. Codes start at 100.
+// Beams may reach the example's runes, so their values matter.
+const ONE = {
+  altars: [{ altar: [7, 3], from: "L3", root: [10, 3], name: "R", goal: 3 }],
+  nodes: [["L3", [4, 3], 3], ["L2", [1, 3], 2], ["L1", [1, 6], 1], ["L0", [4, 6], 0], ["Z", [1, 0], 0]],
+  bridges: [["L3", "L2"], ["L3", "L1"], ["L3", "L0"], ["L2", "L1"], ["L2", "Z"], ["L1", "L0"]],
+};
+// Both altars need a diamond. If one needed a diamond with a dot, the easy way to build it would be to
+// aim at the other altar's diamond, and then emptying the first would always empty the second.
+const TWO = {
+  altars: [
+    { altar: [7, 3], from: "L", root: [10, 3], name: "R", goal: 2 },
+    { altar: [7, 9], from: "M", root: [10, 9], name: "S", goal: 2 },
+  ],
+  nodes: [["L", [4, 3], 2], ["M", [4, 9], 2], ["L1", [1, 6], 1], ["L0", [4, 6], 0]],
+  bridges: [["L", "L0"], ["L", "L1", [1, 3]], ["M", "L0"], ["M", "L1", [1, 9]], ["L1", "L0"]],
+};
+let altars, LOCKED, LOCKED_BRIDGES, LOCKED_LINES;
+export function useAltars(count) {
+  ({ altars, nodes: LOCKED, bridges: LOCKED_BRIDGES } = count > 1 ? TWO : ONE);
+  const at = name => LOCKED.find(l => l[0] === name)[1];
+  // The diagonal one is left out: overlap() only knows straight lines, and nothing can get near it.
+  LOCKED_LINES = [...altars.flatMap(a => [[at(a.from), a.altar], [a.root, a.altar]]),
+    ...LOCKED_BRIDGES.flatMap(([a, b, via]) => via ? [[at(a), via], [via, at(b)]] : [[at(a), at(b)]])]
+    .filter(([a, b]) => a[0] === b[0] || a[1] === b[1]);
+}
+useAltars(1);
 
 let state = 1;
 let chain = 0;
@@ -52,13 +73,13 @@ function overlap(a, b) {
   return ends(a) && ends(b) ? 0 : ends(a) || ends(b) ? 2 : 1;
 }
 
-// A room: nodes[0] feeds the altar. A pivot sits `length` tiles from its owner; `back` points home.
+// A room: the first nodes feed the altars, one each. A pivot sits `length` tiles from its owner; `back` points home.
 const randomCell = () => [LEFT_EDGE + pick(W - LEFT_EDGE), pick(H)];
 const randomBridge = n => ({ from: 1 + pick(n - 1), to: 1 + pick(n - 1), bend: pick(2) });
 function randomRoom(pivots) {
-  const n = (chain ? 7 : 6) + pick(3);
+  const n = (chain || altars.length > 1 ? 7 : 6) + pick(3);
   return {
-    nodes: [ROOT, ...Array.from({ length: n - 1 }, randomCell)],
+    nodes: [...altars.map(a => a.root), ...Array.from({ length: n - altars.length }, randomCell)],
     pivots: Array.from({ length: pivots }, (_, i) => ({ owner: i < 3 ? 0 : 1 + pick(3), back: pick(4), length: 2 + pick(3) })),
     bridges: Array.from({ length: n - 3 }, () => randomBridge(n)),
   };
@@ -67,7 +88,7 @@ function mutate(old) {
   const room = { nodes: [...old.nodes], pivots: old.pivots.map(p => ({ ...p })), bridges: old.bridges.map(b => ({ ...b })) };
   const n = room.nodes.length, what = rnd();
   if (what < 0.4) {
-    const i = 1 + pick(n - 1), [dx, dy] = STEP[pick(4)], [x, y] = room.nodes[i];
+    const i = altars.length + pick(n - altars.length), [dx, dy] = STEP[pick(4)], [x, y] = room.nodes[i];
     room.nodes[i] = rnd() < 0.4 ? randomCell()
       : [Math.min(W - 1, Math.max(LEFT_EDGE, x + dx)), Math.min(H - 1, Math.max(0, y + dy))];
   } else if (what < 0.8) {
@@ -83,7 +104,7 @@ function mutate(old) {
 export function judge(room) {
   const { nodes, pivots, bridges } = room, count = pivots.length;
   let bad = 0, crossings = 0;
-  const tiles = new Map([[key(...ALTAR), "altar"]]);
+  const tiles = new Map(altars.map(a => [key(...a.altar), "altar"]));
   LOCKED.forEach(([, pos], i) => tiles.set(key(...pos), 100 + i));
   nodes.forEach((pos, i) => tiles.set(key(...pos), i));
   const spots = pivots.map(p => [nodes[p.owner][0] - STEP[p.back][0] * p.length, nodes[p.owner][1] - STEP[p.back][1] * p.length]);
@@ -95,7 +116,7 @@ export function judge(room) {
   const things = [...LOCKED.map(l => l[1]), ...nodes, ...spots];
   for (let i = LOCKED.length; i < things.length; i++) {
     for (let j = 0; j < i; j++) if (gap(things[i], things[j]) < 2) bad += 3;
-    if (i > LOCKED.length && gap(things[i], ALTAR) < 3) bad += 3;
+    if (i >= LOCKED.length + altars.length) for (const a of altars) if (gap(things[i], a.altar) < 3) bad += 3;
   }
   if (bad > 40) return { cost: bad + 50 };
 
@@ -163,7 +184,7 @@ export function judge(room) {
     mark[a] = 2;
     order.push(a);
   };
-  visit(0);
+  altars.forEach((_, a) => { if (!mark[a]) visit(a); });
   nodes.forEach((_, a) => { if (!mark[a]) { bad += 2; visit(a); } });
 
   // Settings left for a player who never aims at nothing.
@@ -173,11 +194,12 @@ export function judge(room) {
   // The longest path down from the last rune: a chain reaction needs somewhere to run.
   const depth = nodes.map(() => 0);
   for (const a of order) depth[a] = 1 + Math.max(0, ...reach[a].map(b => depth[b]));
-  const shape = crossings * 0.4 - 6 * Math.log2(live) - (chain ? 5 * Math.min(chain, depth[0]) : 8 * Math.min(2, contested));
-  if (bad) return { cost: bad * (chain ? 4 : 2) + 60 + shape };
+  const shape = crossings * 0.4 - 6 * Math.log2(live) - (chain ? 5 * Math.min(chain, Math.max(...altars.map((_, a) => depth[a]))) : (altars.length > 1 ? 4 : 8) * Math.min(2, contested));
+  if (bad) return { cost: bad * (chain || altars.length > 1 ? 4 : 2) + 60 + shape };
 
   // Play out every setting, with the same rules as graph.lua.
-  const total = 3 ** count, altar = new Uint8Array(total), pieces = new Uint8Array(total), runes = new Int32Array(total), solutions = [];
+  const total = 3 ** count, altar = new Uint8Array(total), pieces = new Uint8Array(total), runes = new Int32Array(total), empties = new Uint8Array(total), solutions = [];
+  const alone = altars.map(() => 0); // settings that empty each altar, whatever the others hold
   let highest = 0, solvedValues;
   for (let i = 0; i < total; i++) {
     const set = digits(i, count), values = [];
@@ -192,13 +214,22 @@ export function judge(room) {
       while (sees >> mex & 1) mex++;
       values[a] = mex;
       highest = Math.max(highest, mex);
-      if (a === 0) pieces[i] = layers(sees & 7); // how many of the three needed runes it can see
+      if (a < altars.length) pieces[i] += layers(sees & (1 << altars[a].goal) - 1); // needed runes it can see
     }
-    altar[i] = values[0] ^ GOAL;
+    altars.forEach((a, k) => {
+      const left = values[k] ^ a.goal;
+      altar[i] += layers(left);
+      if (!left) { empties[i]++; alone[k]++; }
+    });
     values.forEach((v, a) => { runes[i] |= (v & 3) << 2 * a; });
     if (!altar[i]) { solutions.push(i); solvedValues = values; }
   }
-  const ok = solutions.length === 1 && highest <= 3;
+  // With two altars, each must have wrong answers of its own: if one is only ever empty in the
+  // solution, the other adds nothing.
+  const fewest = altars.length > 1 ? Math.min(...alone) : 0;
+  const ok = solutions.length === 1 && highest <= 3 && (altars.length < 2 || fewest >= 4);
+  // Above 1, emptying one altar makes it less likely than chance that the other is empty too.
+  const conflict = altars.length > 1 ? alone[0] * alone[1] / total : 0;
   let shared = 0, plan = "", cascade = 0;
   if (ok) {
     // The most runes that one turn changes on its way to the solution, plus the altar.
@@ -215,17 +246,19 @@ export function judge(room) {
     const name = c => c === null ? "-" : c >= 100 ? "L" + LOCKED[c - 100][2] : solvedValues[c] + (built.has(c) ? "*" : "");
     plan = pivots.map((p, j) => name(p.owner) + ">" + name(targets[j][set[j]][1])).sort().join(" ");
   }
-  const cost = 30 + (solutions.length ? 8 * Math.log2(solutions.length) : 40) + (highest > 3 ? 10 : 0) + shape - (chain ? 8 * Math.min(chain, cascade) : 12 * shared);
-  return { cost, ok, altar, pieces, solution: solutions[0], targets, spots, live, crossings, shared, cascade, plan };
+  const cost = 30 + (solutions.length ? 8 * Math.log2(solutions.length) : 40) + (highest > 3 ? 10 : 0) + shape - (chain ? 8 * Math.min(chain, cascade) : 12 * shared) - 6 * Math.min(5, Math.log2(fewest + 1)) - (ok ? 6 * Math.min(4, conflict) : 0);
+  return { cost, ok, altar, pieces, solution: solutions[0], targets, spots, live, crossings, shared, cascade, conflict, alone, empties, plan };
 }
 
 // Simulated players. Each turns random pivots, but takes back turns it dislikes (which costs a press).
 //   altar:  dislikes leaving more layers on the altar
 //   pieces: dislikes losing one of the runes the last node needs. It gives up on a rule 1 time in 20.
 //   picky:  never leaves an arrow pointing at nothing
+//   steady: dislikes filling an altar it has emptied (only differs from random with two altars)
 export const PLAYERS = {
   random: {}, altar: { altar: true }, pieces: { pieces: true },
   picky: { picky: true }, "picky altar": { picky: true, altar: true }, "picky pieces": { picky: true, pieces: true },
+  steady: { steady: true }, "picky steady": { picky: true, steady: true },
 };
 const LIMIT = 2000;
 export function play(found, start, player, runs) {
@@ -244,8 +277,9 @@ export function play(found, start, player, runs) {
         presses++;
       }
       const to = i + (next - set[p]) * 3 ** p;
-      const worse = player.altar && layers(found.altar[to]) > layers(found.altar[i])
-        || player.pieces && found.pieces[to] < found.pieces[i];
+      const worse = player.altar && found.altar[to] > found.altar[i]
+        || player.pieces && found.pieces[to] < found.pieces[i]
+        || player.steady && found.empties[to] < found.empties[i];
       if (worse && rnd() > 0.05) { presses++; continue; }
       set[p] = next;
       i = to;
@@ -261,7 +295,7 @@ function chooseStart(found) {
   let best, fewest = Infinity;
   for (let i = 0; i < found.altar.length; i++) {
     const set = digits(i, count);
-    if (!found.altar[i] || set.filter((s, p) => s === goal[p]).length !== 1) continue;
+    if (!found.altar[i] || found.empties[i] || set.filter((s, p) => s === goal[p]).length !== 1) continue;
     const blanks = set.filter((s, p) => found.targets[p][s][1] === null).length;
     if (blanks < fewest) { fewest = blanks; best = i; }
   }
@@ -271,7 +305,7 @@ function chooseStart(found) {
 export function rate(room, found) {
   const start = chooseStart(found);
   if (start === undefined) return null;
-  const players = Object.fromEntries(Object.entries(PLAYERS).map(([name, p]) => [name, play(found, start, p, 100)]));
+  const players = Object.fromEntries(Object.entries(PLAYERS).filter(([, p]) => !p.steady || altars.length > 1).map(([name, p]) => [name, play(found, start, p, 100)]));
   // A room is only as hard as its luckiest kind of player finds it.
   return { room, found, start, players, score: Math.min(...Object.values(players)) - 4 * found.crossings };
 }
@@ -283,10 +317,11 @@ function shortlist(rated, size) {
     .filter(r => !plans.has(r.found.plan) && plans.add(r.found.plan)).slice(0, size);
 }
 
-function search(seed, seconds, pivots, want) {
+function search(seed, seconds, pivots, want, altarCount) {
+  useAltars(altarCount);
   state = seed * 7919 + 13;
   chain = want;
-  const kept = new Map(), end = Date.now() + seconds * 1000, length = chain ? 40000 : 12000; // chain rooms are bigger and settle slower
+  const kept = new Map(), end = Date.now() + seconds * 1000, length = chain || altarCount > 1 ? 40000 : 12000; // bigger rooms settle slower
   while (Date.now() < end) {
     let room = randomRoom(pivots), now = judge(room);
     for (let i = 0; i < length && (i % 256 || Date.now() < end); i++) {
@@ -304,7 +339,7 @@ function search(seed, seconds, pivots, want) {
 }
 
 function toLua({ room, found, start, players }) {
-  const name = c => c >= 100 ? LOCKED[c - 100][0] : c === 0 ? "R" : "ABCDEFGH"[c - 1];
+  const name = c => c >= 100 ? LOCKED[c - 100][0] : c < altars.length ? altars[c].name : "ABCDEFGH"[c - altars.length];
   const pos = p => `{ ${p[0]}, ${p[1]} }`, set = digits(start, room.pivots.length), goal = digits(found.solution, room.pivots.length);
   const dirs = s => found.targets.map((t, j) => t[s[j]][0] + 1).join(",");
   return `-- Found by tools/search.mjs. Mean presses to win: ${Object.entries(players).map(([k, v]) => `${k} ${v}`).join(", ")}.
@@ -313,14 +348,13 @@ return {
     tile = ${TILE},
     w = ${W},
     h = ${H},
-    altar = ${pos(ALTAR)},
-    inputs = { "L3", "R" },
+    altars = { ${altars.map(a => `{ pos = ${pos(a.altar)}, inputs = { "${a.from}", "${a.name}" } }`).join(", ")} },
     nodes = {
         ${LOCKED.map(l => `${l[0]} = ${pos(l[1])}`).join(", ")},
         ${room.nodes.map((p, i) => `${name(i)} = ${pos(p)}`).join(", ")},
     },
     bridges = {
-${LOCKED_BRIDGES.map(b => `        { "${b[0]}", "${b[1]}" },`).join("\n")}
+${LOCKED_BRIDGES.map(b => `        { "${b[0]}", "${b[1]}"${b[2] ? `, via = { ${pos(b[2])} }` : ""} },`).join("\n")}
 ${room.bridges.map(b => `        { "${name(b.from)}", "${name(b.to)}"${b.via ? `, via = { ${pos(b.via)} }` : ""} },`).join("\n")}
     },
     -- dir: 1 up, 2 right, 3 down, 4 left
@@ -334,18 +368,23 @@ ${room.pivots.map((p, j) => `        { from = "${name(p.owner)}", pos = ${pos(fo
 if (!isMainThread && workerData?.search) {
   parentPort.postMessage(search(...workerData.search));
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [folder, seconds = "40", pivots = "5", seed = "1", want = "0"] = process.argv.slice(2);
-  if (!folder) { console.error("node tools/search.mjs <output folder> [seconds] [pivots] [seed] [chain]"); process.exit(1); }
+  const option = value => ({ type: "string", default: value });
+  const { positionals: [folder], values: options } = parseArgs({ allowPositionals: true, options: {
+    seconds: option("40"), pivots: option("5"), seed: option("1"), chain: option("0"), altars: option("1"),
+  } });
+  const [seconds, pivots, seed, want, altarCount] = ["seconds", "pivots", "seed", "chain", "altars"].map(o => Number(options[o]));
+  if (!folder) { console.error("Give an output folder. See the top of tools/search.mjs."); process.exit(1); }
+  useAltars(altarCount);
   const workers = Math.max(1, Math.floor(availableParallelism() / 2)); // leave the computer usable
   const results = await Promise.all(Array.from({ length: workers }, (_, i) => new Promise((done, fail) => {
-    new Worker(new URL(import.meta.url), { workerData: { search: [Number(seed) * 1000 + i, Number(seconds), Number(pivots), Number(want)] } })
+    new Worker(new URL(import.meta.url), { workerData: { search: [seed * 1000 + i, seconds, pivots, want, altarCount] } })
       .on("message", done).on("error", fail);
   })));
   const best = shortlist(results.flat(), 10);
   mkdirSync(folder, { recursive: true });
   best.forEach((r, i) => {
     writeFileSync(`${folder}/${i + 1}.lua`, toLua(r));
-    console.log(`${i + 1}. score ${r.score}  crossings ${r.found.crossings}  shared ${r.found.shared}  chain ${r.found.cascade}  ${Object.entries(r.players).map(([k, v]) => `${k} ${v}`).join(", ")}  | ${r.found.plan}`);
+    console.log(`${i + 1}. score ${r.score}  crossings ${r.found.crossings}  shared ${r.found.shared}  chain ${r.found.cascade}  conflict ${r.found.conflict.toFixed(1)}  alone ${r.found.alone.join()}  ${Object.entries(r.players).map(([k, v]) => `${k} ${v}`).join(", ")}  | ${r.found.plan}`);
   });
   if (!best.length) console.log("Nothing found. Try more seconds or another seed.");
 }

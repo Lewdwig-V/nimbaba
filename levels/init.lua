@@ -6,4 +6,5 @@ return {
     require("levels.relay"),
     require("levels.loose_end"),
     require("levels.domino"),
+    require("levels.tug_of_war"),
 }

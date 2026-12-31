@@ -11,8 +11,8 @@ local function solve(level)
     local function try(i, dirs)
         if i > #level.pivots then
             states = states + 1
-            local _, altar = graph.evaluate(level, dirs)
-            if altar == 0 then table.insert(solutions, table.concat(dirs, ",")) end
+            local _, altars = graph.evaluate(level, dirs)
+            if graph.solved(altars) then table.insert(solutions, table.concat(dirs, ",")) end
             return
         end
         local first = level.pivots[i].dir
@@ -35,6 +35,7 @@ local EXPECTED = {
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
     { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
+    { start = "1,2,1,2,2", states = 243, solution = "2,2,2,1,1" },
 }
 assert(#rooms == #EXPECTED, "every room needs an EXPECTED entry")
 for i, level in ipairs(rooms) do
@@ -50,8 +51,10 @@ for i, level in ipairs(rooms) do
 end
 
 -- Twin Echoes starts as DESIGN.md describes.
-local values, altar = graph.evaluate(rooms[3], { 4, 1 })
-assert(values.L3 == 3 and values.R3 == 1 and altar == 2)
+local values, altars = graph.evaluate(rooms[3], { 4, 1 })
+assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
+
+assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()

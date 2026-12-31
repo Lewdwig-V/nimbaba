@@ -23,7 +23,8 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 local canvas, time, frame = nil, 0, 0
 local dirs, history = {}, {}
 local roomIndex, level, OX, OY, cursor
-local shown = {}       -- runes on screen, which lag behind the real values during a ripple
+local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
+local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
 local flash = {}       -- name -> { t = seconds left, bits = layers drawn white }
 local queue, wait, hop = {}, 0, 0 -- hop: runes changed so far in this ripple
 local hover            -- the tile under the mouse pointer, as "x,y"
@@ -33,12 +34,14 @@ local pulse = 0        -- bridges nearer the altar than this are lit white
 
 -- Queue every rune that is out of date, sinks first, so the change runs up the graph.
 local function ripple()
-    local values, altar, order = graph.evaluate(level, dirs)
+    local values, altars, order = graph.evaluate(level, dirs)
     queue, wait, hop = {}, TICK, 0
     for _, name in ipairs(order) do
         if shown[name] ~= values[name] then table.insert(queue, { name, values[name] }) end
     end
-    if shown.altar ~= altar then table.insert(queue, { "altar", altar }) end
+    for i, value in ipairs(altars) do
+        if shown[i] ~= value then table.insert(queue, { i, value }) end
+    end
 end
 
 local function reset()
@@ -53,16 +56,18 @@ local function enterRoom(i)
     dirs, history, flash, queue = {}, {}, {}, {}
     entered, won, hover = level.name and 0 or TITLE, nil, nil
     reset()
-    local values, altar = graph.evaluate(level, dirs)
-    shown = values
-    shown.altar = altar
+    local values, altars = graph.evaluate(level, dirs)
+    shown, ajar = values, {}
+    for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
     sound.power(false)
-    sound.residue(altar)
+    sound.residue(altars)
 end
 
 -- Sound the rune on a tile, if there is one.
 local function listen(x, y)
-    if x == level.altar[1] and y == level.altar[2] then return sound.rune(shown.altar) end
+    for i, altar in ipairs(level.altars) do
+        if x == altar.pos[1] and y == altar.pos[2] then return sound.rune(shown[i]) end
+    end
     for name, pos in pairs(level.nodes) do
         if pos[1] == x and pos[2] == y then sound.rune(shown[name]) end
     end
@@ -113,11 +118,11 @@ function love.update(dt)
         local name, value = unpack(table.remove(queue, 1))
         local bits = graph.xor(shown[name], value)
         local cancelled = false
-        if name == "altar" then
+        if level.altars[name] then
             -- Flash the layers that meet and cancel, not only the ones that changed.
             for _, layer in ipairs({ 1, 2, 4, 8 }) do
                 local count = 0
-                for _, input in ipairs(level.inputs) do
+                for _, input in ipairs(level.altars[name].inputs) do
                     if graph.has(shown[input], layer) then count = count + 1 end
                 end
                 if count > 1 then
@@ -125,9 +130,9 @@ function love.update(dt)
                     if not graph.has(bits, layer) then bits = bits + layer end
                 end
             end
-            sound.residue(value)
         end
         shown[name] = value
+        sound.residue(shown)
         flash[name] = { t = FLASH, bits = bits }
         if cancelled then
             sound.play("thwip")
@@ -146,9 +151,15 @@ function love.update(dt)
         won = won + dt
         -- shortcut: the last room loops to the first, upgrade when the hub exists
         if won >= NEXT then enterRoom(roomIndex % #rooms + 1) end
-    elseif shown.altar == 0 and not queue[1] then
+    elseif graph.solved(shown) and not queue[1] then
         won = 0
         sound.duck(PULSE)
+    end
+    if #level.altars > 1 then
+        for i in ipairs(level.altars) do
+            local step = shown[i] == 0 and dt * 5 or -dt * 5
+            ajar[i] = math.max(0, math.min(1, ajar[i] + step))
+        end
     end
 end
 
@@ -239,7 +250,6 @@ end
 -- Every shape is a chunky line through these points, with each corner wobbling a pixel.
 local function stroke(points, color, size)
     size = size or 2
-    local ax, ay = center(level.altar)
     local px, py
     for i = 1, #points, 2 do
         local x, y = points[i], points[i + 1]
@@ -249,7 +259,11 @@ local function stroke(points, color, size)
             for s = 0, n do
                 local t = s / n
                 local bx, by = px + (x - px) * t, py + (y - py) * t
-                local lit = (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
+                local lit = false
+                for _, altar in ipairs(level.altars) do
+                    local ax, ay = center(altar.pos)
+                    lit = lit or (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
+                end
                 love.graphics.setColor(lit and WHITE or color)
                 love.graphics.rectangle("fill", math.floor(bx - size / 2 + 0.5),
                     math.floor(by - size / 2 + 0.5), size, size)
@@ -450,8 +464,8 @@ local function drawRoom()
         table.insert(tiles, level.nodes[b[2]])
         drawBridge(tiles, DIM, 13)
     end
-    for _, name in ipairs(level.inputs) do
-        drawBridge({ level.nodes[name], level.altar }, GOLD, 20)
+    for _, altar in ipairs(level.altars) do
+        for _, name in ipairs(altar.inputs) do drawBridge({ level.nodes[name], altar.pos }, GOLD, 20) end
     end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
@@ -476,35 +490,41 @@ local function drawRoom()
 
     for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end
 
-    -- The altar's two door halves slide apart on a win.
-    local x, y = center(level.altar)
-    drawRune("altar", x, y)
+    -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
     local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
-    local slide = math.floor(open * 12)
     local color = open == 1 and WHITE or GOLD
-    stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
-    stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
-    stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
-    stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
+    for i, altar in ipairs(level.altars) do
+        local x, y = center(altar.pos)
+        drawRune(i, x, y)
+        local slide = math.floor(math.max(open * 12, ajar[i] * 4))
+        stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
+        stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
+        stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
+        stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
+    end
 
     if won then return end
-    x, y = center(cursor)
+    local x, y = center(cursor)
     drawBrackets(x, y, 10, 4)
 end
 
--- Black out everything outside a circle on the altar that opens on entry and closes on a win.
+-- Black out everything outside a circle, centered between the altars, that opens on entry and closes on a win.
 local function drawIris()
     local size = math.min(1, (entered - TITLE) / IRIS_TIME)
     if won then size = math.min(size, 1 - (won - IRIS) / IRIS_TIME) end
     if size >= 1 then return end
-    local x, y = center(level.altar)
+    local x, y = 0, 0
+    for _, altar in ipairs(level.altars) do
+        local ax, ay = center(altar.pos)
+        x, y = x + ax / #level.altars, y + ay / #level.altars
+    end
     love.graphics.setColor(0, 0, 0)
     if size <= 0 then
         love.graphics.rectangle("fill", 0, 0, W, H)
     else
         love.graphics.setLineStyle("rough")
         love.graphics.setLineWidth(2 * W)
-        love.graphics.circle("line", x, y, size * 210 + W, 64) -- 210 reaches every corner
+        love.graphics.circle("line", x, y, size * 240 + W, 64) -- 240 reaches every corner
     end
 end
 

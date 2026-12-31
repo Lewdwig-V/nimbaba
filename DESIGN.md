@@ -206,6 +206,14 @@ Every new room answers these before it goes in:
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
+**A new rule needs more than a new room.** The second world was built twice, because its first rule could be solved but not followed. So before a new rule gets a world:
+
+1. **The one-rune test.** Can a player explain any change by looking only at that rune and what it looks at? If not, change the rule before drawing anything.
+2. **Three ugly rooms first:** the rule alone, the rule in use, and the rule as a trap. No names, no polish and no fourth room until people understand these.
+3. **Ask testers to predict, not to solve.** "What will happen if you turn this?" and "Why did that change?" Someone can open a door without knowing why, and so can a playerbot. Having one solution shows only that a room can be solved.
+4. **Two strikes.** If two changes to how it looks don't clear up the confusion, suspect the rule.
+5. **Polish last, from footage.** Go through it frame by frame, once the rule is right.
+
 ---
 
 ### 4. Sample Puzzle Sketch: *"Twin Echoes"* (Mid-Tier)

@@ -1152,7 +1152,8 @@ local function drawWay(x, y, color)
     end
 end
 
-local function drawRoom()
+-- Before the sign, or the dots would notch its letters.
+local function drawFloor()
     love.graphics.setColor(FAINT)
     for gx = 0, level.w - 1 do
         for gy = 0, level.h - 1 do
@@ -1160,7 +1161,9 @@ local function drawRoom()
             love.graphics.rectangle("fill", x, y, 1, 1)
         end
     end
+end
 
+local function drawRoom()
     local function pointedAt(pos)
         return focus and (not won or won == IRIS) and focus[1] == pos[1] and focus[2] == pos[2]
     end
@@ -1360,6 +1363,7 @@ end
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
+    drawFloor()
     drawSign()
     drawRoom()
     drawControls()

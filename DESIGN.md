@@ -10,8 +10,12 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 * **No words, ever:** no tutorials, hints, labels or numerals. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
 * **Names nobody can read:** each room shows its name in Nimbaba, an invented script: large as it opens, then small in a corner, for anyone who wants to work on it. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
-* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Secret rooms have none: nothing may give away that one exists.
+* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Secret rooms have none, and leave no gap in the count.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
+* **Hard is fine, mean has to be asked for:**
+  * **Rooms in the order may be hard, but never mean.** They don't set out to humiliate, and they don't spring a scary new thing on players without an easy meeting first. A player who panics has stopped thinking.
+  * **Secret rooms should be mean.** Devious, diabolical, bait on every altar: it is encouraged. But players must have asked for it, by pressing a mysterious button or by some other plainly unwise act that invites disaster. Nobody may end up in one by just playing on, and they can always leave.
+  * **Every room is fair, the mean ones too.** One solution, no guessing, and only rules that players have met. The cruelty is in what players assume, never in what the game hides.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
 * **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
@@ -134,9 +138,7 @@ Beating Knock puts a K in the game's name, and on a key: pressing it opens Whos 
 
 #### The Four Worlds
 
-The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill. Each world has about one secret room.
-
-**Rooms in the order may be hard, but never mean. Secret rooms may be mean:** whoever presses a strange button has asked for it. They still play fair, with one solution, no guessing, and only rules that players have met.
+The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill. Each world has about one secret room. It is the place to be mean: see the guiding principle.
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 

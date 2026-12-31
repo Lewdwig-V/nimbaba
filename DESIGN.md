@@ -102,7 +102,7 @@ Anything added later has to fit one of these views or replace it, not draw over 
 **Decided against:**
 
 * **Showing which layers a rune is missing:** working out the $\text{mex}$ rule *is* the puzzle.
-* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything. In a room with loops the next step is shown, but only once the turn is made, and never where the ripple will end.
+* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything. In a room with loops the pulses show which runes are next, but only once the turn is made, and never what they will become.
 
 ---
 
@@ -159,13 +159,14 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 
 **The player controls time.** In a room with loops:
 
-* **A turn only moves the arrow.** Then the board shows the next step: white beads along the arrows that cause it, and a bubble at the shoulder of each rune about to change, with what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
-* **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again.
+* **A turn only moves the arrow.** Then white pulses wait on the arrows of each rune about to change, straining towards it. They show which rune is next, but not what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
+* **Each step is watched, not just reported.** The pulses run up the arrows, from what a rune sees to the rune itself, and all land together. Only then does it change. Stepping back plays the same thing in reverse.
+* **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again. While a step is playing they do nothing, and both buttons dim.
 * **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Redo brings back the ripple where the player had got to.
 * **Only those keys and buttons move time,** so a click to look at something never does.
 * **One turn at a time.** No pivot turns until the ripple is over. Trying to shows the controls.
 * **The altar answers last,** and the door opens only once everything is at rest.
-* **Nothing moves while it waits.** Whatever moves can't be read.
+* **Only the pulses move while it waits.** Whatever moves can't be read, so the runes and arrows hold still.
 
 **Every new kind of loop gets a grey example first,** at rest, beside the one to solve, as in First Light.
 
@@ -173,9 +174,19 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 |---|---|
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
-| 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 3. Staring Contest | Closing a loop yourself. Of two runes that look at each other, only one can be the dot |
+| 4. Who Blinked | The loop is a step now, not the end: its dot builds a diamond next door |
+| 5. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 6. Cold Comfort | The ring a loop needs has to be made, by looking at a dot, as in Hollow |
+| 7. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 8. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way |
+| 9. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
+| 10. Double Booked | A rune builds on its own loop, and the ready-made dot is a trap |
+| 11. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
+| 12. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
+| 13. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
 
-**What came before.** The first ten rooms had a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time.
+**What came before.** Ten of these rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed.
 
 #### Checking a Room
 

@@ -20,13 +20,17 @@ local function looped(options)
 end
 
 -- Let a ripple run, one step at a time. Returns where it comes to rest, or nil if it goes round for ever.
-local function run(options, values, front)
+-- Marks every rune that changes on the way in moved, if given.
+local function run(options, values, front, moved)
     local now, met = {}, {}
     for name, value in pairs(values) do now[name] = value end
     while true do
         local changes = graph.step(options, now, front)
         if not changes[1] then return now end
-        for _, change in ipairs(changes) do now[change[1]] = change[2] end
+        for _, change in ipairs(changes) do
+            now[change[1]] = change[2]
+            if moved then moved[change[1]] = true end
+        end
         front = graph.lookers(options, changes)
         table.sort(front)
         local key = { table.concat(front, " ") }
@@ -116,7 +120,7 @@ local function explore(level)
     for name in pairs(level.nodes) do all[#all + 1] = name end
     table.sort(all)
     assert(not graph.step(options, values, all)[1], level.name .. " doesn't start at rest")
-    local found, met, solutions, turns, endless = {}, {}, {}, nil, 0
+    local found, met, solutions, turns, endless, moved = {}, {}, {}, nil, 0, {}
     local function add(d, v, n)
         local key = table.concat(d, ",") .. ":"
         for _, name in ipairs(all) do key = key .. v[name] end
@@ -135,26 +139,36 @@ local function explore(level)
                 for step = -1, 1, 2 do
                     local e = { unpack(d) }
                     e[i] = graph.rotate(level, i, d[i], step)
-                    local after = run(graph.look(level, e), v, { p.from })
+                    local after = run(graph.look(level, e), v, { p.from }, moved)
                     if after then add(e, after, n + 1) else endless = endless + 1 end
                 end
             end
         end
         at = at + 1
     end
-    return found, solutions, turns, endless
+    return found, solutions, turns, endless, moved
 end
 -- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
     { start = "2", boards = 3, solution = "4", turns = 1, endless = 0 },
     { start = "4", boards = 4, solution = "4", turns = 2, endless = 0 },
+    { start = "3,2", boards = 9, solution = "4,3", turns = 2, endless = 0 },
+    { start = "3,2", boards = 9, solution = "2,3", turns = 2, endless = 0 },
     { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
+    { start = "3,2", boards = 9, solution = "2,1", turns = 2, endless = 0 },
+    { start = "4,4", boards = 7, solution = "2,3", turns = 2, endless = 4 },
+    { start = "1,2", boards = 13, solution = "3,1", turns = 2, endless = 0 },
+    { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
+    { start = "2,3,2,1", boards = 87, solution = "1,2,4,2", turns = 4, endless = 6 },
+    { start = "2,1,1", boards = 29, solution = "4,1,1", turns = 4, endless = 27 },
+    { start = "1,2,2", boards = 44, solution = "2,2,2", turns = 5, endless = 0 },
+    { start = "4,2,4,1", boards = 79, solution = "2,3,4,1", turns = 6, endless = 36 },
 }
 assert(#second == #SECOND, "every room needs a SECOND entry")
 for i, level in ipairs(second) do
     local want, start = SECOND[i], {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
-    local boards, solutions, turns, endless = explore(level)
+    local boards, solutions, turns, endless, moved = explore(level)
     assert(level.name:match("^[%a ]+$") and #level.name <= 20, "room two " .. i .. " needs a name made of letters")
     local list = {}
     for solution in pairs(solutions) do list[#list + 1] = solution end
@@ -162,12 +176,10 @@ for i, level in ipairs(second) do
         table.concat(list, " "), tostring(turns), endless)
     assert(got == ("start %s, boards %d, solution %s, turns %d, endless %d"):format(want.start, want.boards,
         want.solution, want.turns, want.endless), level.name .. ": " .. got)
-    -- Runes called fixed never change, and all the others do.
+    -- Runes called fixed never change, and all the others do, if only partway through a ripple.
     local live = graph.live(level)
     for name in pairs(level.nodes) do
-        local changed
-        for _, board in ipairs(boards) do changed = changed or board[2][name] ~= boards[1][2][name] end
-        assert((live[name] or false) == changed, level.name .. " is wrong about whether " .. name .. " can change")
+        assert((live[name] or false) == (moved[name] or false), level.name .. " is wrong about whether " .. name .. " can change")
     end
 end
 

@@ -13,7 +13,8 @@ local CONTROLS_Y = 178
 local CONTROLS_TIME = 11 -- how long the controls show when the game starts
 local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
-local LOGO = 2.6  -- the game's name shows first, once
+local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
+local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
 
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
@@ -36,6 +37,8 @@ local entered = 0      -- seconds since the room opened, below 0 while the game'
 local loops = 0        -- how many times the last room has been beaten
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
+local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
+local escHeld = 0      -- seconds Esc has been held
 local won              -- seconds since the altar emptied, nil until then; input is locked while set
 local pulse = 0        -- bridges nearer the altar than this are lit white
 
@@ -95,6 +98,20 @@ local function rotateAtCursor(step)
     end
 end
 
+-- Open the game at a room, with its name first and, in the first room, the controls.
+local function start(i)
+    enterRoom(i)
+    helpUntil = i == 1 and CONTROLS_TIME or 0
+    if level.name then entered, time = -LOGO, -LOGO end
+end
+
+local function eraseSave()
+    loops = 0
+    -- Written, not removed: another open browser tab would put a removed save back.
+    if saving then love.filesystem.write("save", save.pack(rooms[1].name, loops)) end
+    start(1)
+end
+
 function love.load(args)
     if args[1] == "test" then
         local ok, err = pcall(require, "test")
@@ -115,9 +132,7 @@ function love.load(args)
     if saving and love.filesystem.getInfo("save") then
         first, loops = save.unpack(love.filesystem.read("save"), rooms)
     end
-    enterRoom(first)
-    if first ~= 1 then helpUntil = 0 end
-    if level.name then entered, time = -LOGO, -LOGO end
+    start(first)
 end
 
 function love.update(dt)
@@ -126,6 +141,11 @@ function love.update(dt)
     entered = entered + dt
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
+
+    -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
+    local before = escHeld
+    escHeld = holding and love.keyboard.isDown("escape") and before + math.min(dt, 0.1) or 0
+    if before < RESET_TIME and escHeld >= RESET_TIME then return eraseSave() end
 
     wait = wait - dt
     if queue[1] and wait <= 0 then
@@ -208,6 +228,8 @@ local function hideControls()
 end
 
 function love.keypressed(key)
+    -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
+    holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won then return end
     if skipName() then return end
@@ -256,6 +278,7 @@ local function tileAt(mx, my)
 end
 
 function love.mousepressed(mx, my, button)
+    holding = false
     if won then return end
     if skipName() then return end
     hideControls()
@@ -624,6 +647,20 @@ local function drawTitle()
     end
 end
 
+-- A pie that fills while Esc is held, to show that it takes a hold and not a press.
+local function drawHold()
+    if escHeld == 0 or escHeld >= RESET_TIME then return end
+    local x, y, top = W / 2, H / 2, -math.pi / 2
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.circle("fill", x, y, 17)
+    love.graphics.setColor(WHITE)
+    love.graphics.circle("fill", x, y, 14)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.circle("fill", x, y, 12)
+    love.graphics.setColor(WHITE)
+    love.graphics.arc("fill", x, y, 10, top, top + 2 * math.pi * escHeld / RESET_TIME, 32)
+end
+
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
@@ -631,6 +668,7 @@ function love.draw()
     drawControls()
     drawIris()
     drawTitle()
+    drawHold()
     love.graphics.setCanvas()
     love.graphics.setColor(1, 1, 1)
     local vx, vy, scale = viewport()

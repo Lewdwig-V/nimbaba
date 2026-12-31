@@ -335,28 +335,33 @@ local function jitter(seed)
     return math.floor(pattern / 2 ^ frame) % 2
 end
 
+local function wobble(x, y)
+    return x + jitter(x * 3 + y), y + jitter(x + y * 5)
+end
+
+-- A straight, chunky line.
+local function line(px, py, x, y, color, size)
+    local n = math.max(1, math.ceil(math.max(math.abs(x - px), math.abs(y - py))))
+    for s = 0, n do
+        local t = s / n
+        local bx, by = px + (x - px) * t, py + (y - py) * t
+        local lit = false
+        for _, altar in ipairs(level.altars) do
+            local ax, ay = center(altar.pos)
+            lit = lit or (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
+        end
+        love.graphics.setColor(lit and WHITE or color)
+        love.graphics.rectangle("fill", math.floor(bx - size / 2 + 0.5),
+            math.floor(by - size / 2 + 0.5), size, size)
+    end
+end
+
 -- Every shape is a chunky line through these points, with each corner wobbling a pixel.
 local function stroke(points, color, size)
-    size = size or 2
     local px, py
     for i = 1, #points, 2 do
-        local x, y = points[i], points[i + 1]
-        x, y = x + jitter(x * 3 + y), y + jitter(x + y * 5)
-        if px then
-            local n = math.max(1, math.ceil(math.max(math.abs(x - px), math.abs(y - py))))
-            for s = 0, n do
-                local t = s / n
-                local bx, by = px + (x - px) * t, py + (y - py) * t
-                local lit = false
-                for _, altar in ipairs(level.altars) do
-                    local ax, ay = center(altar.pos)
-                    lit = lit or (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
-                end
-                love.graphics.setColor(lit and WHITE or color)
-                love.graphics.rectangle("fill", math.floor(bx - size / 2 + 0.5),
-                    math.floor(by - size / 2 + 0.5), size, size)
-            end
-        end
+        local x, y = wobble(points[i], points[i + 1])
+        if px then line(px, py, x, y, color, size or 2) end
         px, py = x, y
     end
 end
@@ -412,9 +417,13 @@ local function drawBridge(tiles, color, gap)
     local x, y = points[n - 1] - dx * gap, points[n] - dy * gap
     points[n - 1], points[n] = x, y
     stroke(points, color)
-    local lx, ly, rx, ry = x - dx * 5 - dy * 4, y - dy * 5 + dx * 4, x - dx * 5 + dy * 4, y - dy * 5 - dx * 4
-    stroke({ x, y, lx, ly, rx, ry, x, y }, color)
-    stroke({ x - dx * 4, y - dy * 4, x - dx * 2, y - dy * 2 }, color, 4) -- fill the middle
+    -- The head is a fan of lines from its tip, a pixel apart at most, so that wobbling can't open a gap.
+    local lx, ly = wobble(x - dx * 5 - dy * 4, y - dy * 5 + dx * 4)
+    local rx, ry = wobble(x - dx * 5 + dy * 4, y - dy * 5 - dx * 4)
+    x, y = wobble(x, y)
+    for i = 0, 10 do
+        line(x, y, lx + (rx - lx) * i / 10, ly + (ry - ly) * i / 10, color, 2)
+    end
 end
 
 local function drawPivot(x, y)

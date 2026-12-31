@@ -7,7 +7,8 @@ local touch = require("touch")
 local W, H = 320, 200
 local TILE -- pixels, set by each room
 local TICK, FLASH = 0.14, 0.5
--- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room.
+-- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room. It waits at the iris
+-- until the player moves on, so that they can study what they did.
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
 local CONTROLS_Y = 178
@@ -45,7 +46,7 @@ local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
-local won              -- seconds since the altar emptied, nil until then; input is locked while set
+local won              -- seconds since the altar emptied, nil until then; stays at IRIS while the player studies
 local pulse = 0        -- bridges nearer the altar than this are lit white
 local touching = false -- on a touch screen: buttons show in place of the controls box
 local fill = false     -- use all the space, in place of scaling by whole numbers
@@ -103,6 +104,11 @@ local function listen(x, y)
     for name, pos in pairs(level.nodes) do
         if pos[1] == x and pos[2] == y then sound.rune(shown[name], live[name]) end
     end
+end
+
+-- Leave a solved room, once its win has played.
+local function moveOn()
+    if won == IRIS then won = IRIS + 0.001 end
 end
 
 local function remember()
@@ -209,10 +215,19 @@ function love.update(dt)
             sound.play("clunk")
             sound.power(true)
         end
-        won = won + dt
-        -- Back out, so that the altar is seen opening.
-        local left = math.max(0, 1 - dt * 8)
-        zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+        if won < IRIS then
+            won = math.min(IRIS, won + dt)
+            -- Back out, so that the altar is seen opening.
+            local left = math.max(0, 1 - dt * 8)
+            zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+            if won == IRIS then
+                -- Point at the altar, which shows what feeds it and what cancels.
+                cursor = { unpack(level.altars[1].pos) }
+                focus = { unpack(cursor) }
+            end
+        elseif won > IRIS then
+            won = won + dt
+        end
         -- shortcut: after the last room the game starts again, upgrade when the hub exists
         if won >= NEXT then
             helpUntil = 0
@@ -272,7 +287,10 @@ function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
-    if won then return end
+    if won and not (won == IRIS and MOVES[key]) then
+        if key == "space" or key == "return" or key == "e" or key == "r" then moveOn() end
+        return
+    end
     if skipName() then return end
     if key == "k" and finished then
         helpUntil = 0
@@ -353,7 +371,7 @@ end
 function love.mousepressed(mx, my, button, istouch)
     if istouch then return end -- see love.touchpressed
     holding = false
-    if won then return end
+    if won then return moveOn() end
     if skipName() then return end
     hideControls()
     local x, y = tileAt(mx, my)
@@ -361,7 +379,7 @@ function love.mousepressed(mx, my, button, istouch)
 end
 
 function love.mousemoved(mx, my, _, _, istouch)
-    if istouch or won or entered < TITLE then return end
+    if istouch or won and won ~= IRIS or entered < TITLE then return end
     pointAt(tileAt(mx, my))
 end
 
@@ -402,7 +420,7 @@ function love.touchpressed(id, x, y)
     end
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
-    if won or skipName() or fingers[2] then return end
+    if won and won ~= IRIS or skipName() or fingers[2] then return end
     tap = { x, y, love.timer.getTime(), id }
     pointAt(tileNear(x, y))
 end
@@ -421,7 +439,7 @@ function love.touchmoved(id, x, y)
     end
     local ox, oy, before = spread()
     f[2], f[3] = x, y
-    if won or entered < TITLE then return end
+    if won and won ~= IRIS or entered < TITLE then return end
     if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
     -- Keep what was between the fingers between them.
@@ -439,7 +457,16 @@ function love.touchreleased(id, x, y)
     end
     if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
-        if tx and not won and love.timer.getTime() - tap[3] < TAP then turnAt(tx, ty, turn) end
+        if love.timer.getTime() - tap[3] < TAP then
+            if won then
+                -- A tap on a rune is a look at it, not a wish to leave.
+                local rune = false
+                for _, pos in pairs(level.nodes) do rune = rune or pos[1] == tx and pos[2] == ty end
+                if not rune then moveOn() end
+            elseif tx then
+                turnAt(tx, ty, turn)
+            end
+        end
         tap = nil
     end
     if not fingers[1] then hover = nil end -- what was pointed at stays lit, out from under the finger
@@ -778,6 +805,31 @@ local function drawControls()
     end
 end
 
+-- Reset's arrows, the other way round: on to the next room.
+local function drawNext(x, y)
+    drawIcon("reset", x, y, time % 1 < 0.6 and WHITE or DIM, true)
+end
+
+-- A corner of the picture with nothing of the room in it.
+local function emptyCorner()
+    local function empty(x, y)
+        local function clear(pos)
+            local px, py = center(pos)
+            return math.abs(px - x) > 20 or math.abs(py - y) > 18
+        end
+        for _, pos in pairs(level.nodes) do if not clear(pos) then return false end end
+        for _, p in ipairs(level.pivots) do if not clear(p.pos) then return false end end
+        for _, b in ipairs(level.bridges) do
+            for _, pos in ipairs(b.via or {}) do if not clear(pos) then return false end end
+        end
+        return true
+    end
+    for _, c in ipairs({ { W - 12, H - 10 }, { 12, H - 10 }, { W - 12, 10 }, { 12, 10 } }) do
+        if empty(c[1], c[2]) then return c[1], c[2] end
+    end
+    return W - 12, H - 10
+end
+
 local function drawRoom()
     love.graphics.setColor(FAINT)
     for gx = 0, level.w - 1 do
@@ -788,7 +840,7 @@ local function drawRoom()
     end
 
     local function pointedAt(pos)
-        return focus and not won and focus[1] == pos[1] and focus[2] == pos[2]
+        return focus and (not won or won == IRIS) and focus[1] == pos[1] and focus[2] == pos[2]
     end
     -- Pointing at a rune or an altar lights the arrows it is worked out from, and tints those of whatever relies on it.
     local function tint(color, owner, source)
@@ -813,7 +865,7 @@ local function drawRoom()
         end
     end
 
-    pulse = won and math.max(0, won - PULSE) * 300 or 0
+    pulse = won and won < IRIS and math.max(0, won - PULSE) * 300 or 0
     -- After the last room, the first has a decorated wall.
     if finished and level == rooms[1] then
         local moving = frame
@@ -879,7 +931,8 @@ local function drawRoom()
         stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
     end
 
-    if won then return end
+    if won and won ~= IRIS then return end
+    if won and not touching then drawNext(emptyCorner()) end
     local x, y = center(cursor)
     drawCursor(x, y, 10, 4)
 end
@@ -945,7 +998,7 @@ local function drawButtons(buttons)
         elseif name == "z" then
             drawIcon("undo", 0, 0, history[1] and WHITE or DIM)
         elseif name == "r" then
-            drawIcon("reset", 0, 0, WHITE)
+            if won == IRIS then drawNext(0, 0) else drawIcon("reset", 0, 0, WHITE) end
         elseif name == "m" then
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then

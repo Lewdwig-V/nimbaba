@@ -139,8 +139,10 @@ check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution
 local second = require("levels.second")
 local SECOND = {
     { start = "4", states = 3, solution = "3" },
-    { start = "4,4", states = 9, solution = "2,3" },
     { start = "3,2", states = 9, solution = "2,1" },
+    { start = "4,4", states = 9, solution = "2,3" },
+    { start = "1,4", states = 9, solution = "3,3" },
+    { start = "2,3,4", states = 27, solution = "4,3,3" },
     { start = "1,2,4", states = 27, solution = "3,1,2" },
 }
 assert(#second == #SECOND, "every room needs a SECOND entry")

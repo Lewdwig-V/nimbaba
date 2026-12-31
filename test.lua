@@ -77,7 +77,7 @@ for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Knock\n0\n" }) d
     assert(room == 1 and not finished)
 end
 assert(save.unpack(nil, rooms) == 1)
--- Older saves count the times the last room was beaten, when that was a different room.
+-- Older saves count wins of whichever room was last then, so the count can't say which room was beaten.
 local room, finished = save.unpack("Relay\n3\n", rooms)
 assert(room == 4 and not finished)
 room, finished = save.unpack("Gone\nThe Real Test\n", rooms)

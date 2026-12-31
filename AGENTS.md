@@ -45,7 +45,7 @@ Run the test after every change.
 3. Add it to `levels/init.lua`, `test.lua` and the table in `DESIGN.md`.
 4. Play it through, by hand or with real clicks.
 
-Saves hold a room's name, so renaming a room sends players who had reached it back to the first.
+Saves hold a room's name, so renaming a room sends players who had reached it back to the first. Renaming the last room also forgets that players beat it.
 
 ## Traps
 

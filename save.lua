@@ -7,7 +7,7 @@ function save.pack(name, finished)
 end
 
 -- Returns a room index and the finished room's name. Anything missing, damaged or unknown means the first room, and
--- not finished. Older saves have a number instead of that name, which counted the last room there was then.
+-- not finished. Older saves have a number instead of that name, which counted wins of whichever room was last then.
 function save.unpack(text, rooms)
     local name, last = (text or ""):match("^([%a ]+)\n([%w ]+)\n$")
     local index, finished = 1, nil

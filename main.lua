@@ -27,6 +27,7 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history = {}, {}
+local kept             -- the dirs and history of the room left for Knock, to go back to
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
@@ -60,7 +61,8 @@ local function reset()
 end
 
 -- room: opened instead of room i, which stays the one to go back to.
-local function enterRoom(i, room)
+-- resume: go back to the room as it was left.
+local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
@@ -68,6 +70,7 @@ local function enterRoom(i, room)
     dirs, history, flash, queue = {}, {}, {}, {}
     entered, won, hover, focus = level.name and 0 or TITLE, nil, nil, nil
     reset()
+    if resume then dirs, history = unpack(kept) end
     local values, altars = graph.evaluate(level, dirs)
     shown, ajar = values, {}
     for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
@@ -189,7 +192,7 @@ function love.update(dt)
         if won >= NEXT then
             helpUntil = 0
             if level == rooms.knock then
-                enterRoom(roomIndex)
+                enterRoom(roomIndex, nil, true)
             elseif saving and roomIndex == #rooms then
                 start(1)
             else
@@ -206,6 +209,7 @@ function love.update(dt)
         elseif saving and next == 1 then
             finished = finished or level.name
         end
+        -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
         if saving then love.filesystem.write("save", save.pack(rooms[next].name, finished)) end
     end
     if #level.altars > 1 then
@@ -247,7 +251,9 @@ function love.keypressed(key)
     if skipName() then return end
     if key == "k" and finished then
         helpUntil = 0
-        return enterRoom(roomIndex, level ~= rooms.knock and rooms.knock or nil)
+        if level == rooms.knock then return enterRoom(roomIndex, nil, true) end
+        kept = { dirs, history }
+        return enterRoom(roomIndex, rooms.knock)
     end
     if not MOVES[key] and not ACTIONS[key] then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end

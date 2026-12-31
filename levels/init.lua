@@ -7,4 +7,6 @@ return {
     require("levels.loose_end"),
     require("levels.domino"),
     require("levels.tug_of_war"),
+    require("levels.breather"),
+    require("levels.long_way_round"),
 }

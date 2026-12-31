@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download LÖVE 11.5
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL --retry 3 -o love.AppImage https://github.com/love2d/love/releases/download/11.5/love-11.5-x86_64.AppImage
+          echo "65a673406431eff7167a15a032bf7a2e4ba50108e091eb7b176465831f9b5e00  love.AppImage" | sha256sum -c
+          chmod +x love.AppImage
+          # Unpacked, it runs without FUSE, which the runner lacks.
+          ./love.AppImage --appimage-extract > /dev/null
+
+      # An error can open a window and wait, so there is a time limit. Anything but ok is a failure.
+      - name: love . test
+        run: |
+          timeout 60 "$RUNNER_TEMP/squashfs-root/AppRun" . test | tee "$RUNNER_TEMP/result"
+          test "$(cat "$RUNNER_TEMP/result")" = ok
+        shell: bash # stops on a failure before the pipe

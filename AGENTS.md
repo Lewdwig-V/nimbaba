@@ -11,7 +11,6 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Play | `love .`; F11 or Alt+Enter fills the screen, and is remembered |
 | Test | `love . test` prints `ok`, or what failed |
 | Try one room, without touching the save | `love . path/to/room.lua` |
-| Play the second world so far, with its own save | `love . second`, or add `?second` to the web address |
 | Find new rooms | `node tools/search.mjs <folder>`; the options are at the top of the file |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
 
@@ -26,14 +25,14 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `init.lua` sets the order, and `second.lua` the second world's |
+| `levels/` | One file per room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
 
 ## Rules
 
 - **No words in the game.** No hints, labels or numerals either; tally marks give the room's number. The only letters are on keycaps in the controls box, and in the invented script.
-- **Every room has exactly one solution.** Loops of arrows belong to the second world, which isn't in the game yet; the test refuses them in the first.
+- **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
 - **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
@@ -52,7 +51,7 @@ Saves hold a room's name, so renaming a room sends players who had reached it ba
 ## Traps
 
 - **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
-- **Replace the save, never remove it.** Another open tab would put a removed file back.
+- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are three: `save` and `second`, one for each world, and `world`, the one last played.
 - **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
 - **Browser sound stays off until the first key, click or tap.** iPhones only allow it as a touch ends, which `web/index.html` handles.
 - **A touch also arrives as a mouse press.** The mouse callbacks ignore those, by `istouch`.

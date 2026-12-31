@@ -112,6 +112,11 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
+**The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop that has settled. Tally marks show the room it leads to. Nothing is locked yet.
+
+* **R leads there, once there is nothing left to reset.** So it is never more than two presses away, and its picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
+* **Not in the first room,** until a player has got past it. Someone still working out what the keys do shouldn't end up in another world.
+
 #### The First World
 
 Seven rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first seven *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.

@@ -1,4 +1,4 @@
--- The second world's rooms so far, in play order. Not in the game yet: try them with  lovec . second
+-- The second world's rooms so far, in play order.
 return {
     require("levels.staring_contest"),
     require("levels.cold_comfort"),

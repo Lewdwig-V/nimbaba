@@ -148,6 +148,12 @@ local SECOND = {
 assert(#second == #SECOND, "every room needs a SECOND entry")
 for i, level in ipairs(second) do check("two " .. i, level, SECOND[i], true) end
 
+-- The overworld is solved as it stands, with an altar for each world.
+local overworld = require("levels.overworld")
+local _, ways, _, stuck = graph.evaluate(overworld, {})
+assert(graph.solved(ways) and next(stuck) == nil and #overworld.pivots == 0)
+for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
+
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)

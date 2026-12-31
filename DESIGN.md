@@ -154,14 +154,23 @@ Arrows can now circle back. The rule stays the same, a rune is what it cannot se
 * **A jam doesn't always spread.** A rune that looks at a jammed one can still settle, if the jammed one can see that rune's value.
 * **Every jam must be one a player can prove.** In a few loops of three, the rule says "jammed" although careful reasoning finds a single answer. No room may show one, in any setting.
 
-The rest of the world turns what the first one taught against the player, who has to get creative. Candidates:
+**A jam must look like an argument, not a glitch.** The first version only made the runes flicker, and it looked broken. So:
 
-| Habit from the first world | How it could turn |
+* **The swap has a cause.** A glint runs along each arrow of the loop, from every rune to the one it looks at. They land together, and then the runes change: look, answer, look, answer.
+* **Only the jam moves.** Glints keep to the loop, and only jammed runes swap.
+* **A jammed altar never shows a ring**, which means "done". It shows the layers it can't settle, torn into strips.
+* **It has a sound:** the altar's hum holds taut, with no bounces, and uneven snags of tape break it.
+* **No hint:** the board shows which arrows are jammed, but never which pivot would free them.
+
+The rest of the world turns what the first one taught against the player, who has to get creative. The main traps:
+
+| Trap | Why it fails |
 |---|---|
-| Copy the solved half: twins cancel | Twins that look at each other jam. Two runes that look at each other can never cancel each other at all |
-| Aim at nothing to make a ring | A loop with no way out jams |
-| Any arrow to a rune helps to build | In a plain ring of arrows, looking out at a dot doesn't free it. Only a ring does |
-| Work up the chain from the bottom | A loop has no bottom. Cover it, and ask what each rune would be alone |
+| Matching the twins, because twins cancel | Twins that look at each other jam. Two runes that look at each other can never cancel each other at all |
+| Ignoring the loop, as if its arrows didn't count | They count. Aiming at nothing leaves a loop with no way out, and in a plain ring of arrows, looking out at a dot doesn't help either. Only a ring does |
+| Taking a balanced pair for a balanced altar | The pair has to differ, so something else must make up the difference |
+
+And one way of thinking to replace: working up from the bottom. A loop has no bottom. Cover it, and ask what each rune would be alone.
 
 #### Checking a Room
 
@@ -201,7 +210,7 @@ To see how clean a puzzle feels in practice:
 
 Once players master $\text{mex}$ and $\oplus$, each new world introduces a single pure-logic twist without adding clutter:
 
-1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
+1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (they jam, and refuse to cancel with anything: see The Second World).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
 3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
 
@@ -237,11 +246,12 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
+| A jam reaches the altar | The hum holds taut, without bounces, and uneven snags of tape break it |
 | The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. They never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
-**Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), a stuttering tape-snag for loops, and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
+**Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
 
 ---
 

@@ -32,7 +32,7 @@ Run the test after every change.
 ## Rules
 
 - **No words in the game.** No hints, labels or numerals either; tally marks give the room's number. The only letters are on keycaps in the controls box, and in the invented script.
-- **Every room has exactly one solution** and no loops of arrows. Loops are an error for now.
+- **Every room has exactly one solution.** Loops of arrows belong to the second world, which isn't in the game yet; the test refuses them in the first. `levels/jam_one.lua` and `levels/jam_two.lua` have some, to try out.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
 - **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.

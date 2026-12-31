@@ -480,7 +480,9 @@ function viewport()
     local ww, wh = love.graphics.getDimensions()
     local dpi = love.graphics.getDPIScale()
     local right = touching and { "turn", "m", "escape" } or { "m", "escape" } -- a mouse has a button for each way
-    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", knows() and "k" or nil }, right, not fill)
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
+    -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
+    for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
@@ -880,15 +882,17 @@ local ICON = {
         "#...#...#",
     },
     globe = {
-        "..#####..",
-        ".#..#..#.",
-        "#..#.#..#",
-        "#########",
-        "#..#.#..#",
-        "#########",
-        "#..#.#..#",
-        ".#..#..#.",
-        "..#####..",
+        "...##ooo...",
+        "..###oo##..",
+        ".####ooo##.",
+        "#####oo####",
+        "o###oo#####",
+        "oo##ooo####",
+        "ooo##ooo##o",
+        "oo####oo##o",
+        ".o####oo#o.",
+        "..###oooo..",
+        "...#oooo...",
     },
     speaker = {
         "...#...#.",
@@ -928,14 +932,16 @@ local ICON = {
     },
 }
 
+-- "#" is drawn in the color, and "o" is dim.
 local function drawIcon(name, x, y, color, mirrored)
     local rows = ICON[name]
     local w, h = #rows[1], #rows
-    love.graphics.setColor(color)
     for row, line in ipairs(rows) do
         for col = 1, w do
             local from = mirrored and w + 1 - col or col
-            if line:sub(from, from) == "#" then
+            local dot = line:sub(from, from)
+            if dot ~= "." then
+                love.graphics.setColor(dot == "#" and color or DIM)
                 love.graphics.rectangle("fill", x + col - (w + 1) / 2, y + row - (h + 1) / 2, 1, 1)
             end
         end

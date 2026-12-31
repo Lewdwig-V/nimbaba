@@ -21,7 +21,7 @@ return {
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
         { from = "A", pos = { 12, 0 }, dir = 2 },
-        { from = "A", pos = { 16, 2 }, dir = 3 },
+        { from = "A", pos = { 16, 2 }, dir = 1 },
         { from = "B", pos = { 12, 10 }, dir = 4 },
     },
 }

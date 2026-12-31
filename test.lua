@@ -142,7 +142,7 @@ local SECOND = {
     { start = "3,2", states = 9, solution = "2,1" },
     { start = "4,4", states = 9, solution = "2,3" },
     { start = "1,4", states = 9, solution = "3,3" },
-    { start = "2,3,4", states = 27, solution = "4,3,3" },
+    { start = "2,1,4", states = 27, solution = "4,3,3" },
     { start = "1,2,4", states = 27, solution = "3,1,2" },
 }
 assert(#second == #SECOND, "every room needs a SECOND entry")

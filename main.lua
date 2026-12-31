@@ -1061,8 +1061,8 @@ local function drawPulse(tiles, along, from, to)
     end
 end
 
-local function drawPivot(x, y)
-    love.graphics.setColor(ORANGE)
+local function drawPivot(x, y, color)
+    love.graphics.setColor(color)
     love.graphics.circle("fill", x, y, 5)
     love.graphics.setColor(0, 0, 0)
     love.graphics.circle("fill", x, y, 2)
@@ -1212,7 +1212,7 @@ local function drawControls()
     drawKey("Q", mid - 14 - 2 * gap, y)
     drawMouse(1, mid - 14 - gap, y)
     drawIcon("clockwise", mid - 14, y, ORANGE, true)
-    drawPivot(mid, y)
+    drawPivot(mid, y, ORANGE)
     drawIcon("clockwise", mid + 14, y, ORANGE)
     drawMouse(-1, mid + 14 + gap, y)
     drawKey("E", mid + 14 + 2 * gap, y)
@@ -1338,12 +1338,15 @@ local function drawRoom()
             end
         end
     end
+    -- No pivot turns until the ripple is over, so until then they are grey and hold still, like the other grey arrows.
+    local able = coming[1] and DIM or ORANGE
+    if coming[1] then frame = 0 end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
         local fx, fy = center(level.nodes[p.from])
         local target = graph.target(level, i, dirs[i])
         -- An arrow that hits nothing doesn't count, so it has no head, and pointing at its rune doesn't light it.
-        local color = target and tint(ORANGE, p.from, target) or ORANGE
+        local color = target and tint(able, p.from, target) or able
         local turned = flash["pivot" .. i]
         if turned and turned.t > 0 then color = WHITE end
         stroke({ fx, fy, x, y }, color)
@@ -1362,6 +1365,8 @@ local function drawRoom()
         end
     end
 
+    frame = moving
+
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors
     for name, pos in pairs(level.nodes) do
@@ -1371,7 +1376,10 @@ local function drawRoom()
         drawRune(name, x, y, paired[name])
     end
 
-    for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end
+    for _, p in ipairs(level.pivots) do
+        local x, y = center(p.pos)
+        drawPivot(x, y, able)
+    end
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
     local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
@@ -1443,6 +1451,10 @@ end
 local function drawButtons(buttons)
     local dpi = love.graphics.getDPIScale()
     pulse = 0 -- a win must not light them
+    -- During a ripple, the step buttons take the orange from the pivots. Forward blinks with the pulses, but only until
+    -- the first step: some ripples never end, and it must not urge players on for ever.
+    local step = coming[1] and ORANGE or WHITE
+    local blink = coming[1] and not earlier and flow == 0 and math.sin(strain * 4 * math.pi) < 0
     local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]
@@ -1451,19 +1463,21 @@ local function drawButtons(buttons)
         love.graphics.push()
         love.graphics.translate(math.floor(b[2] * dpi) / dpi, math.floor(b[3] * dpi) / dpi)
         love.graphics.scale(math.max(1, math.floor(size * dpi / 18)) / dpi)
-        love.graphics.setColor(held and DIM or { 0, 0, 0 })
+        local steps = name == "v" and coming[1] or name == "c" and earlier
+        local full = name == "v" and blink
+        love.graphics.setColor(held and DIM or full and ORANGE or { 0, 0, 0 })
         love.graphics.rectangle("fill", -8, -8, 17, 17)
-        stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, KEYCAP, 1)
+        stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, steps and coming[1] and ORANGE or KEYCAP, 1)
         if name == "turn" then
-            drawIcon("clockwise", 0, 0, ORANGE, turn < 0)
+            drawIcon("clockwise", 0, 0, coming[1] and DIM or ORANGE, turn < 0)
         elseif name == "z" then
             drawIcon("undo", 0, 0, history[1] and WHITE or DIM)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "c" then
-            drawIcon("step", 0, 0, earlier and WHITE or DIM, true)
+            drawIcon("step", 0, 0, steps and step or DIM, true)
         elseif name == "v" then
-            drawIcon("step", 0, 0, coming[1] and WHITE or DIM)
+            drawIcon("step", 0, 0, full and not held and { 0, 0, 0 } or steps and step or DIM)
         elseif name == "r" then
             drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
         elseif name == "m" then
@@ -1473,7 +1487,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not (name == "v" and coming[1] or name == "c" and earlier) then
+        if not touching and name ~= under and not steps then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

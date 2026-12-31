@@ -164,7 +164,8 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again. While a step is playing they do nothing. The buttons stay lit whenever there is a step to take, because dimming them on every press drew the eye away from the pulses.
 * **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Redo brings back the ripple where the player had got to.
 * **Only those keys and buttons move time,** so a click to look at something never does.
-* **One turn at a time.** No pivot turns until the ripple is over. Trying to shows the controls.
+* **One turn at a time.** No pivot turns until the ripple is over, so until then they are all grey and hold still, or the game would seem to have frozen. Trying to turn one shows the controls.
+* **Orange is what you can use now.** During a ripple it moves from the pivots to the step buttons. Forward also blinks with the pulses until the first step is taken, and no longer: some ripples never end, and it must not urge players on for ever.
 * **The altar answers last,** and the door opens only once everything is at rest.
 * **A waiting pulse tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
 * **Only the newest step is white.** Older flashes end when the next step lands, or a rune would still show what it used to be.

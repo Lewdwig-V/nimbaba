@@ -144,7 +144,24 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each: thi
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
-Arrows that circle back on themselves are a new rule, so they wait for the next world.
+#### The Second World: Twins Jam
+
+Arrows can now circle back. The rule stays the same, a rune is what it cannot see, but it can have nowhere to stand:
+
+* **Two runes that look at each other settle if they would differ on their own**, and each stays what it was. If they would match, they **jam**: neither gives way.
+* **A longer ring of arrows jams too**, until one rune in it can see a ring outside the loop.
+* **A jammed rune never cancels**, not even with another jammed one, so an altar it feeds can't open.
+* **A jam doesn't always spread.** A rune that looks at a jammed one can still settle, if the jammed one can see that rune's value.
+* **Every jam must be one a player can prove.** In a few loops of three, the rule says "jammed" although careful reasoning finds a single answer. No room may show one, in any setting.
+
+The rest of the world turns what the first one taught against the player, who has to get creative. Candidates:
+
+| Habit from the first world | How it could turn |
+|---|---|
+| Copy the solved half: twins cancel | Twins that look at each other jam. Two runes that look at each other can never cancel each other at all |
+| Aim at nothing to make a ring | A loop with no way out jams |
+| Any arrow to a rune helps to build | In a plain ring of arrows, looking out at a dot doesn't free it. Only a ring does |
+| Work up the chain from the bottom | A loop has no bottom. Cover it, and ask what each rune would be alone |
 
 #### Checking a Room
 
@@ -188,6 +205,13 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
 3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
 
+**Two more pivots to consider.** Neither belongs to a world yet, and neither is needed for $*4$, which takes four arrows out: Knock has one. They are separate mechanics:
+
+* **Diagonal-only pivots** turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
+* **Eight-way pivots** are more *choice*: seven ways each, so six would make 117,649 settings. They suit small rooms with one or two of them, where the question is which of many targets to pick. $*8$ takes eight arrows out, so it may want them.
+
+Fixed arrows can already run diagonally.
+
 ---
 
 ### 6. Soundscape: an Occult Oscilloscope
@@ -200,20 +224,20 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 
 | When | Sound |
 |---|---|
-| Always | A faint mains hum: the room is powered on |
+| Always | A faint drone: the room is powered on. There are six, from mains hum to air in a shaft, shuffled. Each plays for a minute or two, then slowly gives way to the next |
 | The cursor moves | A dry relay click |
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
-| The rune is $*0$ | Dead air: even the hum cuts out for a moment |
+| The rune is $*0$ | Dead air: even the drone cuts out for a moment |
 | That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
 | That rune is fixed | It is cut short, with no bounces |
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
-| The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
+| The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The drone drops an octave |
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. If two altars hold the same layer, its voice runs higher and faster |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. They never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

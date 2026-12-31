@@ -6,11 +6,16 @@
 <title>Nimbaba</title>
 <style>
   html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
-  body { display: grid; place-items: center; }
-  /* !important: LÖVE sets its own size on the canvas. */
+  /* Fixed, so that a phone can't scroll or bounce the page. */
+  body {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  /* The game lays itself out in the whole page. dvh leaves out a phone's address bar, which vh doesn't.
+     !important: LÖVE sets its own size on the canvas. */
   canvas {
-    grid-area: 1 / 1; outline: none; image-rendering: pixelated;
-    width: min(100vw, 160vh) !important; height: min(100vh, 62.5vw) !important;
+    position: fixed; top: 0; left: 0; outline: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+    width: 100% !important; height: 100vh !important; height: 100dvh !important;
   }
   /* A null rune turns while the game loads. */
   #loading {
@@ -31,6 +36,20 @@
   // Inside an itch.io frame, keys only arrive once the frame has focus.
   addEventListener("mousedown", () => focus());
 
+  // Some versions of Safari zoom the page on a pinch even so.
+  addEventListener("gesturestart", e => e.preventDefault());
+
+  // The engine only looks at the canvas's size when the window's changes, but an address bar can come and go later.
+  new ResizeObserver(() => dispatchEvent(new Event("resize"))).observe(document.getElementById("canvas"));
+
+  // The engine starts sound as a touch begins, but iPhones only allow it as one ends, and stop it again after a call.
+  if (window.AudioContext) window.AudioContext = class extends AudioContext {
+    constructor(...options) {
+      super(...options);
+      addEventListener("touchend", () => { if (this.state !== "running") this.resume(); }, true);
+    }
+  };
+
   // The engine only copies saves to permanent storage as the page unloads, which closing the browser
   // cuts short. Catch the function it registers for that, and run it every two seconds as well.
   const listen = window.addEventListener;
@@ -40,7 +59,7 @@
   };
 
   const Module = {
-    arguments: ["./game.love"],
+    arguments: ["./game.love", ...(matchMedia("(pointer: coarse)").matches ? ["touch"] : [])],
     INITIAL_MEMORY: 16777216,
     canvas: document.getElementById("canvas"),
     printErr: console.error.bind(console),

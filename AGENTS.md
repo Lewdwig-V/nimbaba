@@ -24,6 +24,7 @@ Run the test after every change.
 | `main.lua` | Input, drawing, the win sequence, saving |
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
+| `touch.lua` | Where the buttons and the game go on a touch screen |
 | `levels/` | One file per room; `init.lua` sets the order |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
@@ -33,7 +34,7 @@ Run the test after every change.
 - **No words in the game.** No hints, labels or numbers either. The only letters are on keycaps in the controls box, and in the invented script.
 - **Every room has exactly one solution** and no loops of arrows. Loops are an error for now.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
-- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers, shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
+- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
 - Keep changes small, and comments short: say why, not what. A known limit gets a comment starting `shortcut:`.
 - `README.md` is cryptic on purpose. Leave the explaining to `DESIGN.md` and this file.
@@ -52,6 +53,7 @@ Saves hold a room's name, so renaming a room sends players who had reached it ba
 - **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
 - **Replace the save, never remove it.** Another open tab would put a removed file back.
 - **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
-- **Browser sound stays off until the first key or click.**
+- **Browser sound stays off until the first key, click or tap.** iPhones only allow it as a touch ends, which `web/index.html` handles.
+- **A touch also arrives as a mouse press.** The mouse callbacks ignore those, by `istouch`.
 - **An error opens a window and waits.** Give scripted runs a time limit.
 - **Scripted runs use the real save.** Work in a copy with a different `t.identity` in `conf.lua`.

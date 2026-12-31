@@ -37,7 +37,8 @@ Run the test after every change.
 - **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
 - Keep changes small, and comments short: say why, not what. A known limit gets a comment starting `shortcut:`.
-- `README.md` is cryptic on purpose. Leave the explaining to `DESIGN.md` and this file.
+- `README.md` is cryptic on purpose. Leave the explaining, and the secrets, to `DESIGN.md` and this file.
+- **Plans go in `DESIGN.md`,** secrets included, not in files that git ignores.
 
 ## Adding a room
 

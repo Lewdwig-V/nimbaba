@@ -2,6 +2,8 @@
 
 Here is a concrete blueprint for the game's visual language, core mechanics, progression architecture, and a worked puzzle sketch.
 
+**This document has spoilers,** the secrets and the endings included. Section 7 has the biggest.
+
 ---
 
 ### Guiding Principle: No Text, Discovered Rules
@@ -10,11 +12,12 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 * **No words, ever:** no tutorials, hints, labels or numerals. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
 * **Names nobody can read:** each room shows its name in Nimbaba, an invented script: large as it opens, then small in a corner, for anyone who wants to work on it. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
-* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are.
+* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Secret rooms have none, and leave no gap in the count.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
-* **Hard is fine, mean is not:**
-  * **Rooms may be hard, but never mean.** They don't set out to humiliate, and they don't spring a scary new thing on players without an easy meeting first. A player who panics has stopped thinking.
-  * **Every room is fair.** One solution, no guessing, and only rules that players have met.
+* **Hard is fine, mean has to be asked for:**
+  * **Rooms on the way may be hard, but never mean.** They don't set out to humiliate, and they don't spring a scary new thing on players without an easy meeting first. A player who panics has stopped thinking.
+  * **Secret rooms should be mean.** Devious, diabolical, bait on every altar: it is encouraged. But players must have asked for it, by pressing a mysterious button or by some other plainly unwise act that invites disaster. Nobody may end up in one by just playing on, and they can always leave.
+  * **Every room is fair, the mean ones too.** One solution, no guessing, and only rules that players have met. The cruelty is in what players assume, never in what the game hides.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
 * **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
@@ -139,14 +142,45 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 13. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
 | 14. Staircase | Three altars, needing a dot, a diamond and both. The runes built for the lower ones help to build the higher ones |
 | 15. Knock | The boss: the first square |
+| Whos There *(secret)* | Two altars with three runes going into each, one of them shared. Copying the examples can't work: at the top, a dot, a diamond and both have to cancel, which is what the layers always allowed and no room before it asks for |
 
-The boss used to be The Real Test, everything at once with seven pivots. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
+**Beating Knock starts the game again, but not quite the same game.** Its name has gained a K, and the controls have a key with that letter in the script and no picture. Room one has a mural of the runes in counting order, up to the square. The K key opens Whos There from any room of the first world, and goes back again. Beating Whos There lights the mural's square.
+
+* **Why K:** in the first world no name has it before Knock's, so players who read the script have to know how its letters are built. Some names in the second world have it now.
+* **Finding it by luck is fine.** Someone who presses every key will.
+* **No faked crashes or broken saves.** They get reported as bugs, and a player has already missed a real win.
+
+The boss used to be The Real Test, everything at once with seven pivots, and Knock was the secret. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
 
 #### The Four Worlds
 
-The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill.
+The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 is a limit to aim under, not a number to fill. Beyond them is World Nimbaba, which has only secret rooms.
+
+| World | What's new | Secret rooms | Opens |
+|---|---|---|---|
+| 1 | The rules | 1 (built: Whos There) | At the start |
+| 2 | Arrows that circle back, and control over time | 2 | After the first room |
+| 3 | Rooms bigger than the screen, diagonal pivots, and the square in ordinary rooms | 3 | When World 2 is cleared |
+| 4 | Eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
+| Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
+
+Clearing all four opens the ending. Section 7 has the secrets and the other ending.
+
+**The difficulty climbs in small steps.** The first world's got steep too soon, and needed two more rooms to smooth it. So a new idea comes in a small room of its own before the room where it bites. A bridge that gives away the next room's surprise is worse than the step it smooths.
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
+
+**The overworld is a machine that wakes up.** What surrounds a closed world is grey and still. Clearing World 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and is quick on every later visit.
+
+**Choosing a room to go back to is a puzzle too,** not a list: each cleared world gets a small room whose arrows choose the way out, using only the rules that world has taught.
+
+**Big rooms** need care, or they feel like work:
+
+* **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test has to be able to try them all.
+* **The view moves with the player.** Zoom can't do this yet: it only enlarges a room that already fits.
+* **The rim points to altars out of view,** and shows whether each is empty. Never which arrow to turn.
+* **Seen from far off, runes get simpler,** so that the whole web can be read at once. Those that can change still wobble, because that means something.
+* **Small runes are repeated near where they're needed.** A square with a diamond and a dot looks at seven others. Built from only one of each, its room would have at least 18 crossings.
 
 #### The Second World: Loops
 
@@ -232,18 +266,20 @@ To see how clean a puzzle feels in practice:
 
 ---
 
-### 5. Late-Game World Twists (Keeping It Fresh)
+### 5. What Later Worlds Bring
 
-Once players master $\text{mex}$ and $\oplus$, each new world introduces a single pure-logic twist without adding clutter:
+The second world brings loops: a ripple can come back round, rest in more than one way, or never rest at all (see The Second World). The two after it bring new pivots, in rooms with space for them:
 
-1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where a ripple can come back round, rest in more than one way, or never rest at all (see The Second World).
-2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
-3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
+* **Diagonal-only pivots, World 3:** these turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
+* **Eight-way pivots, World 4:** these are more *choice*: seven ways each, so five make 16,807 settings. One or two are enough for most rooms, where the question is which of many targets to pick.
+* **The crown ($*8$), World 4's boss:** it takes eight arrows out, and at least nine runes. So it arrives once, as the square did in Knock.
 
-**Two more pivots to consider.** Neither belongs to a world yet, and neither is needed for $*4$, which takes four arrows out: Knock has one. They are separate mechanics:
+**Only in World Nimbaba,** where the rules bend:
 
-* **Diagonal-only pivots** turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
-* **Eight-way pivots** are more *choice*: seven ways each, so six would make 117,649 settings. They suit small rooms with one or two of them, where the question is which of many targets to pick. $*8$ takes eight arrows out, so it may want them.
+* **Misère inverters:** a corrupted floor tile that flips the altar's lock condition. Instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
+* **Nim-multiplication ($\otimes$) prisms:** two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`).
+
+**Set aside:** walls and one-way conduits. A wall would be a new rule, and a fixed rune already blocks an arrow's way.
 
 Fixed arrows can already run diagonally.
 
@@ -277,3 +313,73 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
 **Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
+
+---
+
+### 7. The Secrets *(spoilers)*
+
+Only Whos There is built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+
+#### What They Open
+
+* **World Nimbaba opens at 7 secrets.** Worlds 1 to 3 hold only 6, so it needs at least one from World 4, but World 4 needn't be finished.
+* **The true ending opens at 11.** So it always takes at least 7 from Worlds 1 to 4, then 4 of World Nimbaba's 5, or fewer with more found before. All 15 are never needed.
+
+#### Finding One
+
+Every trigger after the first is a setting of arrows. It never depends on time, on pointing, or on a second solution.
+
+| World | Triggers to try |
+|---|---|
+| 1 | Built: beating Knock puts a K on a key |
+| 2 | A *wrong* setting is the key: an altar left holding one particular rune, or a loop at rest with one particular pair of runes |
+| 3 | Places: something at the far edge of a big room that only a diagonal arrow reaches |
+| 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
+| Nimbaba | The rules of the overworld itself |
+
+Left out:
+
+* **A cleverer second solution,** because every room has exactly one.
+* **Catching a moment.** It would be a test of timing.
+* **Pointing.** It never changes anything, and touch screens can't do it.
+
+**Hinting that something is left:**
+
+* Never a count. A world's altar in the overworld has sockets in its frame, and they sit loose until its secrets are found.
+* Seen, never only heard. Sound may repeat it.
+* Only inside the game.
+
+**Saves** keep secrets apart from rooms cleared, and from which ending was seen. Seeing the False Altar never costs anything. The map must tell "cleared" from "nothing left here".
+
+#### What It Is About
+
+**This was always a two-player game.** In Nim, a position worth $*0$ is lost for whoever has to move next. The grey arrows are the other player's moves, already made. Players answer them until the altar holds nothing, which leaves the other player to move and lose. Then the door opens, and by going through it, players take that turn themselves. Every time.
+
+* **Where the runes go:** nowhere. The altar doesn't eat them, though the word "altar", the *thwip* and the README's "Leave nothing on the altar" may let players think so. Players build the reflection of what the other one put down, and twins vanish.
+* **What It is:** everything is what it cannot see, so It is whatever is missing from everyone's view. It can never be pointed at, and the game never shows or names it.
+* **What the doors are:** how It avoids losing.
+
+**Hidden in the names:** letters are numbers built like runes, so words can cancel as altars do. BABA comes to exactly $*0$, which makes NIMBABA worth the same as NIM.
+
+#### Two Altars
+
+* **The False Altar** appears when Worlds 1 to 4 are cleared. It is the normal ending.
+* **The True Altar** appears at 11 secrets. Players win by solving it and *not* going through the door.
+
+At the True Altar, players who stay see:
+
+1. The hopping slows, then stops.
+2. A rune that can never change hops.
+3. A grey arrow turns by itself. It has had to move at last.
+4. The altar fills.
+
+This breaks two rules players have learned to trust: grey never changes, and a solved room waits for them. It may only ever happen here, once, or those rules stop meaning anything. So until then:
+
+* A solved room must never hurry players, or hint that staying does something. Staying at any other door does nothing, Knock's included, where this was first going to happen.
+* No room before World 4's boss may show $*8$.
+
+**Still open:**
+
+* What fills the altar. It was a $*8$ nobody had seen, but World 4's boss now shows one first.
+* What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
+* How long to wait, and how anyone would think to. The clue has to be fair, and wordless.

@@ -25,13 +25,13 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
 
 ## Rules
 
-- **No words in the game.** No hints, labels or numerals either; tally marks give the room's number. The only letters are on keycaps in the controls box, and in the invented script.
+- **No words in the game.** No hints, labels or numerals either; tally marks give the room's number, and in one painting a number of laps. The only letters are on keycaps in the controls box, and in the invented script.
 - **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first. There the order of the turns matters too, but only one setting may open the room.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
 - **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.

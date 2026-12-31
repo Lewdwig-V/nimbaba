@@ -1,10 +1,12 @@
 -- Teaches that a loop of three may never come to rest. The grey one does, because one of its runes sees a ring outside.
--- Taking that ring away first sends the ripple round for ever, so the loop has to be cut before.
+-- Taking that ring away first sends the ripple round for ever, so the loop has to be cut before. The painting is for
+-- whoever has beaten the last room.
 return {
     name = "Here We Go Again",
     tile = 16,
     w = 19,
     h = 10,
+    paint = { pos = { 17, 8 }, laps = 5, way = 1 },
     altars = { { pos = { 8, 1 }, inputs = { "F", "A", "B" } } },
     nodes = {
         F = { 4, 1 }, G = { 4, 4 }, H = { 1, 4 }, Y = { 1, 1 },

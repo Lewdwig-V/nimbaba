@@ -206,10 +206,10 @@ function sound.play(name, pitch)
     last = name
 end
 
--- The start of the last sound, backwards.
-function sound.undo()
-    undos[last]:stop()
-    undos[last]:play()
+-- The start of a sound, backwards: the last one, or the one named.
+function sound.undo(name)
+    undos[name or last]:stop()
+    undos[name or last]:play()
 end
 
 -- A solved room's runes hop, on beat 0 or 1. It quietens over some seconds, for players who stay to think.

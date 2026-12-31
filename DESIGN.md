@@ -157,12 +157,13 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **A loop remembers.** The same arrows can rest in more than one way, so the order of the turns matters. The first world never does that.
 * **Runes in the same step change together,** so there is no hidden order.
 
-**The player takes every step.** In a room with loops:
+**The player controls time.** In a room with loops:
 
-* **A turn only moves the arrow.** Then the board shows the next step: the arrows that cause it turn white, and each rune about to change has what it will become in a bubble at its shoulder.
-* **Forward is redo, and back is undo,** so there are no new keys. Turning and clicking also go forward, because that is what a player who is stuck will press. The redo button stays lit while a step waits.
-* **Reset takes back the whole ripple,** with the turn that began it.
-* **One turn at a time.** No other pivot turns until the ripple is over.
+* **A turn only moves the arrow.** Then the board shows the next step: white beads along the arrows that cause it, and a bubble at the shoulder of each rune about to change, with what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
+* **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again.
+* **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Redo brings back the ripple where the player had got to.
+* **Only those keys and buttons move time,** so a click to look at something never does.
+* **One turn at a time.** No pivot turns until the ripple is over. Trying to shows the controls.
 * **The altar answers last,** and the door opens only once everything is at rest.
 * **Nothing moves while it waits.** Whatever moves can't be read.
 

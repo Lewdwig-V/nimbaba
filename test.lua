@@ -63,6 +63,31 @@ assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solve
 
 -- A save survives a round trip, and a bad one starts from the first room.
 local save = require("save")
+-- Runes called fixed never change, however the pivots are set. All the others do, in some setting.
+for i, level in ipairs(rooms) do
+    local live, dirs, first, changed = graph.live(level), {}, nil, {}
+    local function try(p)
+        if p <= #level.pivots then
+            for dir = 1, 4 do
+                dirs[p] = dir
+                if graph.target(level, p, dir) ~= level.pivots[p].from then try(p + 1) end
+            end
+            return
+        end
+        local values = graph.evaluate(level, dirs)
+        first = first or values
+        for name, value in pairs(values) do
+            if value ~= first[name] then changed[name] = true end
+        end
+    end
+    try(1)
+    for name in pairs(level.nodes) do
+        assert(live[name] == changed[name], "room " .. i .. " is wrong about whether " .. name .. " can change")
+    end
+end
+local live = graph.live(rooms[4])
+assert(live.R and live.G and live.C and not live.A and not live.L3)
+
 for i, level in ipairs(rooms) do
     local room, loops = save.unpack(save.pack(level.name, 12), rooms)
     assert(room == i and loops == 12)
@@ -87,5 +112,5 @@ local function check(name, d, loop)
         assert(math.abs(d:getSample(n - 1)) < 0.01, name .. " ends with a pop")
     end
 end
-for name, d in pairs(data) do check(name, d, name == "hum" or name == "bus") end
+for name, d in pairs(data) do check(name, d, name == "hum" or name:match("^bus") ~= nil) end
 for name, d in pairs(reversed) do check("reversed " .. name, d) end

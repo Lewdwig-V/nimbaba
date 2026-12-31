@@ -26,6 +26,7 @@ local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history = {}, {}
+local live             -- the runes in this room that can ever change
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
@@ -66,6 +67,7 @@ local function enterRoom(i)
     dirs, history, flash, queue = {}, {}, {}, {}
     entered, won, hover, focus = level.name and 0 or TITLE, nil, nil, nil
     reset()
+    live = graph.live(level)
     local values, altars = graph.evaluate(level, dirs)
     shown, ajar = values, {}
     for i, value in ipairs(altars) do shown[i], ajar[i] = value, 0 end
@@ -76,10 +78,10 @@ end
 -- Sound the rune on a tile, if there is one.
 local function listen(x, y)
     for i, altar in ipairs(level.altars) do
-        if x == altar.pos[1] and y == altar.pos[2] then return sound.rune(shown[i]) end
+        if x == altar.pos[1] and y == altar.pos[2] then return sound.rune(shown[i], true) end
     end
     for name, pos in pairs(level.nodes) do
-        if pos[1] == x and pos[2] == y then sound.rune(shown[name]) end
+        if pos[1] == x and pos[2] == y then sound.rune(shown[name], live[name]) end
     end
 end
 
@@ -303,10 +305,12 @@ local function center(pos)
     return OX + pos[1] * TILE + TILE / 2, OY + pos[2] * TILE + TILE / 2
 end
 
--- 0 or 1, fixed for each seed and animation frame.
+-- 0 or 1, fixed for each seed and animation frame. Never the same in all three frames, because holding still
+-- means something: see drawRune.
 local function jitter(seed)
-    local n = math.sin(seed * 12.9898 + frame * 78.233) * 43758.5453
-    return math.floor((n - math.floor(n)) * 2)
+    local n = math.sin(seed * 12.9898) * 43758.5453
+    local pattern = 1 + math.floor((n - math.floor(n)) * 6) -- 1 to 6: a bit per frame, never all alike
+    return math.floor(pattern / 2 ^ frame) % 2
 end
 
 -- Every shape is a chunky line through these points, with each corner wobbling a pixel.
@@ -346,9 +350,12 @@ local GLYPH = {
     end,
 }
 
-local function drawRune(name, x, y)
+-- paired: layers to draw faded, because their twins cancel them.
+local function drawRune(name, x, y, paired)
     local f = flash[name]
     local flashing = f and f.t > 0
+    local moving = frame
+    if level.nodes[name] and not live[name] then frame = 0 end -- runes that can never change hold still; altars always can
     if shown[name] == 0 and not flashing then
         love.graphics.setColor(DIM)
         for i = 0, 7 do
@@ -360,9 +367,10 @@ local function drawRune(name, x, y)
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)
         elseif graph.has(shown[name], layer) then
-            GLYPH[layer](x, y, LAYER_COLOR[layer])
+            GLYPH[layer](x, y, graph.has(paired or 0, layer) and DIM or LAYER_COLOR[layer])
         end
     end
+    frame = moving
 end
 
 -- A bridge through tile positions, stopping short of the last one with an arrowhead.
@@ -524,9 +532,30 @@ local function drawRoom()
         end
     end
 
-    -- Pointing at a rune or an altar lights the arrows it is worked out from.
     local function pointedAt(pos)
         return focus and not won and focus[1] == pos[1] and focus[2] == pos[2]
+    end
+    -- Pointing at a rune or an altar lights the arrows it is worked out from, and tints those of whatever relies on it.
+    local function tint(color, owner, source)
+        if pointedAt(owner) then return WHITE end
+        if not source or not pointedAt(source) then return color end
+        return { (color[1] + 1) / 2, (color[2] + 1) / 2, (color[3] + 1) / 2 }
+    end
+    -- Pointing at an altar also fades the layers that cancel in the runes that feed it.
+    -- shortcut: right for two inputs, upgrade when an altar has three that share a layer
+    local paired = {}
+    for _, altar in ipairs(level.altars) do
+        if pointedAt(altar.pos) then
+            -- Not what the altar shows, which lags behind its runes during a ripple.
+            local left = 0
+            for _, name in ipairs(altar.inputs) do left = graph.xor(left, shown[name]) end
+            for _, name in ipairs(altar.inputs) do
+                paired[name] = 0
+                for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                    if graph.has(shown[name], layer) and not graph.has(left, layer) then paired[name] = paired[name] + layer end
+                end
+            end
+        end
     end
 
     pulse = won and math.max(0, won - PULSE) * 300 or 0
@@ -534,18 +563,19 @@ local function drawRoom()
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, pointedAt(level.nodes[b[1]]) and WHITE or DIM, 13)
+        drawBridge(tiles, tint(DIM, level.nodes[b[1]], level.nodes[b[2]]), 13)
     end
     for _, altar in ipairs(level.altars) do
-        local color = pointedAt(altar.pos) and WHITE or GOLD
-        for _, name in ipairs(altar.inputs) do drawBridge({ level.nodes[name], altar.pos }, color, 20) end
+        for _, name in ipairs(altar.inputs) do
+            drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, altar.pos, level.nodes[name]), 20)
+        end
     end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
         local fx, fy = center(level.nodes[p.from])
-        local color = pointedAt(level.nodes[p.from]) and WHITE or ORANGE
-        stroke({ fx, fy, x, y }, color)
         local target = graph.target(level, i, dirs[i])
+        local color = tint(ORANGE, level.nodes[p.from], level.nodes[target])
+        stroke({ fx, fy, x, y }, color)
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
@@ -559,7 +589,7 @@ local function drawRoom()
         local x, y = center(pos)
         love.graphics.setColor(0, 0, 0)
         love.graphics.circle("fill", x, y, 11)
-        drawRune(name, x, y)
+        drawRune(name, x, y, paired[name])
     end
 
     for _, p in ipairs(level.pivots) do drawPivot(center(p.pos)) end

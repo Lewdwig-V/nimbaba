@@ -60,6 +60,39 @@ When multiple independent sub-graphs feed into a **Collector Altar** (the level'
 
 * **Win Condition:** Every Collector Altar in the room must be reduced to **$*0$** (all glyph layers cancelled out into a hollow circle) simultaneously, or match the exact target rune etched into the exit gate.
 
+#### C. Pointing at Things
+
+Pointing at a rune or an altar shows how the board fits together. It may show **structure**, but it never does the player's thinking.
+
+| Pointing at | Shows |
+|---|---|
+| A rune or an altar | The arrows it is worked out from, in white |
+| A rune | The arrows that point at it, from the runes and altars that rely on it, in a paler tint of their own color |
+| An altar | The layers that cancel, faded in the runes that feed it. Whatever keeps its color is what is left over |
+
+**One question at a time.** A rune answers "what do I rely on, and what relies on me?" An altar answers "what cancels?" The two views never mix:
+
+* Only one thing is pointed at, and it is either a rune or an altar, so only one view is ever on.
+* Each view has its own means. Runes change only the color of arrows. Altars light their own arrows, and are the only thing that fades layers.
+* Within a rune's view, white always means "I rely on this" and the paler tint always means "this relies on me". No arrow can be both.
+
+Anything added later has to fit one of these views or replace it, not draw over it.
+
+**Fixed runes.** Some runes can never change, because they own no pivot and neither does anything they lead to.
+
+* **Seen:** they hold still. Every rune that can change wobbles, and so do altars and arrows.
+* **Heard, when pointed at:** their sound is short and dry. A rune that can change rings on through a comb filter like the bus's, like something still wired in.
+* **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and rings.
+
+**Later:**
+
+* **A clearer ripple:** changes already travel rune by rune, with a tick each. Making each step easier to follow matters most once arrows can circle back, because players will need to see where a ripple gets stuck.
+
+**Decided against:**
+
+* **Showing which layers a rune is missing:** working out the $\text{mex}$ rule *is* the puzzle.
+* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything.
+
 ---
 
 ### 3. Progression & Non-Linear Hub (Welcoming Both Audiences)
@@ -129,7 +162,7 @@ Once players master $\text{mex}$ and $\oplus$, each new world introduces a singl
 
 1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (represented by a spinning infinity-pip glyph that refuses to cancel with anything).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
-3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles in the secret post-game wing.
+3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
 
 ---
 
@@ -148,11 +181,13 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
 | The rune is $*0$ | Dead air: even the hum cuts out for a moment |
+| That rune can change | It rings on, rattling like the bus. After a $*0$, only the echo is heard |
+| That rune is fixed | It is cut short, with no echo |
 | The $\text{mex}$ ripple | A tick per hop, climbing in detuned whole tones and speeding up |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The hum drops an octave |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with bouncing clicks, higher and faster the more layers remain |
+| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

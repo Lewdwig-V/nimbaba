@@ -33,6 +33,21 @@ function graph.rotate(level, i, dir, step)
     return dir
 end
 
+-- The nodes that a pivot could ever change: those that own one, or lead to one that does.
+-- It ignores how the pivots are set, so it gives nothing away.
+function graph.live(level)
+    local live = {}
+    for _, p in ipairs(level.pivots) do live[p.from] = true end
+    local grew
+    repeat
+        grew = false
+        for _, b in ipairs(level.bridges) do
+            if live[b[2]] and not live[b[1]] then live[b[1]], grew = true, true end
+        end
+    until not grew
+    return live
+end
+
 -- Returns every node's value, each altar's nim-sum, and node names ordered sinks first.
 function graph.evaluate(level, dirs)
     local options, values, order, visiting = {}, {}, {}, {}

@@ -10,7 +10,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 * **No words, ever:** no tutorials, hints, labels or numerals. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
 * **Names nobody can read:** each room shows its name in Nimbaba, an invented script: large as it opens, then small in a corner, for anyone who wants to work on it. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
-* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Knock has none, being outside the count.
+* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Secret rooms have none: nothing may give away that one exists.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
@@ -109,23 +109,36 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 #### The First World
 
-Six rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first six *thinking* they understand. The boss is the real test.
+Seven rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first seven *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.
 
 | Room | Idea |
 |---|---|
 | 1. First Light | Turn a pivot; matching runes cancel |
 | 2. Second Light | Ring and dot make a diamond |
-| 3. Twin Echoes | All three make a diamond with a dot |
-| 4. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
-| 5. Relay | Build one rune to make another, through a longer chain |
-| 6. Loose End | Aiming at nothing is useful |
-| 7. Domino | One turn sets off a chain reaction |
-| 8. Tug of War | Two altars share runes, so fixing one can break the other. One emptied alone stands ajar |
-| 9. Breather | A simpler chain, set off by aiming at nothing |
-| 10. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
-| 11. Tangle | Crossing lines, with one rune feeding both parts of the answer |
-| 12. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
-| 13. The Real Test | The boss: everything at once, with seven pivots and a long chain |
+| 3. Two Doors | Every altar must be emptied, and the unfinished side can be the left one. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
+| 4. Twin Echoes | All three make a diamond with a dot |
+| 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
+| 6. Relay | Build one rune to make another, through a longer chain |
+| 7. Loose End | Aiming at nothing is useful |
+| 8. Domino | One turn sets off a chain reaction |
+| 9. Tug of War | Two altars share runes, so fixing one can break the other |
+| 10. Breather | A simpler chain, set off by aiming at nothing |
+| 11. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
+| 12. Tangle | Crossing lines, with one rune feeding both parts of the answer |
+| 13. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
+| 14. Staircase | Three altars, needing a dot, a diamond and both. The runes built for the lower ones help to build the higher ones |
+| 15. Knock | The boss: the first square |
+| Whos There *(secret)* | Two altars with three runes going into each, one of them shared. Copying the examples can't work: at the top, a dot, a diamond and both have to cancel, which is what the layers always allowed and no room before it asks for |
+
+Beating Knock puts a K in the game's name, and on a key: pressing it opens Whos There. The boss used to be The Real Test, everything at once with seven pivots, and Knock was the secret. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
+
+#### The Four Worlds
+
+The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill. Each world has about one secret room.
+
+**Rooms in the order may be hard, but never mean. Secret rooms may be mean:** whoever presses a strange button has asked for it. They still play fair, with one solution, no guessing, and only rules that players have met.
+
+A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
 Arrows that circle back on themselves are a new rule, so they wait for the next world.
 
@@ -214,7 +227,7 @@ The bouncy network follows the altar because the game has no traps to warn about
 * **What It is:** everything is what it cannot see, so It is whatever is missing from everyone's view. It can never be pointed at, and the game never shows or names it.
 * **What the doors are:** how It avoids losing.
 
-**The other ending: don't go through the door.** Once Knock has been beaten, solve the last room again and stay.
+**The other ending: don't go through the door.** Once Whos There has been beaten, solve Knock again and stay.
 
 1. The hopping slows, then stops.
 2. A rune that can never change hops.
@@ -233,4 +246,4 @@ This breaks two rules players have learned to trust: grey never changes, and a s
 * What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
 * How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
 * Whether staying in any other room does anything at all.
-* Whether Knock is the right thing to ask for first.
+* Whether Whos There is the right thing to ask for first. Its name answers Knock's, and staying at Knock's open door is the other half of the joke.

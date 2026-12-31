@@ -9,14 +9,15 @@ end
 -- Returns a room index and the finished room's name. Anything missing, damaged or unknown means the first room, and
 -- not finished. Older saves have a number instead of that name, which counted wins of whichever room was last then.
 function save.unpack(text, rooms)
-    local name, last = (text or ""):match("^([%a ]+)\n([%w ]+)\n$")
+    -- The Real Test was the last room before Knock. Whoever had reached it or beaten it keeps that.
+    local name, last = (text or ""):gsub("The Real Test", "Knock"):match("^([%a ]+)\n([%w ]+)\n$")
     local index, finished = 1, nil
     local function check(i, room)
         if room.name == name then index = i or 1 end
         if room.name == last then finished = last end
     end
     for i, room in ipairs(rooms) do check(i, room) end
-    check(nil, rooms.knock)
+    check(nil, rooms.secret)
     return index, finished
 end
 

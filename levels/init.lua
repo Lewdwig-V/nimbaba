@@ -2,6 +2,7 @@
 return {
     require("levels.first_light"),
     require("levels.second_light"),
+    require("levels.two_doors"),
     require("levels.twin_echoes"),
     require("levels.hollow"),
     require("levels.relay"),
@@ -12,6 +13,7 @@ return {
     require("levels.long_way_round"),
     require("levels.tangle"),
     require("levels.copycat"),
-    require("levels.real_test"),
-    knock = require("levels.knock"), -- not part of the order
+    require("levels.staircase"),
+    require("levels.knock"),
+    secret = require("levels.whos_there"), -- not part of the order
 }

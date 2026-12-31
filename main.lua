@@ -5,6 +5,9 @@ local sound = require("sound")
 local touch = require("touch")
 
 local OVERWORLD = require("levels.overworld")
+-- shortcut: the second world is closed, and the way between the worlds with it, until its loops are easier to read. Its
+-- save is left alone. To open it again, remove this and both its uses.
+local CLOSED = true
 local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.second"), file = "second" } }
 
 local W, H = 320, 200
@@ -171,6 +174,7 @@ end
 -- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, but not before a new
 -- player has got past the first room.
 local function leadsOut()
+    if CLOSED then return false end
     if level == OVERWORLD then return true end
     if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
     for i, p in ipairs(level.pivots) do if dirs[i] ~= p.dir then return false end end
@@ -302,7 +306,7 @@ function love.load(args)
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         first, finished = place(1)
-        if love.filesystem.read("world") == "2" then
+        if not CLOSED and love.filesystem.read("world") == "2" then
             world, rooms = 2, WORLDS[2].rooms
             first = place(2)
         end

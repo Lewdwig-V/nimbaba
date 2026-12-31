@@ -80,7 +80,7 @@ Anything added later has to fit one of these views or replace it, not draw over 
 
 **Fixed runes.** Some runes can never change, because they own no pivot and neither does anything they lead to.
 
-* **Seen:** they hold still. Every rune that can change wobbles, and so do altars and arrows.
+* **Seen:** if it wobbles, it can change. Fixed runes and grey arrows hold still. Every other rune wobbles, and so do orange arrows, altars and the gold arrows that belong to them.
 * **Heard, when pointed at:** their sound is short and dry. A rune that can change bounces a few times, quieter and quicker, like something still loose. The bounces stay apart, because an echo fast enough to blur becomes a silly twang.
 * **No hint:** it depends only on how the room is built, never on how the pivots are set. A rune that *could* change but happens not to still wobbles and bounces.
 

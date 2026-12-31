@@ -642,12 +642,15 @@ local function drawRoom()
         end
         frame = moving
     end
+    local moving = frame
+    frame = 0 -- grey arrows can never change, so they hold still too
     for _, b in ipairs(level.bridges) do
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
         drawBridge(tiles, tint(DIM, level.nodes[b[1]], level.nodes[b[2]]), 13)
     end
+    frame = moving
     for _, altar in ipairs(level.altars) do
         for _, name in ipairs(altar.inputs) do
             drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, altar.pos, level.nodes[name]), 20)

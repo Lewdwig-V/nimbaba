@@ -833,8 +833,8 @@ local LETTER = {
 }
 
 -- solid: how many of the pixels to draw, 0 to 1, so that words can scatter in and out.
-local function drawLetter(char, x, y, size, solid)
-    love.graphics.setColor(WHITE)
+local function drawLetter(char, x, y, size, solid, color)
+    love.graphics.setColor(color or WHITE)
     local function dot(col, row)
         local n = math.sin((x + col) * 12.9898 + row * 78.233) * 43758.5453
         if n - math.floor(n) < solid then
@@ -853,12 +853,42 @@ local function drawLetter(char, x, y, size, solid)
     end
 end
 
-local function drawScript(text, size, solid)
-    local x, y = W / 2 - #text * size * 4, H / 2 - size * 5
+-- Without a place, it goes in the middle.
+local function drawScript(text, size, solid, color, x, y)
+    x, y = x or W / 2 - #text * size * 4, y or H / 2 - size * 5
     for char in text:upper():gmatch(".") do
-        if char ~= " " then drawLetter(char, x, y, size, solid) end
+        if char ~= " " then drawLetter(char, x, y, size, solid, color) end
         x = x + size * 8
     end
+end
+
+-- Which room this is, scratched like days on a wall. Knock is outside the order, so it has none.
+local function tally()
+    return level == rooms[roomIndex] and roomIndex or 0
+end
+
+local function drawTally(count, x, y, size, color)
+    local function scratch(x1, y1, x2, y2)
+        x1, y1, x2, y2 = x + x1 * size, y + y1 * size, x + x2 * size, y + y2 * size
+        -- Small ones keep still, or they are hard to count.
+        if size > 1 then stroke({ x1, y1, x2, y2 }, color, size) else line(x1, y1, x2, y2, color, size) end
+    end
+    for i = 0, count - 1 do
+        local left, nth = math.floor(i / 5) * 17, i % 5
+        if nth < 4 then
+            scratch(left + 2 + nth * 3, 0, left + 2 + nth * 3, 8)
+        else
+            scratch(left, 6, left + 13, 2)
+        end
+    end
+end
+
+-- The room's name and number, small, for players who want to crack the script or say where they are.
+local function drawSign()
+    if not level.name then return end
+    local x, y = unpack(level.sign or { 3, 175 })
+    if tally() > 0 then drawTally(tally(), x, y, 1, KEYCAP) else y = y - 12 end
+    drawScript(level.name, 1, 1, KEYCAP, x, y + 12)
 end
 
 -- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
@@ -1052,7 +1082,10 @@ local function drawTitle()
     if entered < 0 then
         drawScript(finished and "Nimbabka" or "Nimbaba", 4, math.min((entered + LOGO) / 0.6, -entered / 0.4))
     elseif level.name then
-        drawScript(level.name, 2, math.min(entered / 0.4, 1 - (entered - TITLE) / 0.7))
+        local solid = math.min(entered / 0.4, 1 - (entered - TITLE) / 0.7)
+        drawScript(level.name, 2, solid)
+        local width = math.ceil(tally() / 5) * 34 - 8
+        drawTally(math.ceil(tally() * math.min(1, solid)), (W - width) / 2, H / 2 + 20, 2, WHITE)
     end
 end
 
@@ -1112,6 +1145,7 @@ end
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0)
+    drawSign()
     drawRoom()
     drawControls()
     drawIris()

@@ -8,8 +8,9 @@ Here is a concrete blueprint for the game's visual language, core mechanics, pro
 
 The game never explains itself in words. It should feel a little cryptic at first, and players work out the rules by experimenting. We guide them gently, through **progressive disclosure**:
 
-* **No words, ever:** no tutorials, hints, labels or numbers. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
-* **Names nobody can read:** each room briefly shows its name in Nimbaba, an invented script. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
+* **No words, ever:** no tutorials, hints, labels or numerals. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
+* **Names nobody can read:** each room shows its name in Nimbaba, an invented script: large as it opens, then small in a corner, for anyone who wants to work on it. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
+* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Knock has none, being outside the count.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
@@ -141,7 +142,8 @@ Every new room answers these before it goes in:
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
 | Brute-force resistance | How many presses does a player who isn't thinking need? |
 | One new idea | What does it teach or subvert that the room before didn't? |
-| Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? |
+| Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
+| Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
 ---
@@ -199,3 +201,36 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
 **Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), a stuttering tape-snag for loops, and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
+
+---
+
+### 7. The Secret *(provisional, and a spoiler)*
+
+> **Provisional.** Nothing here is built or settled. It waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+
+**This was always a two-player game.** In Nim, a position worth $*0$ is lost for whoever has to move next. The grey arrows are the other player's moves, already made. Players answer them until the altar holds nothing, which leaves the other player to move and lose. Then the door opens, and by going through it, players take that turn themselves. Every time.
+
+* **Where the runes go:** nowhere. The altar doesn't eat them. Players build the reflection of what the other one put down, and twins vanish.
+* **What It is:** everything is what it cannot see, so It is whatever is missing from everyone's view. It can never be pointed at, and the game never shows or names it.
+* **What the doors are:** how It avoids losing.
+
+**The other ending: don't go through the door.** Once Knock has been beaten, solve the last room again and stay.
+
+1. The hopping slows, then stops.
+2. A rune that can never change hops.
+3. A grey arrow turns by itself. It has had to move at last.
+4. The altar fills with $*8$, whose whistle no room has ever used.
+
+This breaks two rules players have learned to trust: grey never changes, and a solved room waits for them. It may only ever happen here, once, or those rules stop meaning anything. So until then:
+
+* No room in the first world may show $*8$.
+* A solved room must never hurry players, or hint that staying does something.
+
+**Hidden in the names:** letters are numbers built like runes, so words can cancel as altars do. BABA comes to exactly $*0$, which makes NIMBABA worth the same as NIM.
+
+**Still open:**
+
+* What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
+* How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
+* Whether staying in any other room does anything at all.
+* Whether Knock is the right thing to ask for first.

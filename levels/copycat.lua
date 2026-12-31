@@ -5,6 +5,7 @@ return {
     tile = 16,
     w = 19,
     h = 12,
+    sign = { 70, 175 },
     altars = { { pos = { 9, 3 }, inputs = { "R", "S" } }, { pos = { 9, 9 }, inputs = { "L", "T" } } },
     nodes = {
         L = { 6, 9 }, L1 = { 3, 6 }, L0 = { 6, 6 },

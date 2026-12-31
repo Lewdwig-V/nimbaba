@@ -252,6 +252,9 @@ room, finished = save.unpack("The Real Test\n0\n", rooms)
 assert(room == #rooms and not finished)
 room, finished = save.unpack("First Light\nThe Real Test\n", rooms)
 assert(room == 1 and finished == "Knock")
+-- Either Way came just before Mind the Gap.
+room = save.unpack("Either Way\n0\n", second)
+assert(second[room].name == "Mind the Gap")
 
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()

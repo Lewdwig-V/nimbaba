@@ -1,0 +1,57 @@
+# Working on Nimbaba
+
+A wordless, deterministic puzzle game in Lua and [LÖVE](https://love2d.org) 11.5. It also runs in the browser through love.js. `DESIGN.md` explains the rules and the thinking; read it before changing how anything plays or looks.
+
+## Commands
+
+On Windows use `lovec` instead of `love`, or nothing is printed.
+
+| To | Run |
+|---|---|
+| Play | `love .` |
+| Test | `love . test` prints `ok`, or what failed |
+| Try one room, without touching the save | `love . path/to/room.lua` |
+| Find new rooms | `node tools/search.mjs <folder>`; the options are at the top of the file |
+| Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
+
+Run the test after every change.
+
+## Where things are
+
+| File | Holds |
+|---|---|
+| `graph.lua` | The rules, with no drawing or state |
+| `main.lua` | Input, drawing, the win sequence, saving |
+| `sound.lua` | Every sound, synthesized at startup, and all volumes |
+| `save.lua` | The save's format |
+| `levels/` | One file per room; `init.lua` sets the order |
+| `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
+| `web/` | The browser page and its build script |
+
+## Rules
+
+- **No words in the game.** No hints, labels or numbers either. The only letters are on keycaps in the controls box, and in the invented script.
+- **Every room has exactly one solution** and no loops of arrows. Loops are an error for now.
+- **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
+- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers, shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
+- **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
+- Keep changes small, and comments short: say why, not what. A known limit gets a comment starting `shortcut:`.
+- `README.md` is cryptic on purpose. Leave the explaining to `DESIGN.md` and this file.
+
+## Adding a room
+
+1. Answer the questions under "Checking a Room" in `DESIGN.md`.
+2. Add the file to `levels/`, with a `name` of letters and spaces, 20 characters at most.
+3. Add it to `levels/init.lua`, `test.lua` and the table in `DESIGN.md`.
+4. Play it through, by hand or with real clicks.
+
+Saves hold a room's name, so renaming a room sends players who had reached it back to the first.
+
+## Traps
+
+- **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
+- **Replace the save, never remove it.** Another open tab would put a removed file back.
+- **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
+- **Browser sound stays off until the first key or click.**
+- **An error opens a window and waits.** Give scripted runs a time limit.
+- **Scripted runs use the real save.** Work in a copy with a different `t.identity` in `conf.lua`.

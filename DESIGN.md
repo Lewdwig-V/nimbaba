@@ -10,12 +10,11 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 * **No words, ever:** no tutorials, hints, labels or numerals. If a room needs a caption, redesign the room. The one exception is a small box of control glyphs (keycaps such as Q and E, and mouse buttons) shown briefly when the game starts, and again when the player presses a key that does nothing. It has letters on keys, but no words. Buttons with the same glyphs sit in the margins, for fingers and mice, dim until a mouse points at them. Touch screens have only those, with one more to choose which way a tap turns.
 * **Names nobody can read:** each room shows its name in Nimbaba, an invented script: large as it opens, then small in a corner, for anyone who wants to work on it. It is a real cipher, never explained: every letter always looks the same, and its strokes add up to its number in the alphabet, just as runes are built from layers. A name can be a hint for anyone who cracks it. The way in is the first thing the game shows: the word "Nimbaba", which is the game's name and the script's, written in itself.
-* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are. Secret rooms have none, and leave no gap in the count.
+* **A number anyone can read:** tally marks beside the name count the rooms, so that players can say where they are.
 * **Cryptic, not opaque:** players may not know *why* something happened, but they should always see *that* it happened. Every action that changes a rune shows the change, and a win is unmistakable.
-* **Hard is fine, mean has to be asked for:**
-  * **Rooms in the order may be hard, but never mean.** They don't set out to humiliate, and they don't spring a scary new thing on players without an easy meeting first. A player who panics has stopped thinking.
-  * **Secret rooms should be mean.** Devious, diabolical, bait on every altar: it is encouraged. But players must have asked for it, by pressing a mysterious button or by some other plainly unwise act that invites disaster. Nobody may end up in one by just playing on, and they can always leave.
-  * **Every room is fair, the mean ones too.** One solution, no guessing, and only rules that players have met. The cruelty is in what players assume, never in what the game hides.
+* **Hard is fine, mean is not:**
+  * **Rooms may be hard, but never mean.** They don't set out to humiliate, and they don't spring a scary new thing on players without an easy meeting first. A player who panics has stopped thinking.
+  * **Every room is fair.** One solution, no guessing, and only rules that players have met.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
 * **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
@@ -134,13 +133,12 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 13. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
 | 14. Staircase | Three altars, needing a dot, a diamond and both. The runes built for the lower ones help to build the higher ones |
 | 15. Knock | The boss: the first square |
-| Whos There *(secret)* | Two altars with three runes going into each, one of them shared. Copying the examples can't work: at the top, a dot, a diamond and both have to cancel, which is what the layers always allowed and no room before it asks for |
 
-Beating Knock puts a K in the game's name, and on a key: pressing it opens Whos There. The boss used to be The Real Test, everything at once with seven pivots, and Knock was the secret. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
+The boss used to be The Real Test, everything at once with seven pivots. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
 
 #### The Four Worlds
 
-The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill. Each world has about one secret room. It is the place to be mean: see the guiding principle.
+The plan is four worlds of 15 rooms, three full bundles of tally marks each: this one, and one for each twist in section 5. 15 is a limit to aim under, not a number to fill.
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
@@ -161,6 +159,17 @@ Arrows can now circle back. The rule stays the same, a rune is what it cannot se
 * **A jammed altar never shows a ring**, which means "done". It shows the layers it can't settle, torn into strips.
 * **It has a sound:** the altar's hum holds taut, with no bounces, and uneven snags of tape break it.
 * **No hint:** the board shows which arrows are jammed, but never which pivot would free them.
+
+The first six rooms are gentle, each with one new idea:
+
+| Room | Idea |
+|---|---|
+| 1. Staring Contest | Two runes jam, and seeing a ring frees both |
+| 2. Cold Comfort | Looking out at a dot frees nothing. The dot has to become a ring, as in Hollow |
+| 3. Round Table | A loop of three, freed by one way out. The rune that has it is the diamond, so it matters which one does |
+| 4. Either Way | A jammed rune never cancels, even when either way of settling it would open the altar |
+| 5. Mind the Gap | Twins always differ, so the question is by how much |
+| 6. Odd Couple | The first trap: giving both twins a ring, so that they match again. The two rooms before it teach what it needs, one thing each |
 
 The rest of the world turns what the first one taught against the player, who has to get creative. The main traps:
 
@@ -252,36 +261,3 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 
 **Later:** vowel-like murmurs when a rule resolves, cold numbers-station bells, rice-diode ticks (brittle *zip-pop* bursts), and a three-pulse sonar ping from unsolved Tier-3 doors in the hub.
-
----
-
-### 7. The Secret *(provisional, and a spoiler)*
-
-> **Provisional.** Nothing here is built or settled. It waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
-
-**This was always a two-player game.** In Nim, a position worth $*0$ is lost for whoever has to move next. The grey arrows are the other player's moves, already made. Players answer them until the altar holds nothing, which leaves the other player to move and lose. Then the door opens, and by going through it, players take that turn themselves. Every time.
-
-* **Where the runes go:** nowhere. The altar doesn't eat them. Players build the reflection of what the other one put down, and twins vanish.
-* **What It is:** everything is what it cannot see, so It is whatever is missing from everyone's view. It can never be pointed at, and the game never shows or names it.
-* **What the doors are:** how It avoids losing.
-
-**The other ending: don't go through the door.** Once Whos There has been beaten, solve Knock again and stay.
-
-1. The hopping slows, then stops.
-2. A rune that can never change hops.
-3. A grey arrow turns by itself. It has had to move at last.
-4. The altar fills with $*8$, whose whistle no room has ever used.
-
-This breaks two rules players have learned to trust: grey never changes, and a solved room waits for them. It may only ever happen here, once, or those rules stop meaning anything. So until then:
-
-* No room in the first world may show $*8$.
-* A solved room must never hurry players, or hint that staying does something.
-
-**Hidden in the names:** letters are numbers built like runes, so words can cancel as altars do. BABA comes to exactly $*0$, which makes NIMBABA worth the same as NIM.
-
-**Still open:**
-
-* What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
-* How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
-* Whether staying in any other room does anything at all.
-* Whether Whos There is the right thing to ask for first. Its name answers Knock's, and staying at Knock's open door is the other half of the joke.

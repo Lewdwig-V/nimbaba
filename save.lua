@@ -17,7 +17,7 @@ function save.unpack(text, rooms)
         if room.name == last then finished = last end
     end
     for i, room in ipairs(rooms) do check(i, room) end
-    check(nil, rooms.secret)
+    if rooms.secret then check(nil, rooms.secret) end
     return index, finished
 end
 

@@ -1,5 +1,6 @@
 -- The twins feed the same altar. Copying one to the other jams them, so the pair has to differ.
 return {
+    name = "Odd Couple",
     w = 13, h = 8,
     altars = { { pos = { 6, 3 }, inputs = { "L3", "A", "B" } } },
     nodes = {

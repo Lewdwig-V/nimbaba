@@ -126,7 +126,7 @@ local function check(i, level, want, loops)
     local start = {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
     local solutions, states = solve(level, loops)
-    assert(loops or level.name:match("^[%a ]+$"), "room " .. i .. " needs a name made of letters")
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20, "room " .. i .. " needs a name made of letters")
     assert(table.concat(start, ",") == want.start, "room " .. i .. " starts elsewhere")
     assert(states == want.states, "room " .. i .. " has " .. states .. " states")
     assert(#solutions == 1 and solutions[1] == want.solution,
@@ -135,10 +135,18 @@ end
 for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
 check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution = "1,2,2,1,1,2,4" })
 
--- Two rooms with loops, for the second world. They are not in the game yet, so they have no names.
-local jams = { require("levels.jam_one"), require("levels.jam_two") }
-check("jam 1", jams[1], { start = "4", states = 3, solution = "3" }, true)
-check("jam 2", jams[2], { start = "1,2,4", states = 27, solution = "3,1,2" }, true)
+-- The second world, which has loops.
+local second = require("levels.second")
+local SECOND = {
+    { start = "4", states = 3, solution = "3" },
+    { start = "3,2", states = 9, solution = "2,1" },
+    { start = "4,4", states = 9, solution = "2,3" },
+    { start = "1,4", states = 9, solution = "3,3" },
+    { start = "2,1,4", states = 27, solution = "4,3,3" },
+    { start = "1,2,4", states = 27, solution = "3,1,2" },
+}
+assert(#second == #SECOND, "every room needs a SECOND entry")
+for i, level in ipairs(second) do check("two " .. i, level, SECOND[i], true) end
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })
@@ -172,12 +180,16 @@ local function checkLive(i, level)
 end
 for i, level in ipairs(rooms) do checkLive(i, level) end
 checkLive("secret", rooms.secret)
-for i, level in ipairs(jams) do checkLive("jam " .. i, level) end
+for i, level in ipairs(second) do checkLive("two " .. i, level) end
 local live = graph.live(rooms[6])
 assert(live.R and live.G and live.C and not live.A and not live.L3)
 
 for i, level in ipairs(rooms) do
     local room, finished = save.unpack(save.pack(level.name), rooms)
+    assert(room == i and not finished)
+end
+for i, level in ipairs(second) do
+    local room, finished = save.unpack(save.pack(level.name), second)
     assert(room == i and not finished)
 end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do

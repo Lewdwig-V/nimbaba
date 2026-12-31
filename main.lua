@@ -47,6 +47,7 @@ local focus            -- the tile last pointed at, by mouse or cursor; its arro
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local finished         -- the name of the last room, or of the secret one, once beaten
 local saving = true    -- off while trying out one room
+local saveFile = "save"
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
@@ -178,7 +179,7 @@ end
 local function eraseSave()
     finished = nil
     -- Written, not removed: another open browser tab would put a removed save back.
-    if saving then love.filesystem.write("save", save.pack(rooms[1].name)) end
+    if saving then love.filesystem.write(saveFile, save.pack(rooms[1].name)) end
     start(1)
 end
 
@@ -189,8 +190,15 @@ function love.load(args)
         os.exit(ok and 0 or 1)
     end
     local system = love.system.getOS()
-    touching = args[1] == "touch" or system == "Android" or system == "iOS" -- the web page passes "touch"
+    local given = {}
+    for _, arg in ipairs(args) do given[arg] = true end
+    touching = given.touch or system == "Android" or system == "iOS" -- the web page passes "touch"
     fill = touching or system == "Web"
+    if system ~= "Web" and love.filesystem.getInfo("fullscreen") and love.filesystem.read("fullscreen") == "on" then
+        love.window.setFullscreen(true)
+    end
+    -- The second world, until it joins the game. It keeps its own place.
+    if given.second then rooms, saveFile = require("levels.second"), "second" end
     -- Try out one room: lovec . path/to/room.lua
     if args[1] and args[1]:match("%.lua$") then
         rooms = { assert(loadfile(args[1]))() }
@@ -201,9 +209,13 @@ function love.load(args)
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
     local first = 1
-    -- Ask before reading: a missing file freezes the browser version.
-    if saving and love.filesystem.getInfo("save") then
-        first, finished = save.unpack(love.filesystem.read("save"), rooms)
+    if saving then
+        -- Both saves have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
+        -- Ask, and don't just read: a missing file freezes the browser version.
+        for _, file in ipairs({ "save", "second" }) do
+            if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
+        end
+        first, finished = save.unpack(love.filesystem.read(saveFile), rooms)
     end
     start(first)
 end
@@ -306,11 +318,11 @@ function love.update(dt)
         local next = roomIndex % #rooms + 1
         if level == rooms.secret then
             next, finished = roomIndex, level.name
-        elseif saving and next == 1 then
+        elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
         end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write("save", save.pack(rooms[next].name, finished)) end
+        if saving then love.filesystem.write(saveFile, save.pack(rooms[next].name, finished)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -346,7 +358,7 @@ local ACTIONS = { space = true, ["return"] = true, e = true, q = true, z = true,
 
 -- Keys for leaving the game or controlling the computer, not for playing.
 local function isSystemKey(key)
-    return key:match("alt$") or key:match("gui$") or key:match("^volume") or key:match("^audio") or key == "printscreen"
+    return key:match("alt$") or key:match("ctrl$") or key:match("gui$") or key:match("^volume") or key:match("^audio") or key == "printscreen"
 end
 
 -- Playing on moves the controls out of the way, if they cover part of the room.
@@ -357,6 +369,15 @@ end
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
+    -- A borderless window over the whole screen. Browsers have their own way.
+    if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
+        if love.system.getOS() ~= "Web" then
+            local full = not love.window.getFullscreen()
+            love.window.setFullscreen(full)
+            love.filesystem.write("fullscreen", full and "on" or "off") -- for next time
+            return
+        end
+    end
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and key == "z") then return end
     if skipName() then return end

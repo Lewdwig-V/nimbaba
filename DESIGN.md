@@ -97,12 +97,12 @@ Anything added later has to fit one of these views or replace it, not draw over 
 **A ripple shows its path.** Changes travel rune by rune, with a tick each, but the next rune can be across the room. So before each step, the arrows it follows turn white, from the rune about to change to those that just did, and they stay lit as long as its flash.
 
 * **White still means "I rely on this",** as when pointing. It only shows what has already changed, never what a turn would do.
-* **A loop that jams is one step,** because none of its runes comes first. They flash together, even those that look the same as before, and the first glints set off from there. So the ripple is seen to arrive, and to get no further than an argument.
+* **In a room with loops, a ripple waits.** Nothing changes until the player takes the next step: see The Second World.
 
 **Decided against:**
 
 * **Showing which layers a rune is missing:** working out the $\text{mex}$ rule *is* the puzzle.
-* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything.
+* **Previewing a turn before making it:** undo is already free, so this would only make it cheaper to try everything. In a room with loops the next step is shown, but only once the turn is made, and never where the ripple will end.
 
 ---
 
@@ -113,7 +113,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
-**The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop that has settled. Tally marks show the room it leads to. Nothing is locked yet.
+**The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop at rest. Tally marks show the room it leads to. Nothing is locked yet.
 
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
 * **Not in the first room,** until a player has got past it. Someone still working out what the keys do shouldn't end up in another world.
@@ -148,46 +148,33 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each: thi
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
-#### The Second World: Twins Jam
+#### The Second World: Loops
 
-Arrows can now circle back. The rule stays the same, a rune is what it cannot see, but it can have nowhere to stand:
+Arrows can now circle back. There is no new rule. A rune is still what it cannot see, and a ripple still goes from a rune that changed to the ones that look at it. But now it can come back round to where it started.
 
-* **Two runes that look at each other settle if they would differ on their own**, and each stays what it was. If they would match, they **jam**: neither gives way.
-* **A longer ring of arrows jams too**, until one rune in it can see a ring outside the loop.
-* **A jammed rune never cancels**, not even with another jammed one, so an altar it feeds can't open.
-* **A jam doesn't always spread.** A rune that looks at a jammed one can still settle, if the jammed one can see that rune's value.
-* **Every jam must be one a player can prove.** In a few loops of three, the rule says "jammed" although careful reasoning finds a single answer. No room may show one, in any setting.
+* **A ripple may come to rest,** once a step changes nothing.
+* **Or it may never.** Round some loops of three or five it goes for ever. That can't be waited out, only taken back.
+* **A loop remembers.** The same arrows can rest in more than one way, so the order of the turns matters. The first world never does that.
+* **Runes in the same step change together,** so there is no hidden order.
 
-**A jam must look like an argument, not a glitch.** The first version only made the runes flicker, and it looked broken. So:
+**The player takes every step.** In a room with loops:
 
-* **The swap has a cause.** A glint runs along each arrow of the loop, from every rune to the one it looks at. They land together, and then the runes change: look, answer, look, answer.
-* **Only the jam moves.** Glints keep to the loop, and only jammed runes swap.
-* **A jammed altar never shows a ring**, which means "done". It shows the layers it can't settle, torn into strips.
-* **It has a sound:** the altar's hum holds taut, with no bounces, and uneven snags of tape break it.
-* **No hint:** the board shows which arrows are jammed, but never which pivot would free them.
+* **A turn only moves the arrow.** Then the board shows the next step: the arrows that cause it turn white, and each rune about to change has what it will become in a bubble at its shoulder.
+* **Forward is redo, and back is undo,** so there are no new keys. Turning and clicking also go forward, because that is what a player who is stuck will press. The redo button stays lit while a step waits.
+* **Reset takes back the whole ripple,** with the turn that began it.
+* **One turn at a time.** No other pivot turns until the ripple is over.
+* **The altar answers last,** and the door opens only once everything is at rest.
+* **Nothing moves while it waits.** Whatever moves can't be read.
 
-The first six rooms are gentle. All but the second have one new idea each:
+**Every new kind of loop gets a grey example first,** at rest, beside the one to solve, as in First Light.
 
 | Room | Idea |
 |---|---|
-| 1. Staring Contest | Two runes jam, and seeing a ring frees both |
-| 2. Who Blinked | Nothing new, to keep the first climb gentle. Freeing the jam is now a step and not the end: the room also needs the dot it leaves behind, and has to be aimed at the right twin |
-| 3. Cold Comfort | Looking out at a dot frees nothing. The dot has to become a ring, as in Hollow |
-| 4. Round Table | A loop of three, freed by one way out. The rune that has it is the diamond, so it matters which one does |
-| 5. Mind the Gap | Twins always differ, so the question is by how much |
-| 6. Odd Couple | The first trap: giving both twins a ring, so that they match again. Mind the Gap teaches what it needs, that twins always differ |
+| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
+| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
+| 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
 
-Either Way used to come before Mind the Gap, to teach that a jammed rune never cancels. Every jammed altar already shows that, and the room played like Cold Comfort again.
-
-The rest of the world turns what the first one taught against the player, who has to get creative. The main traps:
-
-| Trap | Why it fails |
-|---|---|
-| Matching the twins, because twins cancel | Twins that look at each other jam. Two runes that look at each other can never cancel each other at all |
-| Ignoring the loop, as if its arrows didn't count | They count. Aiming at nothing leaves a loop with no way out, and in a plain ring of arrows, looking out at a dot doesn't help either. Only a ring does |
-| Taking a balanced pair for a balanced altar | The pair has to differ, so something else must make up the difference |
-
-And one way of thinking to replace: working up from the bottom. A loop has no bottom. Cover it, and ask what each rune would be alone.
+**What came before.** The first ten rooms had a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time.
 
 #### Checking a Room
 
@@ -227,7 +214,7 @@ To see how clean a puzzle feels in practice:
 
 Once players master $\text{mex}$ and $\oplus$, each new world introduces a single pure-logic twist without adding clutter:
 
-1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where nodes can enter **loopy / drawn states** (they jam, and refuse to cancel with anything: see The Second World).
+1. **Loopy / Reversible Bridges (Draughts / Nim-Strings):** Introducing bidirectional edges creates cycles where a ripple can come back round, rest in more than one way, or never rest at all (see The Second World).
 2. **Misère Inverters:** A corrupted floor tile that flips the Altar's lock condition—instead of cancelling everything to $*0$, every sub-graph must resolve to pure $*1$s (`Dots`) in parity.
 3. **Nim-Multiplication ($\otimes$) Prisms:** Two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`), opening up finite-field arithmetic puzzles.
 
@@ -257,13 +244,12 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | The rune is $*0$ | Dead air: even the drone cuts out for a moment |
 | That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
 | That rune is fixed | It is cut short, with no bounces |
-| The $\text{mex}$ ripple | A tick per step, climbing in detuned whole tones and speeding up |
+| The $\text{mex}$ ripple | A tick per step, climbing in detuned whole tones and speeding up. Where the player takes the steps, every tick is the same |
 | Layers cancel at the altar | An implosive *thwip* |
 | The altar reaches $*0$ | Silence, then a deep clunk as the door unlatches. The drone drops an octave |
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| A jam reaches the altar | The hum holds taut, without bounces, and uneven snags of tape break it |
 | The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. They never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks. If two altars hold the same layer, its voice runs higher and faster |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.

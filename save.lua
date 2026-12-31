@@ -10,8 +10,7 @@ end
 -- not finished. Older saves have a number instead of that name, which counted wins of whichever room was last then.
 function save.unpack(text, rooms)
     -- The Real Test was the last room before Knock. Whoever had reached it or beaten it keeps that.
-    -- Either Way came just before Mind the Gap.
-    local name, last = (text or ""):gsub("The Real Test", "Knock"):gsub("Either Way", "Mind the Gap"):match("^([%a ]+)\n([%w ]+)\n$")
+    local name, last = (text or ""):gsub("The Real Test", "Knock"):match("^([%a ]+)\n([%w ]+)\n$")
     local index, finished = 1, nil
     local function check(i, room)
         if room.name == name then index = i or 1 end

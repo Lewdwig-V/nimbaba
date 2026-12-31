@@ -8,7 +8,7 @@ local TAU = 2 * math.pi
 
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
-    drone = 0.09, bus = 0.13, bounce = 0.035, snag = 0.1, -- bus and bounce: all their voices together
+    drone = 0.09, bus = 0.13, bounce = 0.035, -- bus and bounce: all their voices together
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03, live0 = 0.06,
 }
@@ -18,7 +18,6 @@ local HOLD, BLEND = { 60, 120 }, 20 -- how long a drone plays before the next, a
 
 local sources, undos = {}, {}
 local last = "click"
-local stuck, snagWait = false, 0 -- stuck: a jam feeds an altar
 local ducked, voices = 0, {} -- voices: how many altars hold each layer
 local bag, drone, coming, blend, hold = {}, nil, nil, 0, 0 -- drones left in the shuffle, the one playing, the next one
 local moods = {} -- by layer: when an altar's voice bounces next, and how loud its hum is now and is heading for
@@ -135,19 +134,6 @@ function sound.build()
         end
     end
 
-    -- A jam: tape that catches and slips, never evenly.
-    for version = 1, 3 do
-        local starts, at = {}, 0
-        for i = 1, 4 + version do starts[i] = at at = at + 0.025 + rng:random() ^ 2 * 0.13 end
-        data["snag" .. version] = synth(at + 0.05, function(t)
-            local sum = 0
-            for i, start in ipairs(starts) do
-                sum = sum + 0.45 * burst(260, t - start) + 0.3 * ring(150 + 23 * i, 90, t - start)
-            end
-            return sum
-        end)
-    end
-
     -- A rune that can't change is cut short. One that can also bounces, quieter and quicker each time. The bounces
     -- must stay too far apart to blur into a note.
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
@@ -170,7 +156,7 @@ function sound.build()
 
     local reversed = {}
     for name, d in pairs(data) do
-        if not name:match("^drone") and not name:match("^bus") and not name:match("^bounce") and not name:match("^snag") then
+        if not name:match("^drone") and not name:match("^bus") and not name:match("^bounce") then
             local n = math.min(d:getSampleCount(), math.floor(0.15 * RATE))
             reversed[name] = synth(n / RATE, function(t)
                 local i = math.floor(t * RATE + 0.5)
@@ -255,9 +241,8 @@ end
 
 -- The bus sounds while any altar still holds layers, with a voice for each. Two altars holding the same one drive
 -- its voice higher and faster.
--- jam: some altar is fed by a jammed rune. The hum holds taut, and only the snags break it.
-function sound.residue(altars, jam)
-    voices, stuck = {}, jam
+function sound.residue(altars)
+    voices = {}
     for _, value in ipairs(altars) do
         for _, layer in ipairs({ 1, 2, 4, 8 }) do
             if graph.has(value, layer) then voices[layer] = (voices[layer] or 0) + 1 end
@@ -298,9 +283,9 @@ function sound.update(dt)
         -- The hum swells and sinks, and bounces come when they like: at times in a flurry, at times not for a while.
         if math.abs(mood.to - mood.hum) < 0.02 then mood.to = between(0.35, 1) end
         mood.hum = mood.hum + (mood.to > mood.hum and 1 or -1) * math.min(0.15 * dt, math.abs(mood.to - mood.hum))
-        sources["bus" .. layer]:setVolume(share * VOLUME.bus * (stuck and 0.6 or mood.hum))
+        sources["bus" .. layer]:setVolume(share * VOLUME.bus * mood.hum)
         mood.wait = mood.wait - dt
-        if many and on and not stuck and mood.wait <= 0 then
+        if many and on and mood.wait <= 0 then
             local version = love.math.random(BOUNCES)
             local source = sources["bounce" .. layer .. version]
             mood.loud = between(0.5, 1)
@@ -312,15 +297,6 @@ function sound.update(dt)
         for version = 1, BOUNCES do
             sources["bounce" .. layer .. version]:setVolume(share * VOLUME.bounce * (mood.loud or 1))
         end
-    end
-    snagWait = snagWait - dt
-    if stuck and on and snagWait <= 0 then
-        local source = sources["snag" .. love.math.random(3)]
-        source:stop()
-        source:setPitch(between(0.85, 1.1))
-        source:setVolume(VOLUME.snag * between(0.5, 1))
-        source:play()
-        snagWait = between(1.5, 5)
     end
     ducked = math.max(0, ducked - dt)
 end

@@ -32,7 +32,7 @@ Run the test after every change.
 ## Rules
 
 - **No words in the game.** No hints, labels or numerals either; tally marks give the room's number. The only letters are on keycaps in the controls box, and in the invented script.
-- **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first.
+- **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first. There the order of the turns matters too, but only one setting may open the room.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
 - **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
@@ -42,7 +42,7 @@ Run the test after every change.
 ## Adding a room
 
 1. Answer the questions under "Checking a Room" in `DESIGN.md`.
-2. Add the file to `levels/`, with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
+2. Add the file to `levels/`, with `shapes` for what the runes of any loop show at the start, and with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
 3. Add it to `levels/init.lua` or `levels/second.lua`, and to `test.lua`. If it is in the order, add it to the table in `DESIGN.md`.
 4. Play it through, by hand or with real clicks.
 

@@ -43,7 +43,7 @@ Run the test after every change.
 
 1. Answer the questions under "Checking a Room" in `DESIGN.md`.
 2. Add the file to `levels/`, with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
-3. Add it to `levels/init.lua` and `test.lua`. Add it to the table in `DESIGN.md`.
+3. Add it to `levels/init.lua` and `test.lua`. If it is in the order, add it to the table in `DESIGN.md`.
 4. Play it through, by hand or with real clicks.
 
 Saves hold a room's name, so renaming a room sends players who had reached it back to the first. Renaming the last room also forgets that players beat it. If a room has to go, map its name in `save.lua`, as for The Real Test.

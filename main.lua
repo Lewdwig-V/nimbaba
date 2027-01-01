@@ -40,8 +40,8 @@ local LOOK = {
     },
     -- The secret rooms, which have cracks and teeth instead of marks.
     secret = {
-        dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.72, 0.3, 0.27 }, paint = { 0.35, 0.1, 0.11 },
-        floor = { 0.27, 0.045, 0.06 },
+        dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.9, 0.58, 0.5 }, paint = { 0.35, 0.1, 0.11 },
+        floor = { 0.27, 0.045, 0.06 }, teeth = { 0.42, 0.09, 0.1 },
     },
 }
 
@@ -53,6 +53,7 @@ local places = {}      -- by world: the number of the room that the overworld's 
 local leaving          -- the world whose altar the player is going through
 local live             -- the runes in this room that can ever change
 local look = LOOK[1]   -- the one this room has
+local teeth            -- in a secret room
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
@@ -218,6 +219,7 @@ end
 local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
     look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or world]
+    teeth = nil
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
@@ -1364,19 +1366,71 @@ local function drawCrack(seed, x, y, angle, length)
     end
 end
 
-local function drawTeeth()
+-- Worked out as a secret room opens. Teeth reach into it only where nothing is in their way, however the pivots point.
+-- Each is its left edge, width, whether it is an upper one, and how far it goes in and out.
+local function growTeeth()
+    local room = { {}, {} } -- by column: how much is free above, and below
+    local function keep(x, y, r)
+        for cx = math.floor(x - r), math.ceil(x + r) do
+            room[1][cx] = math.min(room[1][cx] or H, y - r)
+            room[2][cx] = math.min(room[2][cx] or H, H - y - r)
+        end
+    end
+    local function along(a, b)
+        local x1, y1 = center(a)
+        local x2, y2 = center(b)
+        for i = 0, 40 do keep(x1 + (x2 - x1) * i / 40, y1 + (y2 - y1) * i / 40, 4) end
+    end
+    for _, pos in pairs(level.nodes) do local x, y = center(pos) keep(x, y, 9) end
+    for _, b in ipairs(level.bridges) do
+        local from = level.nodes[b[1]]
+        for _, pos in ipairs(b.via or {}) do along(from, pos) from = pos end
+        along(from, level.nodes[b[2]])
+    end
+    for _, altar in ipairs(level.altars) do
+        local x, y = center(altar.pos)
+        keep(x, y, 26) -- it grows as it opens
+        for _, name in ipairs(altar.inputs) do along(level.nodes[name], altar.pos) end
+    end
+    for i, p in ipairs(level.pivots) do
+        local x, y = center(p.pos)
+        keep(x, y, 11)
+        along(level.nodes[p.from], p.pos)
+        for dir = 1, 4 do
+            local target = graph.target(level, i, dir)
+            if target then along(p.pos, level.nodes[target]) end
+        end
+    end
+    for x = 0, #level.name * 8 do keep(3 + x, 187, 2) end -- the name
+    teeth = {}
     local x, i = 0, 0
     while x < W do
         i = i + 1
-        local width = 8 + math.floor(fixed(i) * 7)
-        for side = 0, 1 do
-            local length = 4 + math.floor(fixed(i + side * 90) * 8)
-            for row = 0, length do
-                local w = math.max(1, math.floor((1 - row / length) * width))
-                love.graphics.rectangle("fill", x + math.floor((width - w) / 2), side == 0 and row or H - 1 - row, w, 1)
-            end
+        local width = math.min(W - x, 10 + math.floor(fixed(i) * 9))
+        for side = 1, 2 do
+            local length = 10 + math.floor(fixed(i + side * 90) * 12)
+            for cx = x, x + width do length = math.min(length, math.floor((room[side][cx] or H) - 2)) end
+            -- The jaws curve, and close at the corners.
+            local out = 6 + math.floor(math.sin((x + width / 2) / W * math.pi) * 16 + fixed(i * side) * 5)
+            teeth[#teeth + 1] = { x, width, side == 1, math.max(0, length), out }
         end
         x = x + width
+    end
+end
+
+-- Drawn twice: on the canvas, which cuts off what is outside it, and around it, where there is space.
+local function drawTeeth(shade)
+    for _, t in ipairs(teeth) do
+        local x, width, upper, into, out = unpack(t)
+        local function bar(row, left, w, color)
+            love.graphics.setColor(color[1] * shade, color[2] * shade, color[3] * shade)
+            love.graphics.rectangle("fill", left, upper and row or H - 1 - row, w, 1)
+        end
+        for row = -out - 7, -out - 1 do bar(row, x, width, look.floor) end
+        for row = -out, into - 1 do
+            local w = math.max(1, math.floor((into - row) / (into + out) * width))
+            bar(row, x + math.floor((width - w) / 2), w, look.teeth)
+        end
     end
 end
 
@@ -1389,7 +1443,11 @@ local function drawFloor()
             local down = i % 2 == 0
             drawCrack(seed + i * 17, (i + 0.2 + fixed(seed + i) * 0.6) * W / 6, down and 0 or H, down and 1.57 or -1.57, 60 + fixed(seed - i) * 70)
         end
-        return drawTeeth()
+        -- No crack runs behind the name, which is hard enough to read.
+        love.graphics.setColor(look.dark)
+        love.graphics.rectangle("fill", 0, 184, #level.name * 8 + 6, H - 184)
+        if not teeth then growTeeth() end
+        return drawTeeth(1)
     end
     for gx = 0, level.w - 1 do
         for gy = 0, level.h - 1 do
@@ -1645,13 +1703,21 @@ function love.draw()
     drawTitle()
     drawHold()
     love.graphics.setCanvas()
-    -- Around the room, the dark goes on, or what the teeth grow from. It shows once the iris has reached the edge.
-    local around, open = look.marks and look.dark or look.floor, math.max(0, iris() * 3 - 2)
+    -- Around the room, the dark goes on. It shows once the iris has reached the edge.
+    local around, open = look.dark, math.max(0, iris() * 3 - 2)
     love.graphics.clear(around[1] * open, around[2] * open, around[3] * open)
     love.graphics.setColor(1, 1, 1)
     local vx, vy, scale, buttons = viewport()
     if won and won > PULSE and won < PULSE + 0.3 then
         vx = vx + math.floor(math.sin(won * 70) * 1.5 + 0.5) * scale
+    end
+    if teeth then
+        love.graphics.push()
+        love.graphics.translate(vx, vy)
+        love.graphics.scale(scale)
+        drawTeeth(open)
+        love.graphics.pop()
+        love.graphics.setColor(1, 1, 1)
     end
     love.graphics.draw(canvas, vx, vy, 0, scale, scale)
     drawButtons(buttons)

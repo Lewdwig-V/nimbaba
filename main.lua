@@ -20,7 +20,7 @@ local TICK, FLASH = 0.2, 0.5
 local PULSE, IRIS, NEXT, IRIS_TIME = 0.5, 1.7, 2.6, 0.6
 
 local CONTROLS_Y = 178
-local CONTROLS_TIME = 11 -- how long the controls show when the game starts
+local CONTROLS_TIME = 11 -- how long the controls show in the first world's first room, and nowhere else
 local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
@@ -92,7 +92,7 @@ local beaten = {}      -- by later world: the names of its last room and secret 
 local unlocked = {}    -- by later world: the names of the secret rooms that K leads to, with commas
 local keyed            -- when this room got its K, if it just did
 local saving = true    -- off while trying out one room
-local helpUntil = CONTROLS_TIME -- when the controls slide away
+local helpUntil = 0 -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
 local escHeld = 0      -- seconds Esc has been held
 local won              -- seconds since the altar emptied, nil until then; stays at IRIS until the player leaves
@@ -628,7 +628,7 @@ local function slideAtCursor(step)
     return true
 end
 
--- Open the game at a room, or without one in the overworld. The game's name comes first and, for new players, the controls.
+-- Open the game at a room, or without one in the overworld. The game's name comes first.
 local function start(i)
     if i then
         enterRoom(i)
@@ -636,7 +636,7 @@ local function start(i)
         roomIndex = place(world)
         enterOverworld()
     end
-    helpUntil = (i or 1) == 1 and CONTROLS_TIME or 0
+    helpUntil = level == WORLDS[1].rooms[1] and CONTROLS_TIME or -math.huge -- time starts below 0, for the logo
     if level.name or not i then entered, time = -LOGO, -LOGO end
 end
 
@@ -1871,7 +1871,7 @@ local function drawSign()
     drawScript(level.name, 1, 1, look.sign, x, y + 12)
 end
 
--- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
+-- The one place letters appear: keycaps, briefly, in the very first room or when a key that does nothing is pressed.
 local function drawControls()
     if touching then return end
     local away = math.max(time - helpUntil, won and won ~= IRIS and won or 0) * 4

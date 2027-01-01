@@ -28,20 +28,36 @@ function save.unpack(text, rooms)
     return index, finished, found
 end
 
--- How far a save has come in its world: the rooms the player can go back to, those they have done, how many of its
+-- How far a save has come in its world: whether its last room is beaten, the rooms the player can go back to, those they have done, how many of its
 -- secret rooms they have yet to beat, and whether they have met one.
 function save.progress(text, rooms)
     local at, finished, found = save.unpack(text, rooms)
     local function has(list, room) return list and ("," .. list .. ","):find("," .. room.name .. ",", 1, true) ~= nil end
     -- The first world's save only has one name, and its secret comes after its last room.
     local over = rooms.secret and finished or has(finished, rooms[#rooms])
-    local all = { reach = over and #rooms or at, done = over and #rooms or at - 1, left = 0, met = false }
+    local all = { over = over and true or false, reach = over and #rooms or at, done = over and #rooms or at - 1, left = 0, met = false }
     for _, room in ipairs(rooms.secrets or { rooms.secret }) do
         local beat = has(finished, room)
         all.left = all.left + (beat and 0 or 1)
         all.met = all.met or beat or has(found, room) or false
     end
     return all
+end
+
+-- The world last played, and the altars of the overworld that the player has been shown, as a set of numbers. Older
+-- saves only have the world.
+function save.packWhere(last, seen)
+    local all = {}
+    for n in pairs(seen) do table.insert(all, n) end
+    table.sort(all)
+    return (last or "") .. "\n" .. table.concat(all, ",") .. "\n"
+end
+
+function save.unpackWhere(text)
+    local last, list = (text or ""):match("^(%d*)\n?([%d,]*)")
+    local seen = {}
+    for n in list:gmatch("%d+") do seen[tonumber(n)] = true end
+    return tonumber(last), seen
 end
 
 return save

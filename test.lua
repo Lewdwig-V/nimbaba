@@ -349,12 +349,48 @@ for i in ipairs(third.secrets) do assert(ways[i], "no painting leads to secret r
 local pivot = third[2].pivots[1].pos
 for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[2] or nil)) end
 
--- The overworld is solved as it stands, with an altar for each world.
+-- The overworld is solved however much of it is open. Each world's altar is fed by two runes that are its number, and a
+-- part that opens later never changes the runes before it.
 local overworld = require("levels.overworld")
-local _, doors = graph.evaluate(overworld, {})
-assert(graph.solved(doors) and #overworld.pivots == 0)
-for i = 1, 3 do assert(overworld.altars[i].world == i) end
-assert(#overworld.altars == 4 and not overworld.altars[4].world)
+local before = {}
+for open = 1, #overworld.parts do
+    local which = {}
+    for w = 1, open do which[w] = true end
+    overworld.grow(which)
+    for _, b in ipairs(overworld.bridges) do assert(overworld.nodes[b[1]] and overworld.nodes[b[2]], "an arrow to nothing") end
+    local runes, doors, _, looks = graph.evaluate(overworld, {})
+    local all = {}
+    for name in pairs(runes) do table.insert(all, name) end
+    assert(graph.solved(doors) and not next(graph.step(looks, runes, all)) and #overworld.altars == open + 1)
+    for w = 1, open do
+        local altar = overworld.altars[w]
+        assert(altar.world == w and #altar.inputs == 2)
+        for _, name in ipairs(altar.inputs) do assert(runes[name] == w, name .. " is not its world's number") end
+    end
+    for name, rune in pairs(before) do assert(runes[name] == rune) end
+    before = runes
+    local grows = {}
+    for _, names in ipairs(overworld.parts[open].grows) do for _, name in ipairs(names) do grows[name] = true end end
+    for name in pairs(open > 1 and overworld.parts[open].nodes or {}) do assert(grows[name], name .. " never appears") end
+end
+
+-- What opens when. Nobody loses a world that they have been in, or have been shown.
+local function opens(want, seen, last, ...)
+    local progress = {}
+    for w, p in ipairs({ ... }) do progress[w] = { done = p[1], reach = math.min(15, p[1] + 1), over = p[1] == 15, met = p[2] } end
+    local open, got = overworld.opened(progress, seen, last), ""
+    for w = 0, #overworld.parts do got = got .. (open[w] and w or "") end
+    assert(got == want, "opens " .. got .. ", not " .. want)
+end
+opens("1", {}, nil, { 0 }, { 0 }, { 0 })
+opens("01", {}, 1, { 1 }, { 0 }, { 0 })
+opens("01", {}, 1, { 14 }, { 0 }, { 0 })
+opens("012", {}, 1, { 15 }, { 0 }, { 0 })
+opens("0123", {}, 2, { 15 }, { 15 }, { 0 })
+opens("012", {}, 1, { 3 }, { 4 }, { 0 })
+opens("123", {}, 3, { 0 }, { 0 }, { 0 })
+opens("0123", {}, 1, { 1 }, { 0 }, { 0, true })
+opens("0123", { [0] = true, [2] = true, [3] = true }, 1, { 0 }, { 0 }, { 0 })
 
 -- The switchboard's arrows can be turned to every world and room: three ways for the first, and four for the others.
 local board = require("levels.switchboard")
@@ -366,6 +402,13 @@ for i, ways in ipairs({ 3, 4, 4 }) do
         if target ~= board.pivots[i].from then count = count + 1 end
     end
     assert(count == ways)
+end
+-- The first arrow points at nothing where a world isn't open.
+for w, dir in ipairs({ 4, 1, 3 }) do
+    assert(graph.target(board, 1, dir) == "W" .. w)
+    board.nodes["W" .. w] = nil
+    assert(not graph.target(board, 1, dir), "the switchboard points past world " .. w)
+    board.nodes["W" .. w] = board.ways[w]
 end
 
 -- Twin Echoes starts as DESIGN.md describes.
@@ -448,6 +491,17 @@ assert(room == 1 and finished == "Knock")
 -- Either Way came just before Mind the Gap.
 room = save.unpack("Either Way\n0\n", second)
 assert(second[room].name == "Mind the Gap")
+
+-- Where the player was last, with the altars they have seen. Older saves only have the world.
+for _, last in ipairs({ 1, 3, false }) do
+    local where, seen = save.unpackWhere(save.packWhere(last or nil, { [0] = true, [3] = true }))
+    assert(where == (last or nil) and seen[0] and seen[3] and not seen[2])
+end
+for text, want in pairs({ [""] = 0, ["2"] = 2, ["2\n"] = 2, ["\0?"] = 0 }) do
+    local where, seen = save.unpackWhere(text)
+    assert((where or 0) == want and not next(seen))
+end
+assert(not save.unpackWhere(nil))
 
 -- What the overworld and the switchboard show. A finished world's save used to go back to its first room.
 local p = save.progress(save.pack("Excuse Me", "You Are In My Light"), third)

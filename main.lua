@@ -33,7 +33,6 @@ local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
 local ORANGE = { 1, 0.55, 0.15 }
 local GOLD = { 0.95, 0.8, 0.35 }
-local RAIL = { 0.55, 0.3, 0.1 } -- orange, but behind everything
 local KEYCAP = { 0.6, 0.62, 0.7 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 -- Each world has a look, made only of what has no meaning: the dark, the shade of grey, the sign, and the marks on the
@@ -1281,13 +1280,13 @@ local function block(x, y, long, wide, up)
     love.graphics.rectangle("fill", x - long / 2, y - wide / 2, long, wide)
 end
 
--- A railway: rails, sleepers, a plate at each stop, and a buffer at each end. It never moves, so it holds still.
+-- A railway: rails, sleepers, a plate at each stop, and a buffer at each end. It never changes, so it is grey and holds still.
 local function drawTrack(s)
     local up = upright(s)
     local x1, y1 = center(s.stops[1])
     local x2, y2 = center(s.stops[#s.stops])
     local length = math.max(x2 - x1, y2 - y1)
-    love.graphics.setColor(RAIL)
+    love.graphics.setColor(look.grey)
     for at = 4, length - 4, 8 do
         block(x1 + (up and 0 or at), y1 + (up and at or 0), 2, 14, up)
     end

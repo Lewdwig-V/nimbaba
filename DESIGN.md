@@ -326,7 +326,7 @@ How they work for now:
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
 * **A rune that slides rides in a car,** clamped to a railway. The first version drew a bare rune and two thin lines. Its first player couldn't tell that it was a rail, and tried to drag the rune, which did nothing.
 * **Drag the car,** or click or tap a stop to bring it there, or the car to move it on by one. Where two tracks cross, the nearer car comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the car is let go.
-* **The car is bright orange and the rails are dark,** because the car is what you touch, and arrows have to stand out where they cross a track.
+* **The car is orange and the track is grey,** like everything else: orange is what you can move, and grey never changes.
 
 Ask the players what will happen before they slide, and why it did afterwards.
 

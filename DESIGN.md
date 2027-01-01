@@ -323,6 +323,7 @@ Some runes sit on a short track, and the player slides them along it. An orange 
 How they work for now:
 
 * **A car can stop on every tile its track covers.** At first it was every second tile, and the first player tried the one between.
+* **No arrow may run over a pivot or an altar,** wherever the cars are. The first version of room 2 had one on top of another. The test checks it.
 * **Runes don't pass through each other,** and a car is longer than a tile, so it can't stop right next to one. Its own arrow would have no room either. That makes order matter without a loop: room 3 can't be solved by putting each piece right once. A car that can't move bumps into what is in its way and falls back.
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
 * **A rune that slides rides in a car,** clamped to a railway. The first version drew a bare rune and two thin lines. Its first player couldn't tell that it was a rail, and tried to drag the rune, which did nothing.

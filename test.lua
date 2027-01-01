@@ -206,10 +206,43 @@ end
 for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
 local third = require("levels.third")
+-- However far an arrow can reach, with every car out of its way, it may not run over a pivot or an altar: two arrows
+-- drawn on top of each other can't be told apart.
+local function checkArrows(level, name)
+    local at, riding, rails = {}, {}, {}
+    for _, s in ipairs(level.sliders or {}) do
+        riding[s.node] = true
+        for _, pos in ipairs(s.stops) do rails[pos[1] .. "," .. pos[2]] = true end
+    end
+    for node, pos in pairs(level.nodes) do if not riding[node] then at[pos[1] .. "," .. pos[2]] = "rune" end end
+    for _, p in ipairs(level.pivots) do at[p.pos[1] .. "," .. p.pos[2]] = "a pivot" end
+    for _, a in ipairs(level.altars) do at[a.pos[1] .. "," .. a.pos[2]] = "an altar" end
+    local function check(from, dir)
+        local x, y, over = from[1], from[2], nil
+        while x >= 0 and x < level.w and y >= 0 and y < level.h do
+            x, y = x + graph.STEP[dir][1], y + graph.STEP[dir][2]
+            local key = x .. "," .. y
+            if at[key] == "rune" or rails[key] then assert(not over, name .. " has an arrow over " .. (over or "")) end
+            if at[key] == "rune" then return end
+            over = over or at[key]
+        end
+    end
+    for _, p in ipairs(level.pivots) do
+        local from = level.nodes[p.from]
+        for dir, step in ipairs(graph.STEP) do
+            if step[1] * (from[1] - p.pos[1]) + step[2] * (from[2] - p.pos[2]) <= 0 then check(p.pos, dir) end
+        end
+    end
+    for _, s in ipairs(level.sliders or {}) do
+        if s.dir then for _, pos in ipairs(s.stops) do check(pos, s.dir) end end
+    end
+end
+
 -- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
 -- each piece once to where it belongs is not enough, in any order.
-for i, turns in ipairs({ 1, 3, 4 }) do
+for i, turns in ipairs({ 1, 4, 4 }) do
     local level = third[i]
+    checkArrows(level, level.name)
     -- A car can stop on every tile that its track covers, or the picture would promise stops that aren't there.
     for _, slider in ipairs(level.sliders) do
         for k = 2, #slider.stops do

@@ -9,6 +9,7 @@ return {
         { pos = { 4, 3 }, inputs = { "P", "Q" }, world = 1 },
         { pos = { 13, 3 }, inputs = { "C", "A" }, world = 2 },
         { pos = { 9, 8 }, inputs = { "U", "V" }, world = 3 },
+        { pos = { 16, 9 }, inputs = {} }, -- to the switchboard, once there is a room to go back to
     },
     nodes = {
         P = { 1, 3 }, P0 = { 1, 6 }, Q = { 7, 3 }, Q0 = { 7, 6 },

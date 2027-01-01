@@ -189,7 +189,14 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 
 **The overworld is a machine that wakes up.** What surrounds a closed world is grey and still. Clearing World 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and is quick on every later visit.
 
-**Choosing a room to go back to is a puzzle too,** not a list: each cleared world gets a small room whose arrows choose the way out, using only the rules that world has taught.
+**The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. A fourth altar in the overworld leads there, gray and shut until a room has been beaten.
+
+* **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
+* **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
+* **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
+* **Teeth** stand for its secret rooms, and look like those inside them: still under the gum until found, red once found, gold once beaten. The true ending needs every secret, so a player has to be able to see what is missing.
+* **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
+* **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not.
 
 **Big rooms** need care, or they feel like work:
 
@@ -475,7 +482,7 @@ Left out:
 
 **Hinting that something is left:**
 
-* Never a count. A world's altar in the overworld has sockets in its frame, and they sit loose until its secrets are found.
+* The switchboard shows how many secrets each world has, and which are found or beaten. It never says where to look.
 * Seen, never only heard. Sound may repeat it.
 * Only inside the game.
 

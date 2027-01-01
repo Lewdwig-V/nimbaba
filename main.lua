@@ -5,7 +5,11 @@ local sound = require("sound")
 local touch = require("touch")
 
 local OVERWORLD = require("levels.overworld")
-local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.second"), file = "second" } }
+local WORLDS = {
+    { rooms = rooms, file = "save" },
+    { rooms = require("levels.second"), file = "second" },
+    { rooms = require("levels.third"), file = "third" },
+}
 
 local W, H = 320, 200
 local TILE -- pixels, set by each room
@@ -20,6 +24,7 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
+local BUMP = 0.8 -- how far a bead gets towards what is in its way, in stops: until they touch
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -37,6 +42,10 @@ local LOOK = {
     {
         dark = { 0, 0.05, 0.075 }, grey = { 0.25, 0.4, 0.47 }, sign = { 0.48, 0.68, 0.72 }, paint = { 0.11, 0.27, 0.33 },
         floor = { 0.07, 0.21, 0.26 }, marks = { -2, 0, -1, -1, 0, 0, 1, 1, 2, 0 }, -- a ripple
+    },
+    {
+        dark = { 0.05, 0.02, 0.085 }, grey = { 0.38, 0.32, 0.5 }, sign = { 0.66, 0.58, 0.78 }, paint = { 0.23, 0.16, 0.34 },
+        floor = { 0.19, 0.12, 0.29 }, marks = { -1, 1, 0, 0, 1, -1 }, -- a tick
     },
     -- The secret rooms, which have cracks and teeth instead of marks.
     secret = {
@@ -89,6 +98,8 @@ local zoom, panX, panY = 1, 0, 0 -- pan is in window units
 local pressed = {}     -- finger, or "mouse" -> the name of the button it is on
 local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
+local beads = {}        -- by slider: where its bead is drawn, in stops from the first, while it catches up with the real one
+local carry            -- the bead being dragged: { slider, id of the finger or "mouse", and more: see grab }
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
 local function zoomOut()
@@ -152,6 +163,7 @@ local function restore(b)
     local before = dirs
     dirs = { unpack(b.dirs) }
     if not level.shapes then return ripple() end
+    graph.place(level, dirs)
     flash = {}
     -- Everything comes back at once, so show which arrow was turned.
     for i in ipairs(dirs) do if dirs[i] ~= before[i] then flash["pivot" .. i] = { t = FLASH } end end
@@ -222,14 +234,16 @@ local function enterRoom(i, room, resume)
     teeth = nil
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
-    cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
-    dirs, history, future, flash, queue = {}, {}, {}, {}, {}
+    dirs, history, future, flash, queue = graph.start(level), {}, {}, {}, {}
+    graph.place(level, dirs)
+    local first = level.sliders and level.nodes[level.sliders[1].node]
+    cursor = { unpack(first or (level.pivots[1] or level.altars[world]).pos) }
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
     way = nil
+    beads, carry = {}, nil
     zoomOut()
-    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     live = graph.live(level)
     hops = {}
     for name in pairs(live) do
@@ -274,15 +288,15 @@ local function enterWorld(w)
     world, rooms = w, WORLDS[w].rooms
     love.filesystem.write("world", tostring(w)) -- where to start next time
     enterRoom(place(w), nil, kept[w] ~= nil)
+    if w == 1 and roomIndex == 1 and not finished then helpUntil = time + CONTROLS_TIME end -- its pivot is a player's first
 end
 
--- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, but not before a new
--- player has got past the first room.
+-- Whether R leads to the overworld, or back from it. It does where there is nothing to reset.
 local function leadsOut()
     if level == OVERWORLD then return true end
-    if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
+    if not saving or level == rooms.secret then return false end
     if coming[1] then return false end
-    for i, p in ipairs(level.pivots) do if dirs[i] ~= p.dir then return false end end
+    for i, at in ipairs(graph.start(level)) do if dirs[i] ~= at then return false end end
     -- A loop can rest in other shapes than it started with, although every arrow is back.
     if level.shapes then
         for name in pairs(level.nodes) do if shown[name] ~= home.shown[name] then return false end end
@@ -344,11 +358,63 @@ local function rotateAtCursor(step)
     end
 end
 
--- Open the game at a room, with its name first and, in the first room, the controls.
+-- Move slider i to a stop that it can get to. Where the player steps the ripples, it halts at the first stop that
+-- starts one: everything sees it pass.
+local function slideTo(i, to)
+    local n = #level.pivots + i
+    if not level.shapes then
+        dirs[n] = to
+        return ripple()
+    end
+    local all, hit = {}, {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    for p in ipairs(level.pivots) do hit[p] = graph.target(level, p, dirs[p]) end
+    cause, earlier = {}, nil
+    while dirs[n] ~= to and not coming[1] do
+        dirs[n] = dirs[n] + (to > dirs[n] and 1 or -1)
+        coming = graph.step(graph.look(level, dirs), shown, all)
+    end
+    for p in ipairs(level.pivots) do cause[p] = graph.target(level, p, dirs[p]) ~= hit[p] end
+end
+
+-- Slide the rune under the cursor one stop, or bring the one in this slot here. Returns whether there is a slot.
+local function slideAtCursor(step)
+    local found
+    for i, s in ipairs(level.sliders or {}) do
+        for at, stop in ipairs(s.stops) do
+            if stop[1] == cursor[1] and stop[2] == cursor[2] then
+                -- Where slots cross, the rune that is there goes first, or else the one that is fewer stops away.
+                local far = math.abs(at - dirs[#level.pivots + i])
+                if not found or far < found[3] then found = { i, at, far } end
+            end
+        end
+    end
+    if not found then return false end
+    if coming[1] then helpUntil = time + HELP_TIME return true end
+    local i, to, far = unpack(found)
+    local s, n = level.sliders[i], #level.pivots + i
+    if far == 0 then to = to + step end
+    if not s.stops[to] or not graph.free(level, i, dirs[n], to) then
+        beads[i] = dirs[n] + (to > dirs[n] and 1 or -1) * (s.stops[to] and BUMP or 0.1) -- it lunges, and falls back
+        return true
+    end
+    remember()
+    slideTo(i, to)
+    cursor, focus = { unpack(s.stops[dirs[n]]) }, { unpack(s.stops[dirs[n]]) }
+    sound.play("clack")
+    return true
+end
+
+-- Open the game at a room, or without one in the overworld. The game's name comes first and, for new players, the controls.
 local function start(i)
-    enterRoom(i)
-    helpUntil = i == 1 and CONTROLS_TIME or 0
-    if level.name then entered, time = -LOGO, -LOGO end
+    if i then
+        enterRoom(i)
+    else
+        roomIndex = 1
+        enterOverworld()
+    end
+    helpUntil = (i or 1) == 1 and CONTROLS_TIME or 0
+    if level.name or not i then entered, time = -LOGO, -LOGO end
 end
 
 local function eraseSave()
@@ -357,9 +423,9 @@ local function eraseSave()
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
         for _, w in ipairs(WORLDS) do love.filesystem.write(w.file, save.pack(w.rooms[1].name)) end
-        love.filesystem.write("world", "1")
+        love.filesystem.write("world", "")
     end
-    start(1)
+    start(not saving and 1 or nil)
 end
 
 -- Fill the screen with a borderless window, or go back to an ordinary one. On Windows, LÖVE's own is exactly as big as
@@ -416,29 +482,59 @@ function love.load(args)
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
-    local first, _ = 1
+    local first, _ = not saving and 1 or nil
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
-        for _, file in ipairs({ "save", "second", "world" }) do
+        for _, file in ipairs({ "save", "second", "third", "world" }) do
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
-        first, finished = place(1)
+        _, finished = place(1)
         _, beaten = place(2)
-        if love.filesystem.read("world") == "2" then
-            world, rooms = 2, WORLDS[2].rooms
-            first = place(2)
+        local last = tonumber((love.filesystem.read("world")))
+        if WORLDS[last or 0] then
+            world, rooms = last, WORLDS[last].rooms
+            first = place(last)
         end
     end
     start(first)
+end
+
+-- Let the beads catch up with their runes. Returns whether one is being held.
+local function settleBeads(dt)
+    for i in ipairs(level.sliders or {}) do
+        local at = dirs[#level.pivots + i]
+        if not (carry and carry.i == i and carry.slipped) then beads[i] = at + ((beads[i] or at) - at) * math.max(0, 1 - dt * 16) end
+    end
+    return carry ~= nil
+end
+
+-- Go where the door leads.
+-- shortcut: after its last room the first world starts again, upgrade when the second is finished
+local function moveOn()
+    helpUntil = 0
+    if level == OVERWORLD then
+        enterWorld(leaving)
+    elseif secret() then
+        enterRoom(roomIndex, nil, true)
+    elseif saving and roomIndex == #rooms and world == 1 then
+        start(1)
+    elseif saving and roomIndex == #rooms then
+        kept[world] = nil
+        enterOverworld()
+    else
+        enterRoom(roomIndex % #rooms + 1)
+    end
 end
 
 function love.update(dt)
     sound.update(dt)
     time = time + dt
     entered = entered + dt
+    if entered >= 0 and not level.name then entered = math.max(entered, TITLE) end -- no name to show
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
+    local held = settleBeads(dt)
 
     -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
     local before = escHeld
@@ -523,23 +619,8 @@ function love.update(dt)
         elseif won > IRIS then
             won = won + dt
         end
-        -- shortcut: after its last room the first world starts again, upgrade when the second is finished
-        if won >= NEXT then
-            helpUntil = 0
-            if level == OVERWORLD then
-                enterWorld(leaving)
-            elseif secret() then
-                enterRoom(roomIndex, nil, true)
-            elseif saving and roomIndex == #rooms and world == 1 then
-                start(1)
-            elseif saving and roomIndex == #rooms then
-                kept[world] = nil
-                enterOverworld()
-            else
-                enterRoom(roomIndex % #rooms + 1)
-            end
-        end
-    elseif graph.solved(shown) and not queue[1] and not coming[1] then
+        if won >= NEXT then moveOn() end
+    elseif graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
         won = 0
         helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
@@ -549,7 +630,7 @@ function love.update(dt)
             next, finished = roomIndex, level.name
         elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
-        elseif saving and (next == 1 or secret()) and not hasBeaten(level) then
+        elseif saving and world == 2 and (next == 1 or secret()) and not hasBeaten(level) then
             beaten = (beaten and beaten .. "," or "") .. level.name
         end
         if secret() then next = roomIndex end
@@ -598,8 +679,18 @@ local function hideControls()
     if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
+-- Let go. A whole drag is one turn to undo, and none if the bead is back where it was.
+local function drop()
+    if carry.saved and dirs[#level.pivots + carry.i] == carry.home then
+        table.remove(history)
+        future = carry.future
+    end
+    carry = nil
+end
+
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
+    if carry then drop() end
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     -- Browsers have their own way to fill the screen.
     if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
@@ -635,9 +726,9 @@ function love.keypressed(key)
             if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
-        if not leaveBy(cursor[1], cursor[2]) then rotateAtCursor(1) end
+        if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(1) then rotateAtCursor(1) end
     elseif key == "q" then
-        rotateAtCursor(-1)
+        if not slideAtCursor(-1) then rotateAtCursor(-1) end
     elseif key == "z" and #history > 0 then
         table.insert(future, board())
         sound.undo(level.shapes and "clack" or nil) -- the last sound may have been a step, which goes back differently
@@ -722,7 +813,52 @@ end
 local function turnAt(x, y, step)
     if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
     cursor, focus = { x, y }, { x, y }
-    rotateAtCursor(step)
+    if not slideAtCursor(step) then rotateAtCursor(step) end
+end
+
+-- Where a window position is along a slot, in stops.
+local function along(s, mx, my)
+    local vx, vy, scale = viewport()
+    local p = { ((mx - vx) / scale - OX) / TILE - 0.5, ((my - vy) / scale - OY) / TILE - 0.5 }
+    local axis, at = s.stops[1][1] == s.stops[2][1] and 2 or 1, 1
+    for k = 1, #s.stops - 1 do
+        local a, b = s.stops[k][axis], s.stops[k + 1][axis]
+        at = at + math.max(0, math.min(1, (p[axis] - a) / (b - a)))
+    end
+    return at
+end
+
+-- Take hold of the bead on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
+local function grab(id, x, y, mx, my)
+    if coming[1] then return end
+    for i, s in ipairs(level.sliders or {}) do
+        local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
+        if pos[1] == x and pos[2] == y then
+            carry = { i = i, id = id, x = mx, y = my, home = at, off = at - along(s, mx, my), future = future }
+            return true
+        end
+    end
+end
+
+-- The bead follows the pointer as far as its way is free, and everything else sees it at the nearest stop.
+local function drag(mx, my)
+    local i, s, n = carry.i, level.sliders[carry.i], #level.pivots + carry.i
+    carry.slipped = true
+    local low, high = dirs[n], dirs[n]
+    while s.stops[low - 1] and graph.free(level, i, low, low - 1) do low = low - 1 end
+    while s.stops[high + 1] and graph.free(level, i, high, high + 1) do high = high + 1 end
+    local at = along(s, mx, my) + carry.off
+    beads[i] = math.max(math.max(1, low - BUMP), math.min(math.min(#s.stops, high + BUMP), at))
+    local to = math.max(low, math.min(high, math.floor(at + 0.5)))
+    if to == dirs[n] then return end
+    if not carry.saved then
+        remember()
+        carry.saved = true
+    end
+    slideTo(i, to)
+    cursor, focus = { unpack(s.stops[dirs[n]]) }, { unpack(s.stops[dirs[n]]) }
+    sound.play("clack")
+    if coming[1] then drop() end
 end
 
 local function pointAt(x, y)
@@ -749,18 +885,30 @@ function love.mousepressed(mx, my, button, istouch)
     for _, p in ipairs(level.pivots) do
         if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
     end
+    if carry then drop() end
+    if button == 1 and grab("mouse", x, y, mx, my) then
+        dragging = false
+        return
+    end
     if button <= 2 and x and not leaveBy(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
 function love.mousereleased(_, _, button, istouch)
     if istouch then return end
     dragging = false
+    if button == 1 and carry and carry.id == "mouse" then
+        local pos, slipped = level.nodes[level.sliders[carry.i].node], carry.slipped
+        drop()
+        if not slipped then turnAt(pos[1], pos[2], 1) end
+    end
     if button == 1 then pressed.mouse = nil end
 end
 
 -- Letting go outside the window may never be heard of, and the erase button must not stay held.
 function love.focus(focused)
-    if not focused then pressed, dragging = {}, false end
+    if focused then return end
+    pressed, dragging = {}, false
+    if carry then drop() end
 end
 
 function love.mousemoved(mx, my, dx, dy, istouch)
@@ -768,7 +916,9 @@ function love.mousemoved(mx, my, dx, dy, istouch)
     local name = buttonAt(mx, my)
     if name ~= pressed.mouse then pressed.mouse = nil end
     if won and won ~= IRIS or entered < TITLE then return end
-    if dragging then
+    if carry and carry.id == "mouse" then
+        if carry.slipped or math.max(math.abs(mx - carry.x), math.abs(my - carry.y)) > 3 then drag(mx, my) end
+    elseif dragging then
         panX, panY = panX + dx, panY + dy
     elseif name then
         pointAt()
@@ -799,6 +949,7 @@ local function tileNear(mx, my)
     for _, pos in pairs(level.nodes) do try(pos) end
     for _, altar in ipairs(level.altars) do try(altar.pos) end
     for _, p in ipairs(level.pivots) do try(p.pos) end
+    for _, s in ipairs(level.sliders or {}) do for _, pos in ipairs(s.stops) do try(pos) end end
     return bx, by
 end
 
@@ -809,9 +960,12 @@ function love.touchpressed(id, x, y)
     if name then return press(id, name) end
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
+    if carry then drop() end
     if won and won ~= IRIS or skipName() or fingers[2] then return end
     tap = { x, y, love.timer.getTime(), id }
-    pointAt(tileNear(x, y))
+    local tx, ty = tileNear(x, y)
+    pointAt(tx, ty)
+    grab(id, tx, ty, x, y)
 end
 
 function love.touchmoved(id, x, y)
@@ -829,6 +983,7 @@ function love.touchmoved(id, x, y)
     local ox, oy, before = spread()
     f[2], f[3] = x, y
     if won and won ~= IRIS or entered < TITLE then return end
+    if carry and carry.id == id then return drag(x, y) end
     if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
     zoomAt(ox, oy, nx, ny, after / before)
@@ -836,6 +991,7 @@ end
 
 function love.touchreleased(id, x, y)
     pressed[id] = nil
+    if carry and carry.id == id then drop() end
     for i, f in ipairs(fingers) do
         if f[1] == id then table.remove(fingers, i) break end
     end
@@ -1124,11 +1280,67 @@ local function drawPulse(tiles, along, from, to)
     end
 end
 
+-- An arrow that hits nothing: a stub from `a` to `b` pixels out. Dots lead on to where a rune could slide into view.
+local function drawStub(x, y, a, b, dir, stop, color)
+    local dx, dy = unpack(graph.STEP[dir])
+    stroke({ x + dx * a, y + dy * a, x + dx * b, y + dy * b }, color)
+    if not stop then return end
+    local ex, ey = center(stop)
+    love.graphics.setColor(color)
+    for at = 0, math.abs(ex - x) + math.abs(ey - y) - b - 4, 6 do -- from the far end, to land on the slot's own dot
+        local px, py = wobble(ex - dx * at, ey - dy * at)
+        love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)
+    end
+end
+
 local function drawPivot(x, y, color)
     love.graphics.setColor(color)
     love.graphics.circle("fill", x, y, 5)
     love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 2)
+end
+
+-- Where a slider's bead is drawn: a place in the room, between tiles while it moves.
+local function beadAt(i)
+    local stops = level.sliders[i].stops
+    local at = beads[i] or dirs[#level.pivots + i]
+    local a = math.max(1, math.min(#stops - 1, math.floor(at)))
+    local p, q, k = stops[a], stops[a + 1], at - a
+    return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
+end
+
+-- What a rune slides in: a slot with a dot at each stop, narrower than the ring, to leave room for everything else.
+-- It never changes, so it is grey and holds still.
+local function drawSlots()
+    love.graphics.setLineStyle("rough")
+    love.graphics.setLineWidth(2)
+    for _, style in ipairs({ "fill", "line" }) do
+        love.graphics.setColor(style == "fill" and look.dark or look.grey)
+        -- Each has its whole outline, even where two cross, or it would look as if a rune could turn the corner.
+        for _, s in ipairs(level.sliders or {}) do
+            local x1, y1 = center(s.stops[1])
+            local x2, y2 = center(s.stops[#s.stops])
+            love.graphics.rectangle(style, x1 - 7, y1 - 7, x2 - x1 + 14, y2 - y1 + 14, 7)
+        end
+    end
+    for _, s in ipairs(level.sliders or {}) do
+        for _, pos in ipairs(s.stops) do
+            local x, y = center(pos)
+            love.graphics.rectangle("fill", x - 1, y - 1, 2, 2)
+        end
+    end
+end
+
+-- What holds a rune that slides: an orange ring like a pivot's, big enough for a rune.
+local function drawBead(x, y, color)
+    love.graphics.setColor(look.dark)
+    love.graphics.circle("fill", x, y, 9)
+    local points = {}
+    for i = 0, 12 do
+        points[2 * i + 1] = math.floor(x + math.cos(i * math.pi / 6) * 8.5 + 0.5)
+        points[2 * i + 2] = math.floor(y + math.sin(i * math.pi / 6) * 8.5 + 0.5)
+    end
+    stroke(points, color)
 end
 
 -- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
@@ -1509,6 +1721,7 @@ local function drawRoom()
         frame = moving
     end
     drawPainting()
+    drawSlots()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
@@ -1543,8 +1756,7 @@ local function drawRoom()
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
-            local dx, dy = unpack(graph.STEP[dirs[i]])
-            stroke({ x + dx * 5, y + dy * 5, x + dx * 10, y + dy * 10 }, color)
+            drawStub(x, y, 5, 10, dirs[i], graph.reach(level, p.pos, dirs[i]), color)
         end
         if changing(p.from) then
             if target then
@@ -1555,14 +1767,33 @@ local function drawRoom()
         end
     end
 
+    -- The arrow that a rune that slides brings along.
+    for i, s in ipairs(level.sliders or {}) do
+        if s.dir then
+            local from, target = beadAt(i), graph.beam(level, level.nodes[s.node], s.dir)
+            if target then
+                drawBridge({ from, level.nodes[target] }, tint(able, s.node, target), 13)
+                if changing(s.node) then table.insert(pulses, { { from, level.nodes[target] }, phase, 20, 12 }) end
+            else
+                local x, y = center(from)
+                drawStub(x, y, 11, 19, s.dir, graph.reach(level, level.nodes[s.node], s.dir, i), able)
+            end
+        end
+    end
     frame = moving
 
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors
+    local riding = {}
+    for i, s in ipairs(level.sliders or {}) do riding[s.node] = i end
     for name, pos in pairs(level.nodes) do
-        local x, y = center(pos)
-        love.graphics.setColor(look.dark)
-        love.graphics.circle("fill", x, y, 11)
+        local x, y = center(riding[name] and beadAt(riding[name]) or pos)
+        if riding[name] then
+            drawBead(x, y, able)
+        else
+            love.graphics.setColor(look.dark)
+            love.graphics.circle("fill", x, y, 11)
+        end
         drawRune(name, x, y, paired[name])
     end
 
@@ -1586,6 +1817,13 @@ local function drawRoom()
         if won and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
     end
     local x, y = center(cursor)
+    for i, s in ipairs(level.sliders or {}) do
+        local pos = level.nodes[s.node]
+        if pos[1] == cursor[1] and pos[2] == cursor[2] then
+            x, y = center(beadAt(i))
+            return drawCursor(x, y, 15, 4)
+        end
+    end
     drawCursor(x, y, 10, 4)
 end
 

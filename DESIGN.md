@@ -211,23 +211,25 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 |---|---|
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
-| 3. Staring Contest | Closing a loop yourself. Of two runes that look at each other, only one can be the dot |
-| 4. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
-| 5. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
 | 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
 | 7. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
 | 8. Who Blinked | A loop is a step now, not the end: its dot builds a diamond next door. It has to be a dot before the loop closes |
-| 9. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way, and start the wrong way round |
+| 9. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way. The dot has to become the diamond |
 | 10. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
 | 11. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
 | 12. Cold Comfort | The ring a loop needs has to be a dot first, for just long enough |
 | 13. Six of One | Two altars, and one loop feeds both |
 | 14. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
-| 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is |
+| 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is. The last ripple runs through the whole knot |
 | Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
 | Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
-**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Mind the Gap on, that never works, in any order.
+**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Staring Contest on, that never works, in any order.
+
+**Big rooms end big.** A ripple is a button press for every step, so most stay short. The long ones are saved for the last turn of a few rooms, where they feel like a win: five steps in Odd Couple, six in Inside Job and nine in the boss.
 
 **What came before.** Ten rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed. Three were later built again, to be harder.
 

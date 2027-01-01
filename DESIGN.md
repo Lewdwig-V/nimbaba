@@ -118,8 +118,8 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop at rest. Tally marks show the room it leads to. Nothing is locked yet.
 
+* **The game starts here,** on a fresh save or after starting over, with the cursor on World 1. After that it opens in the world last played.
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
-* **Not in the first room,** until a player has got past it. Someone still working out what the keys do shouldn't end up in another world.
 
 #### The First World
 
@@ -159,7 +159,7 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | After the first room |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | From the start, for now |
 | 3 | Runes that slide and get in the way, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
 | 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |

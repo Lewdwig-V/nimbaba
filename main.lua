@@ -288,13 +288,13 @@ local function enterWorld(w)
     world, rooms = w, WORLDS[w].rooms
     love.filesystem.write("world", tostring(w)) -- where to start next time
     enterRoom(place(w), nil, kept[w] ~= nil)
+    if w == 1 and roomIndex == 1 and not finished then helpUntil = time + CONTROLS_TIME end -- its pivot is a player's first
 end
 
--- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, but not before a new
--- player has got past the first room.
+-- Whether R leads to the overworld, or back from it. It does where there is nothing to reset.
 local function leadsOut()
     if level == OVERWORLD then return true end
-    if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
+    if not saving or level == rooms.secret then return false end
     if coming[1] then return false end
     for i, at in ipairs(graph.start(level)) do if dirs[i] ~= at then return false end end
     -- A loop can rest in other shapes than it started with, although every arrow is back.
@@ -405,11 +405,16 @@ local function slideAtCursor(step)
     return true
 end
 
--- Open the game at a room, with its name first and, in the first room, the controls.
+-- Open the game at a room, or without one in the overworld. The game's name comes first and, for new players, the controls.
 local function start(i)
-    enterRoom(i)
-    helpUntil = i == 1 and CONTROLS_TIME or 0
-    if level.name then entered, time = -LOGO, -LOGO end
+    if i then
+        enterRoom(i)
+    else
+        roomIndex = 1
+        enterOverworld()
+    end
+    helpUntil = (i or 1) == 1 and CONTROLS_TIME or 0
+    if level.name or not i then entered, time = -LOGO, -LOGO end
 end
 
 local function eraseSave()
@@ -418,9 +423,9 @@ local function eraseSave()
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
         for _, w in ipairs(WORLDS) do love.filesystem.write(w.file, save.pack(w.rooms[1].name)) end
-        love.filesystem.write("world", "1")
+        love.filesystem.write("world", "")
     end
-    start(1)
+    start(not saving and 1 or nil)
 end
 
 -- Fill the screen with a borderless window, or go back to an ordinary one. On Windows, LÖVE's own is exactly as big as
@@ -477,17 +482,17 @@ function love.load(args)
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
-    local first, _ = 1
+    local first, _ = not saving and 1 or nil
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
         for _, file in ipairs({ "save", "second", "third", "world" }) do
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
-        first, finished = place(1)
+        _, finished = place(1)
         _, beaten = place(2)
         local last = tonumber((love.filesystem.read("world")))
-        if last and last > 1 and WORLDS[last] then
+        if WORLDS[last or 0] then
             world, rooms = last, WORLDS[last].rooms
             first = place(last)
         end
@@ -526,6 +531,7 @@ function love.update(dt)
     sound.update(dt)
     time = time + dt
     entered = entered + dt
+    if entered >= 0 and not level.name then entered = math.max(entered, TITLE) end -- no name to show
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
     local held = settleBeads(dt)

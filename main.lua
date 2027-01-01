@@ -159,20 +159,6 @@ local function answers(name, source)
     return at and stepped[source] and stepped[source] < at
 end
 
--- Whether this ripple is back at a board it has already shown. Then it never ends, and no pivot will turn again.
-local function endless()
-    local past = coming[1] and earlier
-    while past do
-        local same, next = #past.coming == #coming, {}
-        for _, change in ipairs(past.coming) do next[change[1]] = change[2] end
-        for _, change in ipairs(coming) do same = same and next[change[1]] == change[2] end
-        for name, value in pairs(shown) do same = same and past.shown[name] == value end
-        if same then return true end
-        past = past.earlier
-    end
-    return false
-end
-
 -- Whether time can move to this step, forward or back. While one is still playing, presses are dropped and not kept
 -- for later, or holding a key would run them together.
 local function canStep(to)
@@ -1541,9 +1527,9 @@ local function drawButtons(buttons)
     -- During a ripple, the step buttons take the orange from the pivots. Forward blinks with the pulses, but only until
     -- the first step: some ripples never end, and it must not urge players on for ever.
     local step = coming[1] and ORANGE or WHITE
-    -- Once one has come round again, undo does both instead: it is the way out.
-    local trapped = endless()
-    local blink = coming[1] and (trapped or not earlier) and flow == 0 and math.sin(strain * 4 * math.pi) < 0
+    -- Once one has come round again it never will, so undo does both instead: it is the way out. Unless a door opened.
+    local trapped = coming[1] and not way and laps() > 0
+    local blink = (trapped or coming[1] and not earlier) and flow == 0 and math.sin(strain * 4 * math.pi) < 0
     local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]

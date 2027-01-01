@@ -1,31 +1,71 @@
--- Where the worlds meet: a room that is already solved, with a way into each world through its altar.
--- The first is fed by two runes that match, and the second by a loop at rest.
--- shortcut: the third is open from the start and has nothing of its own, upgrade when World 2 opens it.
-return {
-    tile = 16,
-    w = 19,
-    h = 12,
-    altars = {
-        { pos = { 4, 3 }, inputs = { "P", "Q" }, world = 1 },
-        { pos = { 13, 3 }, inputs = { "C", "A" }, world = 2 },
-        { pos = { 9, 8 }, inputs = { "U", "V" }, world = 3 },
-        { pos = { 16, 9 }, inputs = {} }, -- to the switchboard, once there is a room to go back to
+-- Where the worlds meet: a room that is already solved, with a way into each world through its altar. It grows as worlds
+-- open. What isn't open yet isn't there at all, or players could count what is left.
+-- A new part only looks at older ones, so that it never changes a rune that players have seen.
+local OVERWORLD = { tile = 16, h = 12, pivots = {} }
+
+-- By world. A pair of dots, of diamonds, or of both feeds its altar, so the altars count the worlds.
+-- needs: the worlds to beat first. grows: the runes in the order that they appear. w: how wide the room is with it.
+OVERWORLD.parts = {
+    {
+        w = 19, needs = {}, grows = {},
+        altar = { pos = { 4, 3 }, inputs = { "P", "Q" } },
+        nodes = { P = { 1, 3 }, P0 = { 1, 6 }, Q = { 7, 3 }, Q0 = { 7, 6 } },
+        bridges = { { "P", "P0" }, { "Q", "Q0" } },
     },
-    nodes = {
-        P = { 1, 3 }, P0 = { 1, 6 }, Q = { 7, 3 }, Q0 = { 7, 6 },
-        C = { 10, 3 }, C0 = { 10, 0 }, A = { 16, 3 }, B = { 16, 6 }, Z = { 16, 0 },
-        U = { 6, 8 }, U0 = { 6, 11 }, V = { 12, 8 }, V0 = { 12, 11 },
+    {
+        w = 19, needs = { 1 }, grows = { { "C1", "C0" }, { "C", "Z" }, { "A", "B" } },
+        altar = { pos = { 13, 3 }, inputs = { "C", "A" } },
+        nodes = { C = { 10, 3 }, C0 = { 10, 0 }, C1 = { 10, 6 }, Z = { 16, 0 }, A = { 16, 3 }, B = { 16, 6 } },
+        bridges = {
+            { "C1", "Q0" }, { "C", "C0" }, { "C", "C1" }, { "Z", "C0" }, { "A", "Z" }, { "A", "B" },
+            { "B", "A", via = { { 18, 6 }, { 18, 3 } } },
+        },
+        shapes = { A = 2, B = 0 }, -- a loop at rest, as that is what this world is about
     },
-    bridges = {
-        { "P", "P0" },
-        { "Q", "Q0" },
-        { "C", "C0" },
-        { "U", "U0" },
-        { "V", "V0" },
-        { "A", "Z" },
-        { "A", "B" },
-        { "B", "A", via = { { 18, 6 }, { 18, 3 } } },
+    {
+        w = 38, needs = { 2 }, grows = { { "D" }, { "D2", "G", "E2" }, { "E", "F2" }, { "F" }, { "U", "V" } },
+        altar = { pos = { 30, 3 }, inputs = { "U", "V" } },
+        nodes = {
+            D = { 27, 0 }, E = { 27, 6 }, F = { 24, 3 }, G = { 24, 6 }, U = { 27, 3 },
+            D2 = { 33, 0 }, E2 = { 33, 6 }, F2 = { 36, 3 }, V = { 33, 3 },
+        },
+        bridges = {
+            { "D", "Z" }, -- the first arrow to run off the edge of a screen
+            { "D2", "D" }, { "E", "G" }, { "F", "G" }, { "F", "E" }, { "F2", "E2" }, { "F2", "D2" },
+            { "U", "D" }, { "U", "E" }, { "U", "F" }, { "V", "D2" }, { "V", "E2" }, { "V", "F2" },
+        },
     },
-    shapes = { A = 1, B = 0 },
-    pivots = {},
 }
+
+-- Which altars are open, by world, with 0 for the one to the switchboard. progress: by world, from save.progress.
+-- seen: the altars that the player has been shown. last: the world last played. Nobody loses a world they are in.
+function OVERWORLD.opened(progress, seen, last)
+    local open = { [0] = seen[0] }
+    for w = #OVERWORLD.parts, 1, -1 do
+        local p, ready = progress[w], true
+        for _, n in ipairs(OVERWORLD.parts[w].needs) do ready = ready and progress[n].over end
+        open[w] = open[w] or ready or seen[w] or p.reach > 1 or p.met or last == w
+        open[0] = open[0] or p.done > 0
+        -- It hangs from the ones before.
+        if open[w] then for _, n in ipairs(OVERWORLD.parts[w].needs) do open[n] = true end end
+    end
+    return open
+end
+
+-- Build the room from the parts that are open.
+function OVERWORLD.grow(open)
+    OVERWORLD.w, OVERWORLD.altars, OVERWORLD.nodes, OVERWORLD.bridges, OVERWORLD.shapes = 0, {}, {}, {}, {}
+    for w, part in ipairs(OVERWORLD.parts) do
+        if open[w] then
+            OVERWORLD.w = math.max(OVERWORLD.w, part.w)
+            table.insert(OVERWORLD.altars, { pos = part.altar.pos, inputs = part.altar.inputs, world = w })
+            for name, pos in pairs(part.nodes) do OVERWORLD.nodes[name] = pos end
+            for _, b in ipairs(part.bridges) do table.insert(OVERWORLD.bridges, b) end
+            for name, shape in pairs(part.shapes or {}) do OVERWORLD.shapes[name] = shape end
+        end
+    end
+    -- To the switchboard, which is shut until there is a room to go back to.
+    table.insert(OVERWORLD.altars, { pos = { 16, 9 }, inputs = {}, shut = not open[0] })
+end
+
+return OVERWORLD

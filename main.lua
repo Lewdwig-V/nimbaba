@@ -114,6 +114,38 @@ local function zoomOut()
     zoom, panX, panY = 1, 0, 0
 end
 
+-- A room bigger than the screen is seen in part. touch.at is where its corner is, in pixels, and touch.goal where that is
+-- gliding to, if it is. These go in `touch` because this file has nearly as many locals as Lua allows.
+touch.at, touch.dx, touch.dy = { 0, 0 }, 0, 0
+
+function touch.big() return level.w * TILE > W or level.h * TILE > H end
+
+-- The nearest the corner can be to x, y without showing what is beyond the room. Rooms that fit stay in the middle.
+function touch.clamp(x, y)
+    local function axis(at, size, span, edge)
+        if size <= span then return (span - size) / 2 end
+        return math.max(span - edge - size, math.min(edge, at))
+    end
+    return { axis(x, level.w * TILE, W, 8), axis(y, level.h * TILE, H, 4) }
+end
+
+function touch.place(at)
+    touch.at = at
+    OX, OY = math.floor(at[1]), math.floor(at[2])
+end
+
+-- Glide to the whole screen that a tile is on.
+function touch.page(pos)
+    touch.goal = touch.clamp(8 - math.floor(pos[1] * TILE / 304) * 304, 4 - math.floor(pos[2] * TILE / 192) * 192)
+end
+
+-- Glide no further than it takes to keep a tile away from the edges.
+function touch.keep(pos)
+    if not touch.big() then return end
+    local from, x, y = touch.goal or touch.at, (pos[1] + 0.5) * TILE, (pos[2] + 0.5) * TILE
+    touch.goal = touch.clamp(math.max(80 - x, math.min(W - 80 - x, from[1])), math.max(44 - y, math.min(H - 44 - y, from[2])))
+end
+
 local function residue()
     local values = {}
     for i in ipairs(level.altars) do values[i] = shown[i] end
@@ -269,6 +301,11 @@ local function changing(name)
     for _, change in ipairs(coming) do if change[1] == name then return true end end
 end
 
+-- The altar of the world that the player came from.
+function OVERWORLD.home()
+    for _, altar in ipairs(level == OVERWORLD and level.altars or {}) do if altar.world == world then return altar end end
+end
+
 -- room: opened instead of room i, which stays the one to go back to.
 -- resume: go back to the room as it was left.
 local function enterRoom(i, room, resume)
@@ -276,11 +313,13 @@ local function enterRoom(i, room, resume)
     look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or world]
     teeth = nil
     TILE = level.tile or 24
-    OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     dirs, history, future, flash, queue = graph.start(level), {}, {}, {}, {}
     graph.place(level, dirs)
     local first = level.sliders and level.nodes[level.sliders[1].node]
-    cursor = { unpack(first or (level.pivots[1] or level.altars[world]).pos) }
+    cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
+    touch.page(cursor)
+    touch.place(touch.goal)
+    touch.goal, touch.click = nil, nil
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
@@ -332,37 +371,40 @@ function SWITCHBOARD.count()
 end
 
 
--- The world and room that the switchboard points to, and whether the player can go there.
+-- The world and room that the switchboard points to, and whether the player can go there. No world if it isn't open.
 function SWITCHBOARD.picked()
-    local w, n = ({ [4] = 1, [1] = 2, [2] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+    local w, n = ({ [4] = 1, [1] = 2, [3] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+    if not OVERWORLD.open[w] then return nil, n, false end
     return w, n, n <= SWITCHBOARD.progress[w].reach
 end
 
 function SWITCHBOARD.enter()
     SWITCHBOARD.progress = SWITCHBOARD.count()
-    for i, dir in ipairs({ ({ 4, 1, 2 })[world], math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
+    -- There is nothing to point at for a world that isn't open, or the switchboard would give it away.
+    for w in ipairs(WORLDS) do SWITCHBOARD.nodes["W" .. w] = OVERWORLD.open[w] and SWITCHBOARD.ways[w] or nil end
+    for i, dir in ipairs({ ({ 4, 1, 3 })[world], math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
         SWITCHBOARD.pivots[i].dir = dir
     end
     SWITCHBOARD.since, SWITCHBOARD.came, SWITCHBOARD.fell = time, time, nil -- drawn once before its first update
     enterRoom(roomIndex, SWITCHBOARD)
 end
 
-local function enterOverworld()
+-- all: open every altar.
+local function enterOverworld(all)
     for w in ipairs(WORLDS) do places[w] = place(w) end
     OVERWORLD.progress = SWITCHBOARD.count()
-    local awake = false -- whether the switchboard has anywhere to go
-    for _, p in ipairs(OVERWORLD.progress) do awake = awake or p.done > 0 end
-    -- A player who has seen its altar shut gets to see it open.
-    -- shortcut: not if they quit in between, upgrade if players ask what opened it
-    OVERWORLD.awake, OVERWORLD.waking, OVERWORLD.woke = awake and not OVERWORLD.slept, awake and OVERWORLD.slept, nil
-    OVERWORLD.slept = not awake or OVERWORLD.slept
+    OVERWORLD.open = OVERWORLD.opened(OVERWORLD.progress, OVERWORLD.seen, OVERWORLD.last)
+    if all then for w = 0, #OVERWORLD.parts do OVERWORLD.open[w] = true end end
+    OVERWORLD.grow(OVERWORLD.open)
+    OVERWORLD.prepare()
     enterRoom(roomIndex, OVERWORLD)
 end
 
 -- n: the room to go to, if not the one the player left.
 local function enterWorld(w, n)
     world, rooms = w, WORLDS[w].rooms
-    love.filesystem.write("world", tostring(w)) -- where to start next time
+    OVERWORLD.last = w -- where to start next time
+    OVERWORLD.save()
     if n and kept[w] and kept[w][4] ~= n then kept[w] = nil end
     enterRoom(n or place(w), nil, kept[w] ~= nil)
     if w == 1 and roomIndex == 1 and not finished then helpUntil = time + CONTROLS_TIME end -- its pivot is a player's first
@@ -397,15 +439,82 @@ local function listen(x, y)
     for name, pos in pairs(level.nodes) do
         if pos[1] == x and pos[2] == y then sound.rune(shown[name], live[name]) end
     end
-    if level.maw and x == level.maw[1] and y == level.maw[2] then sound.rune(SWITCHBOARD.number(), true) end
+    if level.maw and x == level.maw[1] and y == level.maw[2] and SWITCHBOARD.picked() then sound.rune(SWITCHBOARD.number(), true) end
 end
 
--- The way to the switchboard is shut until there is a room to go back to.
-function OVERWORLD.shut(altar) return level == OVERWORLD and not altar.world and not level.awake end
+OVERWORLD.seen = {}
+
+function OVERWORLD.save() love.filesystem.write("world", save.packWhere(OVERWORLD.last, OVERWORLD.seen)) end
+
+-- Altars that have opened since the player was last here open in front of them, one after the other. First the runes of a
+-- new part appear, each as the pulses on its arrows reach it.
+-- show: the steps to come. hidden: by rune, true until its step comes, and then how far its pulses have got.
+function OVERWORLD.prepare()
+    local show = {}
+    OVERWORLD.hidden = {}
+    for i = 0, #OVERWORLD.altars - 1 do
+        local altar = OVERWORLD.altars[i == 0 and #OVERWORLD.altars or i]
+        local part = OVERWORLD.parts[altar.world] or { grows = {}, bridges = {} }
+        -- The first world has nothing to grow: it was always there.
+        if not altar.shut and not OVERWORLD.seen[altar.world or 0] and (part.grows[1] or not altar.world) then
+            altar.shut, altar.hidden = true, altar.world
+            for _, names in ipairs(part.grows) do
+                local far = 0
+                for _, name in ipairs(names) do
+                    OVERWORLD.hidden[name] = true
+                    for _, b in ipairs(part.bridges) do
+                        local p, q = part.nodes[name], OVERWORLD.nodes[b[2]]
+                        if b[1] == name then far = math.max(far, math.abs(p[1] - q[1]), math.abs(p[2] - q[2])) end
+                    end
+                end
+                table.insert(show, { names = names, pos = part.nodes[names[1]], time = 0.25 + far * 0.05 })
+            end
+            table.insert(show, { altar = altar, pos = altar.pos, time = 0.4 })
+            table.insert(show, { door = altar, pos = altar.pos, time = 0.8 })
+        end
+    end
+    OVERWORLD.show = show[1] and show or nil
+end
+
+function OVERWORLD.begin(step)
+    step.since = time
+    touch.page(step.pos)
+    if step.altar then step.altar.hidden = nil end
+    local altar = step.door
+    if not altar then return end
+    altar.shut, altar.woke = false, time
+    level.seen[altar.world or 0] = true
+    level.save()
+    if altar.world then cursor, focus = { unpack(altar.pos) }, { unpack(altar.pos) } end
+end
 
 function OVERWORLD.watch()
-    if not level.waking or entered < TITLE + IRIS_TIME + 0.5 then return end
-    level.awake, level.waking, level.slept, level.woke = true, false, false, time
+    local step = level.show and level.show[1]
+    if not step or entered < TITLE + IRIS_TIME + 0.4 then return end
+    if not step.since then
+        level.begin(step)
+        if step.door then sound.play("clunk") end
+    end
+    local along = (time - step.since) / step.time
+    for _, name in ipairs(step.names or {}) do
+        level.hidden[name] = along < 1 and along or nil
+        if along >= 1 then flash[name] = { t = FLASH, bits = shown[name], new = true } end
+    end
+    if along < 1 then return end
+    if step.names then
+        level.grown = (level.grown or 0) + 1
+        sound.play("tick", 2 ^ (level.grown * 2.1 / 12)) -- as in a ripple
+    end
+    table.remove(level.show, 1)
+    if not level.show[1] then level.show, level.grown = nil, nil end
+end
+
+-- Show at once what is left to show.
+function OVERWORLD.skip()
+    for _, step in ipairs(level.show) do if not step.since then level.begin(step) end end
+    level.show, level.hidden, level.grown = nil, {}, nil
+    if touch.goal then touch.place(touch.goal) end
+    touch.goal = nil
     sound.play("clunk")
 end
 
@@ -422,7 +531,7 @@ end
 -- The same, if its door is open.
 function OVERWORLD.doorAt(x, y)
     local altar = won == IRIS and not queue[1] and OVERWORLD.altarAt(x, y)
-    return altar and not OVERWORLD.shut(altar) and altar or nil
+    return altar and not altar.shut and altar or nil
 end
 
 -- Knock on an altar, or leave by it if its door is open. Returns whether there was one to use.
@@ -533,6 +642,7 @@ end
 
 local function eraseSave()
     finished, beaten, unlocked, SWITCHBOARD.owed = nil, {}, {}, {}
+    OVERWORLD.seen, OVERWORLD.last = {}, nil
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -597,6 +707,7 @@ function love.load(args)
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
+    love.keyboard.setKeyRepeat(true) -- a big room takes many steps to cross
     local first, _ = not saving and 1 or nil
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
@@ -606,7 +717,9 @@ function love.load(args)
         end
         _, finished = place(1)
         for w = 2, #WORLDS do _, beaten[w], unlocked[w] = place(w) end
-        local last = tonumber((love.filesystem.read("world")))
+        local last
+        last, OVERWORLD.seen = save.unpackWhere(love.filesystem.read("world"))
+        OVERWORLD.last = WORLDS[last or 0] and last
         if WORLDS[last or 0] then
             world, rooms = last, WORLDS[last].rooms
             first = place(last)
@@ -702,17 +815,18 @@ SWITCHBOARD.owed = {}
 
 function SWITCHBOARD.number()
     local w = SWITCHBOARD.picked()
-    return level.owed[w] or level.progress[w].left
+    return w and (level.owed[w] or level.progress[w].left)
 end
 
 -- The switchboard looks like the world it points to, and its altar opens if the player can go there.
 function SWITCHBOARD.watch()
     local w, n, open = SWITCHBOARD.picked()
-    look = LOOK[w]
-    if level.last ~= w * 16 + n then level.last, level.since = w * 16 + n, time end
+    look = LOOK[w or 1]
+    local at = (w or 0) * 16 + n
+    if level.last ~= at then level.last, level.since = at, time end
     if level.world ~= w or entered < TITLE + IRIS_TIME then level.world, level.came = w, time end
     -- The player gets to see a secret that they beat come off the number.
-    if level.owed[w] and time - level.came > 1 then
+    if w and level.owed[w] and time - level.came > 1 then
         level.owed[w], level.fell = nil, time
         sound.play("tick")
     end
@@ -751,6 +865,7 @@ function love.update(dt)
         strain = strain + dt
     end
 
+    touch.follow(dt)
     wait = wait - dt
     if queue[1] and wait <= 0 then
         local cancelled = false
@@ -854,9 +969,12 @@ local function followCursor()
     panY = panY + math.max(0, wh * 0.25 - y) - math.max(0, y - wh * 0.75)
 end
 
--- Any key or click skips a name, and does nothing else.
+-- Any key or click skips a name, or altars opening, and does nothing else.
 local function skipName()
-    if entered >= TITLE then return false end
+    if entered >= TITLE then
+        if level.show then level.skip() return true end
+        return false
+    end
     entered = entered < 0 and 0 or TITLE
     return true
 end
@@ -886,7 +1004,8 @@ local function drop()
     carry = nil
 end
 
-function love.keypressed(key)
+function love.keypressed(key, _, again)
+    if again and (not MOVES[key] or carry or entered < TITLE or level.show) then return end -- holding a key skips nothing
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
     if carry then drop() end
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
@@ -902,6 +1021,14 @@ function love.keypressed(key)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and (key == "z" or key == "c")) then return end
     if skipName() then return end
+    -- A way for testers to open every altar, with buttons that phones have too and that do nothing else here.
+    if level == OVERWORLD then
+        level.code = ((level.code or "") .. key):sub(-10)
+        if level.code == "zzxxzxzxmm" then
+            level.code = nil
+            return enterOverworld(true)
+        end
+    end
     if key == "k" and knows() then
         helpUntil = 0
         if secret() then return enterRoom(roomIndex, nil, true) end
@@ -921,6 +1048,7 @@ function love.keypressed(key)
             cursor, focus = { x, y }, { x, y }
             sound.play("click")
             listen(x, y)
+            touch.keep(cursor)
             if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
@@ -976,9 +1104,57 @@ end
 -- The room tile under a window position, or nil outside the room.
 local function tileAt(mx, my)
     local vx, vy, scale = viewport()
-    local x = math.floor(((mx - vx) / scale - OX) / TILE)
-    local y = math.floor(((my - vy) / scale - OY) / TILE)
+    local px, py = (mx - vx) / scale, (my - vy) / scale
+    if px < 0 or py < 0 or px >= W or py >= H then return end -- what is there can't be seen
+    local x, y = math.floor((px - OX) / TILE), math.floor((py - OY) / TILE)
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
+end
+
+-- Move the room with the pointer, by window units. Zoomed in, first the picture moves as far as it can.
+function touch.drag(dx, dy)
+    local _, _, scale = viewport()
+    local x, y = panX, panY
+    panX, panY = panX + dx, panY + dy
+    viewport()
+    if not touch.big() then return end
+    touch.goal = nil
+    touch.place(touch.clamp(touch.at[1] + (dx - panX + x) / scale, touch.at[2] + (dy - panY + y) / scale))
+end
+
+function touch.follow(dt)
+    local goal = touch.goal
+    if not goal then return end
+    local left, at = math.exp(-dt * 5), touch.at
+    local x, y = goal[1] + (at[1] - goal[1]) * left, goal[2] + (at[2] - goal[2]) * left
+    if math.abs(x - goal[1]) + math.abs(y - goal[2]) < 0.5 then x, y, touch.goal = goal[1], goal[2], nil end
+    touch.place({ x, y })
+    if zoom > 1 then followCursor() end
+end
+
+-- Where the edge of the screen points to an open altar out of view, or nil.
+function touch.rim(altar)
+    if not touch.big() or altar.shut or level.show then return end
+    local x, y = OX + (altar.pos[1] + 0.5) * TILE, OY + (altar.pos[2] + 0.5) * TILE
+    if x >= 0 and x < W and y >= 0 and y < H then return end
+    return math.max(7, math.min(W - 7, x)), math.max(7, math.min(H - 7, y)), x < 0 and 4 or x >= W and 2 or y < 0 and 1 or 3
+end
+
+-- Go to the altar that the edge points to here, if it does: the nearest, where one place points to two. Returns whether it did.
+function touch.toRim(mx, my)
+    local vx, vy, scale = viewport()
+    local best, found = math.huge, nil
+    for _, altar in ipairs(level.altars) do
+        local x, y = touch.rim(altar)
+        if x and math.max(math.abs(vx + x * scale - mx), math.abs(vy + y * scale - my)) < math.max(10 * scale, touching and touch.NEAR or 0) then
+            local far = math.abs(OX + altar.pos[1] * TILE - x) + math.abs(OY + altar.pos[2] * TILE - y)
+            if far < best then best, found = far, altar end
+        end
+    end
+    if not found then return false end
+    cursor, focus = { unpack(found.pos) }, { unpack(found.pos) }
+    sound.play("click")
+    touch.page(cursor)
+    return true
 end
 
 local function buttonAt(mx, my)
@@ -1003,6 +1179,7 @@ end
 
 -- Zoom by a factor, moving what was at ox, oy to nx, ny.
 local function zoomAt(ox, oy, nx, ny, factor)
+    if level.show then return end -- it would follow the cursor, not what is opening
     local vx, vy = viewport()
     local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
     zoom = zoom * grown
@@ -1013,6 +1190,7 @@ end
 local function turnAt(x, y, step)
     if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
     cursor, focus = { x, y }, { x, y }
+    touch.keep(cursor)
     if not slideAtCursor(step) then rotateAtCursor(step) end
 end
 
@@ -1062,6 +1240,7 @@ local function drag(mx, my)
 end
 
 local function pointAt(x, y)
+    if level.show then return end
     -- All of an open door lights up, and all of the round mouth sounds.
     local door, maw = OVERWORLD.doorAt(x, y), level.maw
     if door then
@@ -1087,8 +1266,8 @@ function love.mousepressed(mx, my, button, istouch)
     if skipName() then return end
     hideControls()
     local x, y = tileAt(mx, my)
-    -- Zoomed in, a drag that doesn't start on a pivot moves the room.
-    dragging = zoom > 1
+    -- Zoomed in, or in a big room, a drag that doesn't start on a pivot moves the room.
+    dragging = zoom > 1 or touch.big()
     for _, p in ipairs(level.pivots) do
         if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
     end
@@ -1097,12 +1276,20 @@ function love.mousepressed(mx, my, button, istouch)
         dragging = false
         return
     end
+    -- In a big room, wait to see whether this is a drag, which must not go through a door.
+    if dragging and touch.big() then touch.click = { mx, my } return end
     if button <= 2 and x and not useAltar(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
-function love.mousereleased(_, _, button, istouch)
+function love.mousereleased(mx, my, button, istouch)
     if istouch then return end
     dragging = false
+    if touch.click then
+        touch.click = nil
+        if button > 2 or won and won ~= IRIS or touch.toRim(mx, my) then return end
+        local x, y = tileAt(mx, my)
+        if x and not useAltar(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
+    end
     if button == 1 and carry and carry.id == "mouse" then
         local pos, slipped = level.nodes[level.sliders[carry.i].node], carry.slipped
         drop()
@@ -1114,7 +1301,7 @@ end
 -- Letting go outside the window may never be heard of, and the erase button must not stay held.
 function love.focus(focused)
     if focused then return end
-    pressed, dragging = {}, false
+    pressed, dragging, touch.click = {}, false, nil
     if carry then drop() end
 end
 
@@ -1126,7 +1313,10 @@ function love.mousemoved(mx, my, dx, dy, istouch)
     if carry and carry.id == "mouse" then
         if carry.slipped or math.max(math.abs(mx - carry.x), math.abs(my - carry.y)) > 3 then drag(mx, my) end
     elseif dragging then
-        panX, panY = panX + dx, panY + dy
+        local from = touch.click
+        if from and math.max(math.abs(mx - from[1]), math.abs(my - from[2])) <= 3 then return end
+        touch.click = nil
+        touch.drag(dx, dy)
     elseif name then
         pointAt()
     else
@@ -1160,7 +1350,7 @@ local function tileNear(mx, my)
     return bx, by
 end
 
--- One finger points, and turns a pivot if it is a tap. Zoomed in, it moves the room about. Two fingers zoom.
+-- One finger points, and turns a pivot if it is a tap. Zoomed in, or in a big room, it moves the room about. Two fingers zoom.
 function love.touchpressed(id, x, y)
     touching, fill = true, true
     local name = buttonAt(x, y)
@@ -1191,8 +1381,9 @@ function love.touchmoved(id, x, y)
     f[2], f[3] = x, y
     if won and won ~= IRIS or entered < TITLE then return end
     if carry and carry.id == id then return drag(x, y) end
-    if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
+    if not b and zoom == 1 and not touch.big() then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
+    if not b then return touch.drag(nx - ox, ny - oy) end
     zoomAt(ox, oy, nx, ny, after / before)
 end
 
@@ -1205,7 +1396,7 @@ function love.touchreleased(id, x, y)
     if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
         if love.timer.getTime() - tap[3] < TAP then
-            if tx and (not won or won == IRIS) and not useAltar(tx, ty) then turnAt(tx, ty, turn) end
+            if (not won or won == IRIS) and not touch.toRim(tap[1], tap[2]) and tx and not useAltar(tx, ty) then turnAt(tx, ty, turn) end
         end
         tap = nil
     end
@@ -1228,8 +1419,10 @@ local function jitter(seed)
     return math.floor(pattern / 2 ^ frame) % 2
 end
 
+-- By the place in the room, not on the screen, or what holds still would seem to move as a big room scrolls.
 local function wobble(x, y)
-    return x + jitter(x * 3 + y), y + jitter(x + y * 5)
+    local rx, ry = x - touch.dx, y - touch.dy
+    return x + jitter(rx * 3 + ry), y + jitter(rx + ry * 5)
 end
 
 -- A straight, chunky line.
@@ -1239,7 +1432,7 @@ local function line(px, py, x, y, color, size)
         local t = s / n
         local bx, by = px + (x - px) * t, py + (y - py) * t
         local lit = false
-        for _, altar in ipairs(level.altars) do
+        for _, altar in ipairs(pulse > 0 and level.altars or {}) do
             local ax, ay = center(altar.pos)
             lit = lit or (bx - ax) ^ 2 + (by - ay) ^ 2 < pulse ^ 2
         end
@@ -1662,11 +1855,12 @@ local function drawSign()
     -- In the overworld, each altar has the rooms done in its world. White is the one it leads to.
     if level == OVERWORLD then
         for _, altar in ipairs(level.altars) do
-            if not altar.world then break end
-            local x, y = center(altar.pos)
-            local at, done = places[altar.world], level.progress[altar.world].done
-            local count = math.max(at, done)
-            drawTally(count, math.floor(x - (math.ceil(count / 5) * 17 - 4) / 2), y + 40, 1, nil, function(i) return i == at and WHITE or KEYCAP end)
+            if altar.world and not altar.shut then
+                local x, y = center(altar.pos)
+                local at, done = places[altar.world], level.progress[altar.world].done
+                local count = math.max(at, done)
+                drawTally(count, math.floor(x - (math.ceil(count / 5) * 17 - 4) / 2), y + 40, 1, nil, function(i) return i == at and WHITE or KEYCAP end)
+            end
         end
         return
     end
@@ -1918,6 +2112,7 @@ end
 -- beaten, as a rune.
 function SWITCHBOARD.draw()
     local w, n, open = SWITCHBOARD.picked()
+    if not w then return end
     local mine, moving = level.progress[w], frame
     frame = 0 -- paint holds still
     drawTally(#WORLDS[w].rooms, 109, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.grey end)
@@ -2019,16 +2214,17 @@ local function drawRoom()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
+    local hidden = level.hidden or {}
     for _, b in ipairs(level.bridges) do
-        local tiles = { level.nodes[b[1]] }
+        local tiles, late = { level.nodes[b[1]] }, hidden[b[1]]
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, tint(look.grey, b[1], b[2]), 13)
-        if changing(b[1]) then table.insert(pulses, { tiles, phase, 20, 12 }) end
+        if late ~= true then drawBridge(tiles, tint(look.grey, b[1], b[2]), 13) end
+        if changing(b[1]) or tonumber(late) then table.insert(pulses, { tiles, late or phase, 20, 12 }) end
     end
     frame = moving
     for i, altar in ipairs(level.altars) do
-        for _, name in ipairs(altar.inputs) do
+        for _, name in ipairs(altar.hidden and {} or altar.inputs) do
             drawBridge({ level.nodes[name], altar.pos }, tint(GOLD, i, name), 20)
             if level.shapes and queue[1] and queue[1][1] == i then
                 table.insert(pulses, { { altar.pos, level.nodes[name] }, 1 - wait / TICK, 12, 17 })
@@ -2096,11 +2292,11 @@ local function drawRoom()
         local x, y = center(riding[name] and beadAt(riding[name]) or pos)
         if riding[name] then
             drawBead(x, y, able)
-        else
+        elseif not hidden[name] then
             love.graphics.setColor(look.dark)
             love.graphics.circle("fill", x, y, 11)
         end
-        drawRune(name, x, y, paired[name])
+        if not hidden[name] then drawRune(name, x, y, paired[name]) end
     end
     drawFloorAltars(true)
 
@@ -2115,20 +2311,20 @@ local function drawRoom()
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
         -- Shut, whatever it holds: the switchboard with nowhere to go, and the way to it before there is any.
-        local shut = level == SWITCHBOARD and not won or OVERWORLD.shut(altar)
+        local shut = level == SWITCHBOARD and not won or altar.shut
         if won == IRIS and not shut then
             drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD)
         elseif not shut then
             drawRune(i, x, y)
         end
-        local part = level == OVERWORLD and not altar.world and level.woke and math.min(1, (time - level.woke) * 4) or open
+        local part = altar.woke and math.min(1, (time - altar.woke) * 4) or open
         local slide = math.floor(math.max(part * 12, ajar[i] * 4))
-        drawFrame(x, y, shut and 0 or slide, shut and look.grey or color)
+        if not altar.hidden then drawFrame(x, y, shut and 0 or slide, shut and look.grey or color) end
     end
 
-    if won and won ~= IRIS then return end
+    if won and won ~= IRIS or level.show then return end
     for _, altar in ipairs(level.altars) do
-        if won and not OVERWORLD.shut(altar) and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
+        if won and not altar.shut and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
     end
     local x, y = center(cursor)
     for i, s in ipairs(level.sliders or {}) do
@@ -2139,6 +2335,23 @@ local function drawRoom()
         end
     end
     drawCursor(x, y, 10, 4)
+end
+
+-- At the edge of the screen, a gold arrowhead for each open altar out of view.
+function touch.drawRim()
+    if won and won ~= IRIS then return end
+    for _, altar in ipairs(level.altars) do
+        local x, y, way = touch.rim(altar)
+        local step = graph.STEP[way]
+        for edge = x and 1 or -1, 0, -1 do
+            love.graphics.setColor(edge > 0 and look.dark or GOLD)
+            for i = 0, 5 do
+                local cx, cy, half = x + step[1] * (3 - i), y + step[2] * (3 - i), i + edge
+                love.graphics.rectangle("fill", cx - (step[2] ~= 0 and half or edge), cy - (step[1] ~= 0 and half or edge),
+                    step[2] ~= 0 and half * 2 + 1 or 1 + edge * 2, step[1] ~= 0 and half * 2 + 1 or 1 + edge * 2)
+            end
+        end
+    end
 end
 
 -- How far the iris is open, 0 to 1.
@@ -2157,6 +2370,7 @@ local function drawIris()
         local ax, ay = center(altar.pos)
         x, y = x + ax / #level.altars, y + ay / #level.altars
     end
+    if touch.big() then x, y = W / 2, H / 2 end
     love.graphics.setColor(0, 0, 0)
     if size <= 0 then
         love.graphics.rectangle("fill", 0, 0, W, H)
@@ -2249,9 +2463,12 @@ end
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(look.dark)
+    touch.dx, touch.dy = OX, OY
     drawFloor()
     drawSign()
     drawRoom()
+    touch.dx, touch.dy = 0, 0
+    touch.drawRim()
     drawControls()
     drawIris()
     drawTitle()

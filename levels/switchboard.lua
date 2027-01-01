@@ -8,10 +8,11 @@ return {
     altars = { { pos = { 12, 9 }, inputs = {} } },
     maw = { 3, 8 }, -- around the number of secrets left in the world
     nodes = {
-        W = { 3, 6 }, W1 = { 1, 4 }, W2 = { 3, 2 }, W3 = { 5, 4 },
+        W = { 5, 4 }, W1 = { 1, 4 }, W2 = { 3, 2 }, W3 = { 3, 6 }, -- W is in the way of C4, which the arrow must not reach
         C = { 7, 6 }, C1 = { 9, 2 }, C2 = { 11, 4 }, C3 = { 9, 6 }, C4 = { 7, 4 },
         F = { 13, 6 }, F1 = { 15, 2 }, F2 = { 17, 4 }, F3 = { 15, 6 }, F4 = { 13, 4 },
     },
+    ways = { { 1, 4 }, { 3, 2 }, { 3, 6 } }, -- by world: where W1 to W3 are, while that world is open
     bridges = {},
     -- Set on the way in, to point at the room the player came from.
     pivots = {

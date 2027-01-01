@@ -654,6 +654,7 @@ struct Kind {
     stay: bool,            // every pivot does
     twice: &'static str,   // the lesson to need from both sliders, one up and down and one sideways
     luck: (f64, f64),      // presses for the luckiest player
+    know: f64,             // the fewest for one who knows where everything ends up
     fin: usize,            // steps in the last ripple, or 0
     cap: usize,
 }
@@ -696,7 +697,7 @@ fn kind(k: &str) -> Kind {
     let mk = |f: &str, loops, free, np, sl: &[(bool, usize, usize)], far, luck| {
         let mut base = frame(f);
         base.loops = loops;
-        Kind { base, free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, fin: 0, cap: 4000 }
+        Kind { base, free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000 }
     };
     let ring = (false, 2, 5);
     let rider = (true, 2, 5);
@@ -721,6 +722,10 @@ fn kind(k: &str) -> Kind {
         "boss" => mk("two", true, (3, 6), 3, &[ring, rider, ring], 8, (1700., 2600.)),
         "bossend" => Kind { fin: 5, ..kind("boss") },
         "bossdag" => mk("two", false, (4, 7), 3, &[ring, rider, rider], 8, (1700., 2600.)),
+        // the secret rooms, which are mean: knowing where every piece ends up is not enough
+        "knot" => Kind { know: 1500., ..mk("trio", true, (4, 7), 2, &[ring, rider, rider], 7, (2000., 4600.)) },
+        "right" => Kind { same: true, know: 3000., ..mk("both", true, (3, 6), 2, &[ring, rider], 6, (700., 3000.)) },
+        "much" => Kind { know: 1500., ..mk("two", true, (3, 6), 3, &[ring, rider, ring], 8, (2800., 4600.)) },
         _ => panic!("no such kind"),
     }
 }
@@ -905,6 +910,9 @@ fn judge(r: &Rm, k: &Kind, rng: &mut Rng, keen: f64) -> (f64, Option<Info>) {
         order = l[7];
         if lk < k.luck.0 {
             cost += 3. * (k.luck.0 / lk.max(1.)).ln()
+        }
+        if order < k.know {
+            cost += 3. * (k.know / order.max(1.)).ln()
         }
         if lk > k.luck.1 {
             cost += 3. * (lk / k.luck.1).ln()

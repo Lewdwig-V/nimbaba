@@ -1,7 +1,9 @@
 -- Three runes that slide, and they all want to get past each other.
+-- The painting is under a ring, and wants a dot there.
 return {
     name = "Musical Chairs",
     tile = 16, w = 19, h = 12,
+    paint = { floor = { { at = { 1, 4 }, rune = 1 } }, way = 2 },
     altars = {
         { pos = { 9, 6 }, inputs = { "A", "B" } },
     },

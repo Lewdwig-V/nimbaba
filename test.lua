@@ -271,10 +271,17 @@ local THIRD = {
     { turns = 5, boards = 648 },
     { turns = 5, boards = 924 },
     { turns = 8, boards = 636 },
+    -- the secret ones
+    { turns = 6, boards = 96 },
+    { turns = 7, boards = 480 },
+    { turns = 8, boards = 1971 },
 }
-assert(#third == #THIRD, "every room needs a THIRD entry")
+every = { unpack(third) }
+for _, level in ipairs(third.secrets) do table.insert(every, level) end
+assert(#every == #THIRD, "every room needs a THIRD entry")
+ways = {}
 for i, want in ipairs(THIRD) do
-    local level = third[i]
+    local level = every[i]
     checkArrows(level, level.name)
     -- A rune can stop on every tile that its slot covers, or the picture would promise stops that aren't there.
     for _, slider in ipairs(level.sliders) do
@@ -292,7 +299,29 @@ for i, want in ipairs(THIRD) do
     local got = ("turns %s, boards %d, solutions %d"):format(tostring(fewest), #boards, count)
     assert(got == ("turns %d, boards %d, solutions 1"):format(want.turns, want.boards), level.name .. ": " .. got)
     assert(level.name:match("^[%a ]+$") and #level.name <= 20, level.name .. " needs a name made of letters")
+    -- What is painted on the floor can be done, but not by accident, nor at the start or by solving the room.
+    if level.paint then
+        ways[level.paint.way] = true
+        local count = 0
+        for k, board in ipairs(boards) do
+            local match = true
+            for _, spot in ipairs(level.paint.floor) do
+                local stands = false
+                for j, slider in ipairs(level.sliders) do
+                    local pos = slider.stops[board[1][#level.pivots + j]]
+                    stands = stands or pos[1] == spot.at[1] and pos[2] == spot.at[2] and board[2][slider.node] == spot.rune
+                end
+                match = match and stands
+            end
+            local altars = {}
+            for j in ipairs(level.altars) do altars[j] = graph.altar(level, j, board[2]) end
+            assert(not match or k > 1 and not graph.solved(altars), level.name .. "'s painting needs nothing")
+            if match then count = count + 1 end
+        end
+        assert(count > 0 and count < #boards / 20, level.name .. "'s painting can't be followed")
+    end
 end
+for i in ipairs(third.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
 -- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
 local pivot = third[2].pivots[1].pos
@@ -355,7 +384,13 @@ for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
     assert(room == 6 and finished == name)
 end
--- The second world can have several rooms to remember.
+-- The later worlds can have several rooms to remember.
+local both = third[#third].name .. "," .. third.secrets[3].name
+assert(select(2, save.unpack(save.pack("Two Birds", both), third)) == both)
+-- Secret rooms that were found but not beaten, and a save from before those were kept.
+local at, done, found = save.unpack(save.pack("Two Birds", nil, "Budge Up,Gone"), third)
+assert(at == 3 and not done and found == "Budge Up")
+assert(select(3, save.unpack("Two Birds\n0\n", third)) == nil)
 local names = second[#second].name .. "," .. second.secrets[2].name
 for _, last in ipairs({ second[#second].name, second.secrets[1].name, names, names .. ",Gone" }) do
     local at, done = save.unpack(save.pack("Round Table", last), second)

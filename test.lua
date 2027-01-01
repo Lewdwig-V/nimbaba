@@ -238,9 +238,9 @@ local function checkArrows(level, name)
     end
 end
 
--- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
--- each piece once to where it belongs is not enough, in any order.
-for i, turns in ipairs({ 1, 4, 4 }) do
+-- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last two,
+-- moving each piece once to where it belongs is not enough, in any order.
+for i, turns in ipairs({ 1, 4, 4, 6 }) do
     local level = third[i]
     checkArrows(level, level.name)
     -- A rune can stop on every tile that its slot covers, or the picture would promise stops that aren't there.

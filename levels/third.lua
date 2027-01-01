@@ -3,4 +3,5 @@ return {
     require("levels.ugly.1"),
     require("levels.ugly.2"),
     require("levels.ugly.3"),
+    require("levels.ugly.4"),
 }

@@ -826,7 +826,7 @@ function viewport()
         table.insert(right, 1, "c")
         table.insert(right, 2, "v")
     end
-    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", (finished or next(unlocked)) and "k" or nil }, right, not fill)
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", (finished or next(unlocked) or knows()) and "k" or nil }, right, not fill)
     -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
     for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
     -- Zoomed in, the game still covers all the space it had.

@@ -236,15 +236,15 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 | 10. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
 | 11. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way. The dot has to become the diamond |
 | 12. Cold Comfort | The ring a loop needs has to be a dot first, for just long enough |
-| 13. Six of One | Two altars, and one loop feeds both |
+| 13. Six of One | Two altars, and one loop feeds both. The last ripple changes every rune that can |
 | 14. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
-| 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is. The last ripple runs through the whole knot |
+| 15. Where We Came In | The boss: every arrow is right from the start, and the runes aren't. Harder than any room before it, but with no bait: neither altar empties until both do. The last ripple runs through the whole knot |
 | Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
 | Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
 **The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Staring Contest on, that never works, in any order.
 
-**Big rooms end big.** A ripple is a button press for every step, so most stay short. The long ones are saved for the last turn of a few rooms, where they feel like a win: six steps in Inside Job, five in Odd Couple and nine in the boss.
+**Big rooms end big.** A ripple is a button press for every step, so most stay short. The long ones are saved for the last turn of a few rooms, where they feel like a win: six steps in Inside Job, five in Odd Couple, seven in Six of One and nine in the boss.
 
 **What came before.** Ten rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed. Three were later built again, to be harder.
 
@@ -396,7 +396,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | World | Triggers to try |
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
-| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
+| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
 | 3 | Places: something at the far edge of a big room, only seen once a slider is out of the way |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
@@ -407,7 +407,7 @@ Left out:
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
 
-**The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: two runes, or five scratches.
+**The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: a rune, or five scratches.
 
 * **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
 * **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.

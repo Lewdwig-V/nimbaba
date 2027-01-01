@@ -1,10 +1,12 @@
 -- Both runes of a loop feed the same altar, so between them they have to make a dot and a diamond. F starts as the dot,
 -- but it has to be the diamond, and H, which it also looks at, has to become a second dot before G can be the first.
+-- The altar holds a diamond on every board but one, which is what the painting shows.
 return {
     name = "Odd Couple",
     tile = 16,
     w = 19,
     h = 12,
+    paint = { pos = { 14.5, 8 }, runes = { 1 }, way = 2 },
     altars = { { pos = { 6, 5 }, inputs = { "A", "F", "G" } } },
     nodes = {
         A = { 3, 5 },

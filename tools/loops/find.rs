@@ -5,8 +5,8 @@
 // It writes the best to out/KIND_1.lua and so on, with their measurements on the first line. Then see rooms.py.
 // KIND is a layout in `base`, which is the place to add one: what is fixed, and what the room should be like.
 // Every kind there has made a room but boss, bossfree and bossone, which came to nothing.
-// bossend, bossrelay, oddend, bossgrow and oddgrow want a long last ripple. The last two start from a room that is there,
-// which finds far more, and made the boss and Odd Couple as they are now.
+// bossend, bossrelay and oddend want a long last ripple. So do those that start from a room that is there, which finds
+// far more: oddgrow made Odd Couple, bosssame the boss, and sixgrow the start of sixhard, which made Six of One.
 // It doesn't check that a room is worth playing, or that a solution can be reasoned out.
 use std::collections::HashMap;
 use std::env;
@@ -255,6 +255,7 @@ struct Dy {
     fin: usize,   // steps in the shortest last ripple, on the shortest ways from the start
     sweep: usize, // and the fewest runes that one changes
     len: Vec<Vec<(u8, u8)>>, // both, for every turn
+    luck: f64,
 }
 fn mexs(m: u32) -> u8 {
     (!m).trailing_zeros() as u8
@@ -367,6 +368,7 @@ fn explore(r: &Rm, t: &[[i8; 4]], cap: usize, rng: &mut Rng) -> Option<Dy> {
         fin: 0,
         sweep: 0,
         len: vec![],
+        luck: 0.,
     };
     let mut i = 0;
     while i < dy.st.len() {
@@ -517,6 +519,7 @@ struct Kind {
     minend: f64,
     maxlen: usize,
     fin: usize, // how many steps the last ripple should take, or 0
+    luck: (f64, f64), // how many presses the luckiest simulated player should need, or 0
 }
 fn base(k: &str) -> (Rm, Kind, usize, usize) {
     // room, aims, pivots, free nodes; free ones come after the locked
@@ -543,6 +546,7 @@ fn base(k: &str) -> (Rm, Kind, usize, usize) {
         minend,
         maxlen,
         fin: 0,
+        luck: (0., 0.),
     };
     match k {
         "blink" => {
@@ -674,6 +678,41 @@ fn base(k: &str) -> (Rm, Kind, usize, usize) {
             r.p = [(5, (12, 0)), (7, (17, 0)), (8, (14, 2)), (6, (9, 9))].map(|(o, p)| Pv { o, p }).to_vec();
             (r, Kind { fin: 6, ..kd(5, false, 700, 0.4, 0., 14) }, 4, 4)
         }
+        "bosshard" => {
+            let n = vec![
+                (4, 3), (4, 9), (1, 6), (4, 6), (12, 2), (12, 9), (15, 11), (18, 11), (18, 5), (16, 9), (16, 2),
+            ];
+            let e = vec![
+                (0, 3, 0), (0, 2, 2), (1, 3, 0), (2, 3, 0), (4, 5, 0), (7, 9, 0), (8, 4, 0), (10, 8, 0), (6, 4, 0), (6, 9, 0),
+            ];
+            let mut r = mk(n, 4, e, vec![((7, 3), vec![0, 4]), ((7, 9), vec![1, 5])], true);
+            r.e.iter_mut().skip(4).for_each(|x| x.lock = false);
+            r.p = [(5, (12, 11)), (4, (14, 2)), (8, (18, 2)), (9, (18, 9))].map(|(o, p)| Pv { o, p }).to_vec();
+            (r, Kind { fin: 6, luck: (1300., 2400.), ..kd(7, false, 900, 0.5, 0., 14) }, 4, 4)
+        }
+        "bosssame" => {
+            let (r, k, p, n) = base("bosshard");
+            (r, Kind { same: true, turns: 6, ..k }, p, n)
+        }
+        "sixgrow" => {
+            let n = vec![
+                (4, 3), (4, 9), (1, 6), (4, 6), (10, 4), (10, 11), (12, 2), (18, 8), (0, 10), (18, 4), (12, 6),
+            ];
+            let e = vec![(0, 3, 0), (0, 2, 2), (1, 3, 0), (2, 3, 0), (4, 5, 4), (5, 4, 4)];
+            let mut r = mk(n, 4, e, vec![((7, 3), vec![0, 4]), ((7, 9), vec![1, 5])], true);
+            r.p = [(4, (10, 2)), (5, (12, 11)), (10, (18, 6)), (10, (10, 6))].map(|(o, p)| Pv { o, p }).to_vec();
+            (r, Kind { fin: 6, luck: (450., 900.), ..kd(6, false, 900, 0.45, 0., 14) }, 4, 4)
+        }
+        "sixhard" => {
+            let n = vec![
+                (4, 3), (4, 9), (1, 6), (4, 6), (10, 6), (10, 11), (17, 5), (10, 2), (0, 1), (6, 0), (13, 5), (16, 2),
+            ];
+            let e = vec![(0, 3, 0), (0, 2, 2), (1, 3, 0), (2, 3, 0), (4, 5, 0), (5, 4, 0), (4, 7, 0), (9, 8, 0), (11, 10, 0), (8, 2, 0)];
+            let mut r = mk(n, 4, e, vec![((7, 3), vec![0, 4]), ((7, 9), vec![1, 5])], true);
+            r.e.iter_mut().skip(4).for_each(|x| x.lock = false);
+            r.p = [(8, (0, 11)), (5, (16, 11)), (7, (10, 0)), (10, (13, 2))].map(|(o, p)| Pv { o, p }).to_vec();
+            (r, Kind { fin: 6, luck: (450., 900.), ..kd(6, false, 900, 0.45, 0., 14) }, 4, 4)
+        }
         "oddend" => {
             let (r, k, p, n) = base("odd");
             (r, Kind { fin: 6, maxlen: 14, ..k }, p, n + 1)
@@ -741,6 +780,65 @@ struct Ev {
     s: usize,
     th: f64,
     wr: usize,
+}
+// The presses that the simulated players of rooms.py need on average, for the luckiest of them. Worked out, not played.
+fn luck(r: &Rm, dy: &Dy, s: usize) -> f64 {
+    let n = dy.st.len();
+    let fed: Vec<usize> = r.al.iter().flat_map(|a| a.1.iter().copied()).collect();
+    let wins: Vec<usize> = (0..n).filter(|&i| dy.win[i]).collect();
+    let marks: Vec<[i32; 3]> = (0..n)
+        .map(|i| {
+            let left = (dy.alt[i][0].count_ones() + dy.alt[i][1].count_ones()) as i32;
+            let same = |w: &usize| fed.iter().filter(|&&f| dy.st[i].v[f] == dy.st[*w].v[f]).count() as i32;
+            [-left, wins.iter().map(same).max().unwrap_or(0), dy.alt[i].iter().filter(|&&a| a == 0).count() as i32]
+        })
+        .collect();
+    let mut best = f64::MAX;
+    for player in 0..if r.al.len() > 1 { 4 } else { 3 } {
+        // One equation for every board: m[i] * presses = the last column.
+        let mut m = vec![vec![0f64; n + 1]; n];
+        for i in 0..n {
+            m[i][i] = 1.;
+            if dy.win[i] || dy.dist[i] < 0 {
+                continue;
+            }
+            let all = dy.tr[i].iter().filter(|&&t| t != -1).count() as f64;
+            for &t in dy.tr[i].iter().filter(|&&t| t != -1) {
+                let worse = t >= 0 && player > 0 && marks[t as usize][player - 1] < marks[i][player - 1];
+                let go = if t < 0 { 0. } else if worse { 0.05 } else { 1. };
+                m[i][i] -= (1. - go) / all;
+                m[i][n] += (2. - go) / all;
+                if t >= 0 && dy.dist[t as usize] < 0 {
+                    m[i][s] -= go / all; // lost, so back to the start
+                    m[i][n] += 10. * go / all;
+                } else if t >= 0 {
+                    m[i][t as usize] -= go / all;
+                }
+            }
+        }
+        for c in 0..n {
+            let q = (c..n).max_by(|&x, &y| m[x][c].abs().total_cmp(&m[y][c].abs())).unwrap();
+            m.swap(c, q);
+            let row = m[c].clone();
+            if row[c].abs() < 1e-12 {
+                return 0.;
+            }
+            for i in c + 1..n {
+                let f = m[i][c] / row[c];
+                if f != 0. {
+                    for j in c..=n {
+                        m[i][j] -= f * row[j]
+                    }
+                }
+            }
+        }
+        let mut e = vec![0f64; n];
+        for c in (0..n).rev() {
+            e[c] = (m[c][n] - (c + 1..n).map(|j| m[c][j] * e[j]).sum::<f64>()) / m[c][c]
+        }
+        best = best.min(e[s]);
+    }
+    best
 }
 fn eval(r: &Rm, k: &Kind, rng: &mut Rng, geo: f64) -> Option<(Ev, Option<Dy>)> {
     let t = targets(r)?;
@@ -900,6 +998,16 @@ fn eval(r: &Rm, k: &Kind, rng: &mut Rng, geo: f64) -> Option<(Ev, Option<Dy>)> {
         }
     }
     (dy.fin, dy.sweep) = last;
+    if k.luck.0 > 0. {
+        // Only worth the time for a room that is nearly good.
+        c += if best.0 + c < 12. {
+            let l = luck(r, &dy, best.1).max(1.);
+            dy.luck = l;
+            3. * ((k.luck.0 / l).log2().max(0.) + (l / k.luck.1).log2().max(0.))
+        } else {
+            12.
+        }
+    }
     if best.0 > 1e8 {
         return Some((
             Ev {
@@ -1155,7 +1263,7 @@ fn main() {
     let hs:Vec<_>=(0..th).map(|ti|{let kind=kind.clone();std::thread::spawn(move||{let mut rng=Rng(seed*1000003+ti as u64*7919+12345);for _ in 0..9{rng.n();}let(b0,k,np,free)=base(&kind);let t0=Instant::now();let mut good:Vec<(f64,String,String)>=vec![];let mut tries=0u64;let mut near=(1e9,String::new());
   let nb=if b0.p.is_empty(){b0.n.len()}else{b0.n.len()-free};while t0.elapsed().as_secs_f64()<secs{let mut r=b0.clone();let warm=!r.p.is_empty();for _ in 0..if warm{0}else{free.saturating_sub(1)}{r.n.push((rng.b(19)as i32,rng.b(12)as i32))}for _ in r.p.len()..np{let o=r.lock+rng.b(r.n.len()-r.lock);let q=r.n[o];r.p.push(Pv{o,p:if rng.f()<0.5{(q.0,rng.b(12)as i32)}else{(rng.b(19)as i32,q.1)}})}
    let mut cur=300.;let n=9000;for i in 0..n{if i%64==0&&t0.elapsed().as_secs_f64()>secs{break}let h=if warm{2.}else{5.}*(1.-i as f64/n as f64)+0.25;let Some(m)=mutate(&r,&mut rng,nb,(nb+free+1).min(15))else{continue};let Some((e,dy))=eval(&m,&k,&mut rng,3.)else{continue};tries+=1;if e.c>cur&&rng.f()>=((cur-e.c)/h).exp(){continue}cur=e.c;r=m;if e.c<near.0{near=(e.c,match &dy{Some(d)=>format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} goals {} lost {} longest {} last {} across {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,(0..d.st.len()).filter(|&i|d.win[i]).map(|i|d.st[i].d).collect::<std::collections::HashSet<_>>().len(),d.dist.iter().filter(|x|**x<0).count(),d.longest,d.fin,d.sweep),None=>format!("cost {:.1} faults {:.2} no win",e.c,e.f)})}
-    if let Some(d)=dy{if liar_free(&r,&d)&&e.f<=(if k.same{1.75}else{1.1})&&e.c<(if k.fin>0{7.}else{4.5})&&d.dist[e.s]>=k.turns-(k.fin>0)as i32&&e.th<0.34&&(!k.same||e.wr==0){let s=&d.st[e.s];let note=format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} longest {} last {} across {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,d.longest,d.fin,d.sweep);let plan=format!("{:?}{}",d.st.iter().zip(&d.win).find(|x|*x.1).unwrap().0.d,r.p.iter().map(|v|v.o.to_string()).collect::<String>());
+    if let Some(d)=dy{if liar_free(&r,&d)&&e.f<=(if k.same{1.75}else{1.1})&&e.c<(if k.fin>0{7.}else{4.5})&&d.dist[e.s]>=k.turns-(k.fin>0)as i32&&e.th<0.34&&(!k.same||e.wr==0){let s=&d.st[e.s];let note=format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} longest {} last {} across {} luck {:.0}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,d.longest,d.fin,d.sweep,d.luck);let plan=format!("{:?}{}",d.st.iter().zip(&d.win).find(|x|*x.1).unwrap().0.d,r.p.iter().map(|v|v.o.to_string()).collect::<String>());
       if let Some(x)=good.iter_mut().find(|x|x.1==plan){if e.c<x.0{*x=(e.c,plan,lua(&r,s,&note))}}else{good.push((e.c,plan,lua(&r,s,&note)))}}}}}
   (tries,good,near)})}).collect();
     let mut all = vec![];

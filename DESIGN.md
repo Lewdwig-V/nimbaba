@@ -347,6 +347,26 @@ To settle:
 
 Fixed arrows can already run diagonally.
 
+#### Puzzle of the Day
+
+**Everyone gets the same small room each day,** reached from the overworld, and can share how it went. It is outside the worlds and has no secrets.
+
+* **The runes answer only when the player knocks on an altar.** Arrows turn, undo and redo freely, and a white pulse waits on each one that has moved. A knock sends the whole ripple through at once.
+* **The score is how many knocks the door took.** Five scratches light up, one a knock. After the fifth the player can go on, and the door still opens: there is still no fail state.
+* **This bends one rule, here only:** turning is free, but seeing the answer costs a knock. Without that, a room can be opened by fiddling, and there is no result to compare.
+* **Once the door opens, the room is like any other,** so players can retrace what they did. The count stays.
+* **The pulses give nothing away.** They wait on every arrow that has moved, whether or not it will change anything.
+* **The altars turn orange while arrows are waiting,** because orange is what you can use now. Undo never takes back a knock.
+* **Only the first world's rules,** with no loops and no square.
+
+**Knocking is on trial.** Everything is in view, so a careful player can open the door on the first knock. If nearly everyone does, there is nothing to compare. Three rough rooms test this, on people who have finished World 1:
+
+1. Write down how many knocks each room took each person.
+2. Before a knock, ask what will happen.
+3. Say nothing about the altar. Whether people find out that they can knock is part of the test.
+
+If nearly everyone scores one, make the rooms harder once. If that doesn't help, drop knocking.
+
 ---
 
 ### 6. Soundscape: an Occult Oscilloscope

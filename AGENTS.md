@@ -10,7 +10,8 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 |---|---|
 | Play | `love .`; F11 or Alt+Enter fills the screen, and is remembered |
 | Test | `love . test` prints `ok`, or what failed |
-| Try one room, without touching the save | `love . path/to/room.lua` |
+| Try one room, or several in a row, without touching the save | `love . path/to/room.lua` |
+| Test knocking | `love . levels/knocking/1.lua levels/knocking/2.lua levels/knocking/3.lua`; it prints how many knocks each room took |
 | Find new rooms without loops | `node tools/search.mjs <folder>`; the options are at the top of the file |
 | Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
@@ -26,7 +27,7 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
 

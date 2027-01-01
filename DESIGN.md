@@ -32,7 +32,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 ### 1. The Babacore Visual Language (Zero Numbers)
 
-Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a stark black background—fits a deterministic nimber puzzle like a glove. 
+Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a black or nearly black background—fits a deterministic nimber puzzle like a glove. 
 Think *Baba Is You* meets *The Witness*: zero tutorial text, pure visual deduction, and a world map that lets veterans walk straight past the early gates if they already deduce the algebra.
 
 Players never see `0, 1, 2, 3, 4` or `XOR`. Instead, every nimber is a **composite geometric rune** made of overlapping concentric rings/pips representing powers of two:
@@ -159,12 +159,27 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 | After the first room |
-| 3 | Rooms bigger than the screen, diagonal pivots, and the square in ordinary rooms | 3 | When World 2 is cleared |
-| 4 | Eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | After the first room |
+| 3 | Runes that slide and get in the way *(to be tried)*, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
+| 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
 Clearing all four opens the ending. Section 7 has the secrets and the other ending.
+
+**Each world has a look,** so players can tell at a glance where they are. It is made only of what has no meaning: the dark, the shade of grey, the room's sign and the marks on the floor. Runes, orange, gold and white are the same everywhere, so nothing has to be learned again. The marks hint at what the world is about, and mean that nobody has to rely on color.
+
+| Rooms | Dark | Floor |
+|---|---|---|
+| World 1, and the overworld | Black | Dots |
+| World 2 | Deep blue | Ripples |
+| World 3 *(planned)* | Violet: `0.05, 0.02, 0.085` | Diagonal ticks |
+| World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
+| Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
+| World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
+
+* **A secret room looks like a mistake to have entered,** whichever world it was found in. What leads there keeps its own world's look, so it gives nothing extra away.
+* **The teeth never move.** Only what can change may do that. They also never touch the puzzle: each reaches only as far as the runes and arrows near it allow, whichever way the pivots point. Most of the mouth is in the space around the room, if the window has any.
+* **World Nimbaba has to go further,** because by then players have seen this mouth at least seven times.
 
 **The difficulty climbs in small steps.** The first world's got steep too soon, and needed two more rooms to smooth it. So a new idea comes in a small room of its own before the room where it bites. A bridge that gives away the next room's surprise is worse than the step it smooths.
 
@@ -176,7 +191,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 
 **Big rooms** need care, or they feel like work:
 
-* **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test has to be able to try them all.
+* **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test can try twice that in seconds, so the limit is what players can keep in their heads.
 * **The view moves with the player.** Zoom can't do this yet: it only enlarges a room that already fits.
 * **The rim points to altars out of view,** and shows whether each is empty. Never which arrow to turn.
 * **Seen from far off, runes get simpler,** so that the whole web can be read at once. Those that can change still wobble, because that means something.
@@ -200,6 +215,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **Only those keys and buttons move time,** so a click to look at something never does.
 * **One turn at a time.** No pivot turns until the ripple is over, so until then they are all grey and hold still, or the game would seem to have frozen. Trying to turn one shows the controls.
 * **Orange is what you can use now.** During a ripple it moves from the pivots to the step buttons. Forward also blinks with the pulses until the first step is taken, and no longer: some ripples never end, and it must not urge players on for ever.
+* **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for. Undo stops once the door is open, because there is somewhere better to go.
 * **The altar answers last,** and the door opens only once everything is at rest.
 * **A waiting pulse tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
 * **Only the newest step is white.** Older flashes end when the next step lands, or a rune would still show what it used to be.
@@ -210,19 +226,27 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 |---|---|
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
-| 3. Staring Contest | Closing a loop yourself. Of two runes that look at each other, only one can be the dot |
-| 4. Who Blinked | The loop is a step now, not the end: its dot builds a diamond next door |
-| 5. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
-| 6. Cold Comfort | The ring a loop needs has to be made, by looking at a dot, as in Hollow |
-| 7. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
-| 8. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way |
-| 9. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
-| 10. Double Booked | A rune builds on its own loop, and the ready-made dot is a trap |
-| 11. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
-| 12. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
-| 13. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
+| 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
+| 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
+| 7. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
+| 8. Who Blinked | A loop is a step now, not the end: its dot builds a diamond next door. It has to be a dot before the loop closes |
+| 9. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
+| 10. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
+| 11. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way. The dot has to become the diamond |
+| 12. Cold Comfort | The ring a loop needs has to be a dot first, for just long enough |
+| 13. Six of One | Two altars, and one loop feeds both |
+| 14. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
+| 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is. The last ripple runs through the whole knot |
+| Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
+| Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
-**What came before.** Ten of these rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed.
+**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Staring Contest on, that never works, in any order.
+
+**Big rooms end big.** A ripple is a button press for every step, so most stay short. The long ones are saved for the last turn of a few rooms, where they feel like a win: six steps in Inside Job, five in Odd Couple and nine in the boss.
+
+**What came before.** Ten rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed. Three were later built again, to be harder.
 
 #### Checking a Room
 
@@ -233,6 +257,7 @@ Every new room answers these before it goes in:
 | State space | How many pivots, and how many settings in all? (Three per pivot, multiplied together) |
 | One solution | Is there exactly one, and does every pivot matter? |
 | Deduction path | Can a player work out what each altar needs from what it shows, without turning anything? |
+| Order *(rooms with loops)* | Does turning each arrow right, once, in any order, still fail? If it works, the loop is only decoration |
 | Tempting wrong answer | What will players try first, and does its failure teach them something? |
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
 | Brute-force resistance | How many presses does a player who isn't thinking need? |
@@ -268,11 +293,48 @@ To see how clean a puzzle feels in practice:
 
 ### 5. What Later Worlds Bring
 
-The second world brings loops: a ripple can come back round, rest in more than one way, or never rest at all (see The Second World). The two after it bring new pivots, in rooms with space for them:
+**Each world breaks a belief.** World 2 works because its loops show that something players were sure of was never true, and because that came from the rules they already had. New kinds of pivot can't do that: a diagonal one is the same verb at another angle. So they are ingredients, and something else has to carry a world.
 
-* **Diagonal-only pivots, World 3:** these turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
-* **Eight-way pivots, World 4:** these are more *choice*: seven ways each, so five make 16,807 settings. One or two are enough for most rooms, where the question is which of many targets to pick.
+| World | What players believe until then | What breaks it |
+|---|---|---|
+| 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
+| 3 | Runes stay where they are | Sliders |
+| 4 | *Still open* | *Still open* |
+
+**Sliders are provisional.** Nobody has played one. World 2's first rule also sounded good on paper, so they have to pass the steps under "A new rule needs more than a new room" before they get a world. One of the three rough rooms has to slide a rune that isn't a ring.
+
+#### World 3: Sliders
+
+Some runes sit on a short track, and the player slides them along it. An orange arrow already stops at the first rune in its way, so what arrows see needs no new rule.
+
+* **The verb turned round.** A pivot changes what one rune sees. A slider changes what everyone else sees.
+* **One move does several things:** it blocks one arrow, uncovers what was behind it, and steps into the view of a third.
+* **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
+* **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
+
+To settle:
+
+* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Sliders that block each other's way would fix it, and so would loops.
+* **What can slide.** A rune with no arrows of its own is always a ring, so rings come first. But every arrow that a ring blocks sees the same thing, which soon runs out of ideas. Any other rune has to bring its arrows along. Those move, so they can't be grey.
+* **Grey must never change.** So no track may cross a grey arrow. Nor the part of an orange one between its rune and its pivot, which never changes either.
+* **When two sliders meet,** or one is sent where a rune already is.
+* **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
+* **How a track looks,** with its stops, and how to slide on a touch screen, where a tap turns a pivot.
+
+#### World 4: Still Open
+
+**What carries it is open.** Wheels were the first idea, but they break no belief: a wheel is several pivots tied together, which is fiddlier and not surprising. So they are an ingredient, like the other pivots here:
+
+* **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°. They must look different at a glance.
+* **Eight-way pivots** are more *choice*: seven ways each, because one of the eight points back at their own rune, so five make 16,807 settings.
+* **Wheels:** the rune is the hub, with two or more arms fixed to it that all turn together. Putting one right spoils another, so players fit a shape and don't aim an arrow. Big runes come naturally, because one wheel can have many arrows out. Each has up to eight ways, so four make 4,096 settings.
 * **The crown ($*8$), World 4's boss:** it takes eight arrows out, and at least nine runes. So it arrives once, as the square did in Knock.
+
+To settle:
+
+* **A wheel with all eight arms looks the same after every turn,** so turning it does nothing. Either the crown's wheel has fewer arms, with grey arrows for the rest, or that is the boss's idea: the one wheel that turning can't help, where everything it sees has to be put right instead. That is the better one, but it breaks two rules, so it may only happen there: orange is what you can use, and every pivot matters.
+* **Evenly spaced arms repeat too.** Two that are opposite give four settings, not eight. The test must count what differs, or such a room seems to have more than one solution.
+* **Whether many arms can be read,** above all on a phone.
 
 **Only in World Nimbaba,** where the rules bend:
 
@@ -280,6 +342,8 @@ The second world brings loops: a ripple can come back round, rest in more than o
 * **Nim-multiplication ($\otimes$) prisms:** two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`).
 
 **Set aside:** walls and one-way conduits. A wall would be a new rule, and a fixed rune already blocks an arrow's way.
+
+**Ruled out:** arrows that turn by themselves when a ripple passes. They would look spectacular, but the true ending needs an arrow to move by itself once, for the first time (see Two Altars).
 
 Fixed arrows can already run diagonally.
 
@@ -318,7 +382,7 @@ The bouncy network follows the altar because the game has no traps to warn about
 
 ### 7. The Secrets *(spoilers)*
 
-Only Whos There is built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+The first two worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
 
 #### What They Open
 
@@ -327,13 +391,13 @@ Only Whos There is built. The rest is a plan, and what the game is really about 
 
 #### Finding One
 
-Every trigger after the first is a setting of arrows. It never depends on time, on pointing, or on a second solution.
+Every trigger is something the player does to a room, on purpose. It never depends on how fast, on pointing, or on a second solution.
 
 | World | Triggers to try |
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
-| 2 | A *wrong* setting is the key: an altar left holding one particular rune, or a loop at rest with one particular pair of runes |
-| 3 | Places: something at the far edge of a big room that only a diagonal arrow reaches |
+| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
+| 3 | Places: something at the far edge of a big room, only seen once a slider is out of the way |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 
@@ -342,6 +406,16 @@ Left out:
 * **A cleverer second solution,** because every room has exactly one.
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
+
+**The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: two runes, or five scratches.
+
+* **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
+* **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.
+
+* **The scratches light up, one a lap,** so a player who has begun can see that it is going somewhere. Stepping back puts them out again.
+* **The door opens on an altar that isn't empty,** and nobody goes through it without choosing to. That is as unwise as it looks.
+* **It leads back too.** R leads out of a secret room, and the room it was found in is as it was left, with its door still open.
+* **Once the secret room is beaten,** the painting is lit.
 
 **Hinting that something is left:**
 

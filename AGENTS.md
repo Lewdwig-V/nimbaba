@@ -11,7 +11,8 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Play | `love .`; F11 or Alt+Enter fills the screen, and is remembered |
 | Test | `love . test` prints `ok`, or what failed |
 | Try one room, without touching the save | `love . path/to/room.lua` |
-| Find new rooms | `node tools/search.mjs <folder>`; the options are at the top of the file |
+| Find new rooms without loops | `node tools/search.mjs <folder>`; the options are at the top of the file |
+| Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
 
 Run the test after every change.
@@ -25,16 +26,16 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
 
 ## Rules
 
-- **No words in the game.** No hints, labels or numerals either; tally marks give the room's number. The only letters are on keycaps in the controls box, and in the invented script.
+- **No words in the game.** No hints, labels or numerals either; tally marks give the room's number, and in one painting a number of laps. The only letters are on keycaps in the controls box, and in the invented script.
 - **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first. There the order of the turns matters too, but only one setting may open the room.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
-- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
+- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`, where `LOOK` has what differs by world. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
 - Keep changes small, and comments short: say why, not what. A known limit gets a comment starting `shortcut:`.
 - `README.md` is cryptic on purpose. Leave the explaining, and the secrets, to `DESIGN.md` and this file.

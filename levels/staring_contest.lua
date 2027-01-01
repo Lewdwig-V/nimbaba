@@ -1,22 +1,24 @@
--- The first loop that players close themselves. Only one of A and B can be the dot, and the altar needs A. With a
--- ring as well, A goes past the dot to the diamond, and the ripple brings it back.
+-- Two runes that look at each other, and B has to blink first. A can't be a diamond unless B is a ring, and B is a dot
+-- for as long as A is a ring. So turning A to B straight away gives the right arrows and the wrong runes.
 return {
     name = "Staring Contest",
     w = 12,
-    h = 7,
-    altars = { { pos = { 4, 3 }, inputs = { "L", "A" } } },
+    h = 5,
+    altars = { { pos = { 4, 2 }, inputs = { "L", "A" } } },
     nodes = {
-        L = { 1, 3 }, L0 = { 1, 6 }, A = { 7, 3 }, B = { 10, 1 }, Z1 = { 10, 6 },
-        Z2 = { 11, 3 }, Z3 = { 7, 6 },
+        L = { 2, 2 }, L1 = { 0, 2 }, L0 = { 2, 4 }, A = { 6, 2 }, B = { 8, 0 }, D = { 9, 4 }, Z = { 11, 4 },
     },
     bridges = {
+        { "L", "L1" },
         { "L", "L0" },
-        { "A", "B", via = { { 7, 1 } } },
+        { "L1", "L0", via = { { 0, 4 } } },
+        { "B", "A", via = { { 6, 0 } } },
+        { "D", "Z" },
     },
     shapes = {},
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "B", pos = { 10, 3 }, dir = 3 },
-        { from = "A", pos = { 7, 5 }, dir = 2 },
+        { from = "A", pos = { 8, 2 }, dir = 2 },
+        { from = "A", pos = { 6, 4 }, dir = 2 },
     },
 }

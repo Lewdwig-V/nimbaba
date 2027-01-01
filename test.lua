@@ -110,6 +110,28 @@ end
 for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
 check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution = "1,2,2,1,1,2,4" })
 
+-- The rough rooms for knocking. The square is Knock's to show first, so none may have it.
+for i, want in ipairs({
+    { start = "3,4,1,1,3", states = 243, solution = "2,4,2,4,1" },
+    { start = "3,3,2,3,1", states = 243, solution = "2,1,1,2,1" },
+    { start = "2,3,1,1,4,1", states = 729, solution = "1,2,2,1,1,2" },
+}) do
+    local level = require("levels.knocking." .. i)
+    check("knocking " .. i, level, want)
+    assert(level.knock and level.scratches, level.name .. " must wait for a knock, and count it")
+    local function most(p, dirs)
+        if p > #level.pivots then
+            for name, value in pairs((graph.evaluate(level, dirs))) do assert(value < 4, name .. " can be a square") end
+            return
+        end
+        for dir = 1, 4 do
+            dirs[p] = dir
+            if graph.target(level, p, dir) ~= level.pivots[p].from then most(p + 1, dirs) end
+        end
+    end
+    most(1, {})
+end
+
 -- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution. The
 -- third has runes that slide too. In a room with loops, a slide stops where it starts a ripple.
 local second = require("levels.second")

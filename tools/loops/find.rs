@@ -6,7 +6,7 @@
 // KIND is a layout in `base`, which is the place to add one: what is fixed, and what the room should be like.
 // Every kind there has made a room but boss, bossfree and bossone, which came to nothing.
 // bossend, bossrelay, oddend, bossgrow and oddgrow want a long last ripple. The last two start from a room that is there,
-// which finds far more; none has made a room yet.
+// which finds far more, and made the boss and Odd Couple as they are now.
 // It doesn't check that a room is worth playing, or that a solution can be reasoned out.
 use std::collections::HashMap;
 use std::env;

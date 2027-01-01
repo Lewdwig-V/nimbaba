@@ -1,5 +1,6 @@
--- The boss. Every arrow is right from the start, and nothing else is: two loops rest the wrong way round, one behind
--- the other. The only way out is to take it apart and put back exactly what was there.
+-- The boss. Every arrow is right from the start, and nothing else is: two loops rest the wrong way round, and G ties them
+-- into a third. The only way out is to take it apart and put back exactly what was there. The last turn sends a ripple
+-- of nine steps through the whole knot, round both loops, before the door opens.
 return {
     name = "Where We Came In",
     tile = 16,
@@ -7,9 +8,17 @@ return {
     h = 12,
     altars = { { pos = { 7, 3 }, inputs = { "A", "E" } }, { pos = { 7, 9 }, inputs = { "B", "F" } } },
     nodes = {
-        A = { 4, 3 }, B = { 4, 9 }, C = { 1, 6 }, D = { 4, 6 }, E = { 18, 0 },
-        F = { 12, 4 }, G = { 11, 7 }, H = { 18, 11 }, I = { 18, 7 }, J = { 16, 9 },
-        K = { 13, 11 },
+        A = { 4, 3 },
+        B = { 4, 9 },
+        C = { 1, 6 },
+        D = { 4, 6 },
+        E = { 12, 2 },
+        F = { 12, 9 },
+        G = { 15, 11 },
+        H = { 18, 11 },
+        I = { 18, 5 },
+        J = { 16, 9 },
+        K = { 16, 2 },
     },
     bridges = {
         { "A", "D" },
@@ -17,19 +26,18 @@ return {
         { "B", "D" },
         { "C", "D" },
         { "E", "F" },
-        { "F", "E", via = { { 12, 0 } } },
-        { "F", "J" },
-        { "F", "I" },
-        { "J", "K" },
         { "H", "J" },
-        { "F", "D" },
+        { "I", "E" },
+        { "K", "I" },
+        { "G", "E" },
+        { "G", "J" },
     },
-    shapes = { E = 1, F = 2, H = 2, J = 1 },
+    shapes = { E = 1, F = 0, G = 2, H = 1, I = 2, J = 0, K = 0 },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "H", pos = { 15, 11 }, dir = 4 },
-        { from = "E", pos = { 18, 4 }, dir = 3 },
-        { from = "I", pos = { 13, 7 }, dir = 1 },
+        { from = "F", pos = { 12, 11 }, dir = 2 },
+        { from = "E", pos = { 14, 2 }, dir = 2 },
+        { from = "I", pos = { 18, 2 }, dir = 4 },
         { from = "J", pos = { 18, 9 }, dir = 3 },
     },
 }

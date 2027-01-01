@@ -353,8 +353,20 @@ for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and thir
 local overworld = require("levels.overworld")
 local _, doors = graph.evaluate(overworld, {})
 assert(graph.solved(doors) and #overworld.pivots == 0)
-for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
-assert(#overworld.altars == 3)
+for i = 1, 3 do assert(overworld.altars[i].world == i) end
+assert(#overworld.altars == 4 and not overworld.altars[4].world)
+
+-- The switchboard's arrows can be turned to every world and room: three ways for the first, and four for the others.
+local board = require("levels.switchboard")
+for i, ways in ipairs({ 3, 4, 4 }) do
+    local count = 0
+    for dir = 1, 4 do
+        local target = graph.target(board, i, dir)
+        assert(target, "an arrow of the switchboard points at nothing")
+        if target ~= board.pivots[i].from then count = count + 1 end
+    end
+    assert(count == ways)
+end
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })

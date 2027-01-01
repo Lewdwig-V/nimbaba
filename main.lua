@@ -5,6 +5,7 @@ local sound = require("sound")
 local touch = require("touch")
 
 local OVERWORLD = require("levels.overworld")
+local SWITCHBOARD = require("levels.switchboard") -- its functions go in it too: a file can only have 200 locals
 local WORLDS = {
     { rooms = rooms, file = "save" },
     { rooms = require("levels.second"), file = "second" },
@@ -134,6 +135,11 @@ function knock.waiting()
     return false
 end
 
+function knock.open()
+    knock.opened = true
+    print(("%s: %d"):format(level.name, knock.count)) -- for whoever is running the test: the scratches stop at five
+end
+
 -- Everything that undo has to bring back. Only a room with loops needs the shapes: anywhere else the arrows decide them.
 local function board()
     local now = {}
@@ -212,7 +218,7 @@ end
 
 -- Whether this is a secret room. They are outside the order.
 local function secret()
-    return level ~= rooms[roomIndex] and level ~= OVERWORLD
+    return level ~= rooms[roomIndex] and level ~= OVERWORLD and level ~= SWITCHBOARD
 end
 
 local function named(list, room)
@@ -317,21 +323,55 @@ local function place(w)
     return save.unpack(love.filesystem.read(WORLDS[w].file), WORLDS[w].rooms)
 end
 
+-- How far the player has come in each world: the rooms they can go back to, those they have done, and for each secret
+-- room 0, 1 if they have found it, or 2 if they have beaten it.
+function SWITCHBOARD.count()
+    local all = {}
+    for w, one in ipairs(WORLDS) do
+        local at, done, found = save.unpack(love.filesystem.read(one.file), one.rooms)
+        local over = one.rooms.secret and done or named(done, one.rooms[#one.rooms])
+        all[w] = { reach = over and #one.rooms or at, done = over and #one.rooms or at - 1, secrets = {} }
+        for i, room in ipairs(one.rooms.secrets or { one.rooms.secret }) do
+            all[w].secrets[i] = named(done, room) and 2 or (one.rooms.secret and done or named(found, room)) and 1 or 0
+        end
+    end
+    return all
+end
+
+-- The world and room that the switchboard points to, and whether the player can go there.
+function SWITCHBOARD.picked()
+    local w, n = ({ [4] = 1, [1] = 2, [2] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+    return w, n, n <= SWITCHBOARD.progress[w].reach
+end
+
+function SWITCHBOARD.enter()
+    SWITCHBOARD.progress = SWITCHBOARD.count()
+    for i, dir in ipairs({ ({ 4, 1, 2 })[world], math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
+        SWITCHBOARD.pivots[i].dir = dir
+    end
+    SWITCHBOARD.since = time -- drawn once before its first update
+    enterRoom(roomIndex, SWITCHBOARD)
+end
+
 local function enterOverworld()
     for w in ipairs(WORLDS) do places[w] = place(w) end
+    OVERWORLD.awake = false -- whether the switchboard has anywhere to go
+    for _, p in ipairs(SWITCHBOARD.count()) do OVERWORLD.awake = OVERWORLD.awake or p.done > 0 end
     enterRoom(roomIndex, OVERWORLD)
 end
 
-local function enterWorld(w)
+-- n: the room to go to, if not the one the player left.
+local function enterWorld(w, n)
     world, rooms = w, WORLDS[w].rooms
     love.filesystem.write("world", tostring(w)) -- where to start next time
-    enterRoom(place(w), nil, kept[w] ~= nil)
+    if n and kept[w] and kept[w][4] ~= n then kept[w] = nil end
+    enterRoom(n or place(w), nil, kept[w] ~= nil)
     if w == 1 and roomIndex == 1 and not finished then helpUntil = time + CONTROLS_TIME end -- its pivot is a player's first
 end
 
 -- Whether R leads to the overworld, or back from it. It does where there is nothing to reset.
 local function leadsOut()
-    if level == OVERWORLD then return true end
+    if level == OVERWORLD or level == SWITCHBOARD then return true end
     if not saving or level == rooms.secret then return false end
     if coming[1] then return false end
     for i, at in ipairs(graph.start(level)) do if dirs[i] ~= at then return false end end
@@ -345,7 +385,7 @@ end
 -- Whether K does something here: in the whole first world once it is beaten, and later in the room where a secret was
 -- found. In a secret room it leads back.
 local function knows()
-    if level == OVERWORLD then return false end
+    if level == OVERWORLD or level == SWITCHBOARD then return false end
     if rooms.secret then return finished end
     return rooms.secrets and (secret() or level.paint and hasUnlocked(rooms.secrets[level.paint.way]))
 end
@@ -381,6 +421,7 @@ local function useAltar(x, y)
         return true
     end
     if won ~= IRIS or queue[1] then return false end
+    if level == OVERWORLD and not altar.world and not level.awake then return false end
     won, leaving = IRIS + 0.001, altar.world
     return true
 end
@@ -550,29 +591,6 @@ function love.load(args)
     start(first)
 end
 
--- Every altar is empty. Apart from love.update, which has as many outer variables as Lua allows one function.
-local function win()
-    won = 0
-    if knock.on() then
-        knock.opened = true
-        print(("%s: %d"):format(level.name, knock.count)) -- for whoever is running the test: the scratches stop at five
-    end
-    helpUntil = math.min(helpUntil, time)
-    sound.duck(PULSE)
-    -- Saved now, so that closing the game during the win sequence loses nothing.
-    local next = roomIndex % #rooms + 1
-    if level == rooms.secret then
-        next, finished = roomIndex, level.name
-    elseif saving and next == 1 and rooms.secret then
-        finished = finished or level.name
-    elseif saving and world > 1 and (next == 1 or secret()) and not hasBeaten(level) then
-        beaten[world] = (beaten[world] and beaten[world] .. "," or "") .. level.name
-    end
-    if secret() then next = roomIndex end
-    -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-    if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world], unlocked[world])) end
-end
-
 -- Where a slider's bead is along its slot: a place in the room, between tiles while it moves.
 local function beadOn(i)
     local stops = level.sliders[i].stops
@@ -621,8 +639,11 @@ end
 -- shortcut: after its last room the first world starts again, upgrade when the second is finished
 local function moveOn()
     helpUntil = 0
-    if level == OVERWORLD then
-        enterWorld(leaving)
+    if level == SWITCHBOARD then
+        local w, n = SWITCHBOARD.picked()
+        enterWorld(w, n)
+    elseif level == OVERWORLD then
+        if leaving then enterWorld(leaving) else SWITCHBOARD.enter() end
     elseif secret() then
         enterRoom(roomIndex, nil, true)
     elseif saving and roomIndex == #rooms and world == 1 then
@@ -632,6 +653,40 @@ local function moveOn()
         enterOverworld()
     else
         enterRoom(roomIndex % #rooms + 1)
+    end
+end
+
+-- As the room is solved, so that closing the game during the win sequence loses nothing.
+local function saveWin()
+    local next = roomIndex % #rooms + 1
+    if level == rooms.secret then
+        next, finished = roomIndex, level.name
+    elseif saving and next == 1 and rooms.secret then
+        finished = finished or level.name
+    elseif saving and world > 1 and (next == 1 or secret()) and not hasBeaten(level) then
+        beaten[world] = (beaten[world] and beaten[world] .. "," or "") .. level.name
+    end
+    if secret() then next = roomIndex end
+    -- Beating a room again must not lose the way to later ones. After a world's last room there are none to lose.
+    if saving and not (world == 1 and finished or named(beaten[world], rooms[#rooms])) then
+        next = math.max(next, (save.unpack(love.filesystem.read(WORLDS[world].file), rooms)))
+    end
+    -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
+    if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world], unlocked[world])) end
+end
+
+-- The switchboard looks like the world it points to, and its altar opens if the player can go there.
+function SWITCHBOARD.watch()
+    local w, n, open = SWITCHBOARD.picked()
+    look = LOOK[w]
+    if level.last ~= w * 16 + n then level.last, level.since = w * 16 + n, time end
+    if open and not won then
+        won, rest, beat = IRIS, 0, -1
+        sound.play("clunk")
+        sound.power(true)
+    elseif won == IRIS and not open then
+        won = nil
+        sound.power(false)
     end
 end
 
@@ -707,6 +762,7 @@ function love.update(dt)
         won = nil
         sound.power(false)
     end
+    if level == SWITCHBOARD and not queue[1] then SWITCHBOARD.watch() end
     if won == IRIS then
         rest = rest + dt
         local now = 2 * math.floor(rest / SWING) + (rest % SWING >= OFFBEAT and 1 or 0)
@@ -736,8 +792,12 @@ function love.update(dt)
             won = won + dt
         end
         if won >= NEXT then moveOn() end
-    elseif graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
-        win()
+    elseif level ~= SWITCHBOARD and graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
+        won = 0
+        if knock.on() then knock.open() end
+        helpUntil = math.min(helpUntil, time)
+        sound.duck(PULSE)
+        saveWin()
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -850,7 +910,7 @@ function love.keypressed(key)
     elseif key == "r" and leadsOut() then
         sound.play("clack")
         if level == OVERWORLD then return enterWorld(world) end
-        if not secret() then kept[world] = { board(), history, future, roomIndex } end
+        if not secret() and level ~= SWITCHBOARD then kept[world] = { board(), history, future, roomIndex } end
         enterOverworld()
     elseif key == "r" then
         remember()
@@ -1536,7 +1596,8 @@ local function tally()
     return level == rooms[roomIndex] and roomIndex or 0
 end
 
-local function drawTally(count, x, y, size, color)
+-- shade: the color of each scratch, if they differ.
+local function drawTally(count, x, y, size, color, shade)
     local function scratch(x1, y1, x2, y2)
         x1, y1, x2, y2 = x + x1 * size, y + y1 * size, x + x2 * size, y + y2 * size
         -- Small ones keep still, or they are hard to count.
@@ -1544,6 +1605,7 @@ local function drawTally(count, x, y, size, color)
     end
     for i = 0, count - 1 do
         local left, nth = math.floor(i / 5) * 17, i % 5
+        color = shade and shade(i + 1) or color
         if nth < 4 then
             scratch(left + 2 + nth * 3, 0, left + 2 + nth * 3, 8)
         else
@@ -1557,11 +1619,13 @@ local function drawSign()
     -- In the overworld, each altar has the number of the room it leads to.
     if level == OVERWORLD then
         for _, altar in ipairs(level.altars) do
+            if not altar.world then break end
             local x, y = center(altar.pos)
             drawTally(places[altar.world], math.floor(x - (math.ceil(places[altar.world] / 5) * 17 - 4) / 2), y + 40, 1, KEYCAP)
         end
         return
     end
+    if level == SWITCHBOARD then return SWITCHBOARD.draw() end
     if not level.name then return end
     local x, y = unpack(level.sign or { 3, 175 })
     if tally() > 0 then drawTally(tally(), x, y, 1, look.sign) else y = y - 12 end
@@ -1769,19 +1833,43 @@ local function growTeeth()
 end
 
 -- Drawn twice: on the canvas, which cuts off what is outside it, and around it, where there is space.
-local function drawTeeth(shade)
-    for _, t in ipairs(teeth) do
-        local x, width, upper, into, out = unpack(t)
+local function drawTeeth(shade, all)
+    for _, t in ipairs(all or teeth) do
+        local x, width, upper, into, out, color = unpack(t)
         local function bar(row, left, w, color)
             love.graphics.setColor(color[1] * shade, color[2] * shade, color[3] * shade)
             love.graphics.rectangle("fill", left, upper and row or H - 1 - row, w, 1)
         end
-        for row = -out - 7, -out - 1 do bar(row, x, width, look.floor) end
+        for row = -out - 7, -out - 1 do bar(row, x, width, LOOK.secret.floor) end
         for row = -out, into - 1 do
             local w = math.max(1, math.floor((into - row) / (into + out) * width))
-            bar(row, x + math.floor((width - w) / 2), w, look.teeth)
+            bar(row, x + math.floor((width - w) / 2), w, color or LOOK.secret.teeth)
         end
     end
+end
+
+-- On the switchboard's wall: a scratch for each room of the world it points to, bright if the player has done it and
+-- white for the one picked, whose sign is in the corner. A tooth for each secret room, like those inside: still under the
+-- gum until it is found, and gold once it is beaten.
+function SWITCHBOARD.draw()
+    local w, n, open = SWITCHBOARD.picked()
+    local mine, moving = level.progress[w], frame
+    frame = 0 -- paint holds still
+    drawTally(#WORLDS[w].rooms, 109, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.paint end)
+    local gum, jaw, x = LOOK.secret.floor, { { W - 9, 9, true, 3, -3 } }, W - 9
+    for i = #mine.secrets, 1, -1 do
+        local width, out = 14 + math.floor(fixed(w * 9 + i) * 6), -5 - math.floor(fixed(w + i * 7) * 3)
+        x = x - width
+        jaw[#jaw + 1] = { x, width, true, mine.secrets[i] == 0 and 7 - out or 24 + math.floor(fixed(w * 5 + i) * 9), out, ({ [0] = gum, [2] = GOLD })[mine.secrets[i]] }
+    end
+    jaw[#jaw + 1] = { x - 9, 9, true, 3, -3 }
+    drawTeeth(1, jaw)
+    if n <= #WORLDS[w].rooms then
+        local color = time - level.since < 0.3 and WHITE or look.sign
+        drawTally(n, 3, 175, 1, color)
+        if open then drawScript(WORLDS[w].rooms[n].name, 1, 1, color, 3, 187) end
+    end
+    frame = moving
 end
 
 -- Before the sign, or the marks would notch its letters.
@@ -1965,9 +2053,15 @@ local function drawRoom()
     local color = open == 1 and WHITE or knock.waiting() and ORANGE or GOLD
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
-        if won == IRIS then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
+        -- Shut, whatever it holds: the switchboard with nowhere to go, and the way to it before there is any.
+        local shut = level == SWITCHBOARD and not won or level == OVERWORLD and not altar.world and not level.awake
+        if won == IRIS and not shut then
+            drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD)
+        elseif not shut then
+            drawRune(i, x, y)
+        end
         local slide = math.floor(math.max(open * 12, ajar[i] * 4))
-        drawFrame(x, y, slide, color)
+        drawFrame(x, y, shut and 0 or slide, shut and look.grey or color)
     end
 
     if won and won ~= IRIS then return end

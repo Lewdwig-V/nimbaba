@@ -211,9 +211,9 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 |---|---|
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
-| 3. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
-| 4. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
-| 5. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
 | 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
 | 7. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
 | 8. Who Blinked | A loop is a step now, not the end: its dot builds a diamond next door. It has to be a dot before the loop closes |
@@ -227,7 +227,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 | Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
 | Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
-**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. In Staring Contest, and from Mind the Gap on, that never works, in any order.
+**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Staring Contest on, that never works, in any order.
 
 **Big rooms end big.** A ripple is a button press for every step, so most stay short. The long ones are saved for the last turn of a few rooms, where they feel like a win: five steps in Odd Couple, six in Inside Job and nine in the boss.
 

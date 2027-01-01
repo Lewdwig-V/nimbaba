@@ -2,9 +2,9 @@
 return {
     require("levels.what_goes_around"),
     require("levels.there_and_back"),
-    require("levels.staring_contest"),
     require("levels.here_we_go_again"),
     require("levels.round_table"),
+    require("levels.staring_contest"),
     require("levels.mind_the_gap"),
     require("levels.echo_chamber"),
     require("levels.who_blinked"),

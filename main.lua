@@ -83,7 +83,8 @@ local focus            -- the tile last pointed at, by mouse or cursor; its arro
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local finished         -- the name of the first world's last room, or of the secret one, once beaten
 local beaten = {}      -- by later world: the names of its last room and secret ones that have been beaten, with commas
-local way              -- the secret room behind this room's altar, while its door is open
+local unlocked = {}    -- by later world: the names of the secret rooms that K leads to, with commas
+local keyed            -- when this room got its K, if it just did
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
@@ -198,8 +199,17 @@ local function secret()
     return level ~= rooms[roomIndex] and level ~= OVERWORLD
 end
 
+local function named(list, room)
+    return list and ("," .. list .. ","):find("," .. room.name .. ",", 1, true) ~= nil
+end
+
 local function hasBeaten(room)
-    return beaten[world] and ("," .. beaten[world] .. ","):find("," .. room.name .. ",", 1, true) ~= nil
+    return named(beaten[world], room)
+end
+
+-- Whether K leads to this secret room. Older saves only have the ones that were beaten.
+local function hasUnlocked(room)
+    return named(unlocked[world], room) or hasBeaten(room)
 end
 
 -- How often this ripple has come back to the very board it shows now.
@@ -222,7 +232,7 @@ local function stands(spot)
     end
 end
 
--- The secret room that an altar opens on when the room is left as its painting shows.
+-- The secret room that this room's painting is about, while everything is as it shows.
 local function hidden()
     local paint = level.paint
     if not paint or not rooms.secrets or queue[1] then return end
@@ -252,7 +262,7 @@ local function enterRoom(i, room, resume)
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
-    way = nil
+    keyed = nil
     beads, carry = {}, nil
     zoomOut()
     live = graph.live(level)
@@ -315,9 +325,12 @@ local function leadsOut()
     return true
 end
 
--- The secret room is part of the first world.
+-- Whether K does something here: in the whole first world once it is beaten, and later in the room where a secret was
+-- found. In a secret room it leads back.
 local function knows()
-    return finished and rooms.secret and level ~= OVERWORLD
+    if level == OVERWORLD then return false end
+    if rooms.secret then return finished end
+    return rooms.secrets and (secret() or level.paint and hasUnlocked(rooms.secrets[level.paint.way]))
 end
 
 -- Sound the rune on a tile, if there is one.
@@ -332,16 +345,11 @@ end
 
 -- Leave by an open door: an altar, or a tile next to one with nothing on it. Returns whether it did.
 local function leaveBy(x, y)
-    if won ~= IRIS and not way or queue[1] or not x then return false end
+    if won ~= IRIS or queue[1] or not x then return false end
     for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return false end end
     for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return false end end
     for _, altar in ipairs(level.altars) do
         if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then
-            if way then
-                kept[world] = { board(), history, future, roomIndex }
-                enterRoom(roomIndex, way)
-                return true
-            end
             won, leaving = IRIS + 0.001, altar.world
             return true
         end
@@ -429,7 +437,7 @@ local function start(i)
 end
 
 local function eraseSave()
-    finished, beaten = nil, {}
+    finished, beaten, unlocked = nil, {}, {}
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -501,7 +509,7 @@ function love.load(args)
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         _, finished = place(1)
-        for w = 2, #WORLDS do _, beaten[w] = place(w) end
+        for w = 2, #WORLDS do _, beaten[w], unlocked[w] = place(w) end
         local last = tonumber((love.filesystem.read("world")))
         if WORLDS[last or 0] then
             world, rooms = last, WORLDS[last].rooms
@@ -628,9 +636,17 @@ function love.update(dt)
         wait = TICK * 0.9 ^ hop
     end
 
-    local open = hidden()
-    if open and not way then sound.play("clunk") end
-    way = open
+    -- Finding a secret can be an accident, so it only brings K. Going in is up to the player.
+    local room = hidden()
+    if room and not hasUnlocked(room) then
+        unlocked[world] = (unlocked[world] and unlocked[world] .. "," or "") .. room.name
+        keyed = time
+        sound.play("clunk")
+        if saving then
+            local at = save.unpack(love.filesystem.read(WORLDS[world].file), rooms) -- perhaps further on than this room
+            love.filesystem.write(WORLDS[world].file, save.pack(rooms[at].name, beaten[world], unlocked[world]))
+        end
+    end
 
     -- Any change to a solved room undoes the win.
     if won and won <= IRIS and (queue[1] or coming[1] or not graph.solved(shown)) then
@@ -681,7 +697,7 @@ function love.update(dt)
         end
         if secret() then next = roomIndex end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world])) end
+        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world], unlocked[world])) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -752,9 +768,9 @@ function love.keypressed(key)
     if skipName() then return end
     if key == "k" and knows() then
         helpUntil = 0
-        if level == rooms.secret then return enterRoom(roomIndex, nil, true) end
+        if secret() then return enterRoom(roomIndex, nil, true) end
         kept[world] = { board(), history, future, roomIndex }
-        return enterRoom(roomIndex, rooms.secret)
+        return enterRoom(roomIndex, rooms.secret or rooms.secrets[level.paint.way])
     end
     if not MOVES[key] and not ACTIONS[key] and not (stepping() and (key == "c" or key == "v")) then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
@@ -810,7 +826,7 @@ function viewport()
         table.insert(right, 1, "c")
         table.insert(right, 2, "v")
     end
-    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", finished and "k" or nil }, right, not fill)
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", (finished or next(unlocked)) and "k" or nil }, right, not fill)
     -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
     for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
     -- Zoomed in, the game still covers all the space it had.
@@ -1573,7 +1589,8 @@ end
 local function drawFloorAltars(lit)
     for _, spot in ipairs(rooms.secrets and level.paint and level.paint.floor or {}) do
         local x, y = center(spot.at)
-        local moving, known = frame, hasBeaten(rooms.secrets[level.paint.way])
+        local moving, room = frame, rooms.secrets[level.paint.way]
+        local known = hasUnlocked(room)
         local size, arm = lit and 11 or 5, lit and 4 or 2 -- clear of the slot's walls, or of the ring
         local faint = { (look.paint[1] + look.grey[1]) / 2, (look.paint[2] + look.grey[2]) / 2, (look.paint[3] + look.grey[3]) / 2 }
         frame = 0 -- paint holds still
@@ -1581,7 +1598,7 @@ local function drawFloorAltars(lit)
             love.graphics.setColor(look.dark)
             love.graphics.rectangle("fill", x - 1, y - 1, 2, 2) -- instead of the stop's dot
             for _, layer in ipairs({ 1, 2, 4 }) do
-                if graph.has(spot.rune, layer) then GLYPH[layer](x, y, known and LAYER_COLOR[layer] or faint) end
+                if graph.has(spot.rune, layer) then GLYPH[layer](x, y, hasBeaten(room) and LAYER_COLOR[layer] or known and WHITE or faint) end
             end
         end
         if not lit or stands(spot) then
@@ -1607,12 +1624,12 @@ local function drawPainting()
         local px = x + (i - 1) * 36
         drawFrame(px, y, 4, look.paint)
         for _, layer in ipairs({ 1, 2, 4 }) do
-            if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or look.paint) end
+            if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or hasUnlocked(room) and WHITE or look.paint) end
         end
     end
     if paint.laps then
         drawTally(paint.laps, x - 7, y - 4, 1, look.paint)
-        drawTally(hasBeaten(room) and paint.laps or math.min(paint.laps, laps()), x - 7, y - 4, 1, WHITE)
+        drawTally(hasUnlocked(room) and paint.laps or math.min(paint.laps, laps()), x - 7, y - 4, 1, WHITE)
     end
     frame = moving
 end
@@ -1891,11 +1908,11 @@ local function drawRoom()
     end
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
-    local open = way and 1 or won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
+    local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
     local color = open == 1 and WHITE or GOLD
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
-        if won == IRIS or way then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
+        if won == IRIS then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
         local slide = math.floor(math.max(open * 12, ajar[i] * 4))
         drawFrame(x, y, slide, color)
     end
@@ -1973,8 +1990,8 @@ local function drawButtons(buttons)
     -- During a ripple, the step buttons take the orange from the pivots. Forward blinks with the pulses, but only until
     -- the first step: some ripples never end, and it must not urge players on for ever.
     local step = coming[1] and ORANGE or WHITE
-    -- Once one has come round again it never will, so undo does both instead: it is the way out. Unless a door opened.
-    local trapped = coming[1] and not way and laps() > 0
+    -- Once one has come round again it never will, so undo does both instead: it is the way out.
+    local trapped = coming[1] and laps() > 0
     local blink = (trapped or coming[1] and not earlier) and flow == 0 and math.sin(strain * 4 * math.pi) < 0
     local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
@@ -2009,7 +2026,9 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not steps and not out then
+        local new = name == "k" and keyed and time - keyed < 6
+        if new and math.sin((time - keyed) * 4 * math.pi) > 0 then stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, ORANGE, 1) end
+        if not touching and name ~= under and not steps and not out and not new then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -8, -8, 18, 18)

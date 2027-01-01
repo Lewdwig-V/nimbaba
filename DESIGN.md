@@ -217,7 +217,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **Only those keys and buttons move time,** so a click to look at something never does.
 * **One turn at a time.** No pivot turns until the ripple is over, so until then they are all grey and hold still, or the game would seem to have frozen. Trying to turn one shows the controls.
 * **Orange is what you can use now.** During a ripple it moves from the pivots to the step buttons. Forward also blinks with the pulses until the first step is taken, and no longer: some ripples never end, and it must not urge players on for ever.
-* **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for. Undo stops once the door is open, because there is somewhere better to go.
+* **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for.
 * **The altar answers last,** and the door opens only once everything is at rest.
 * **The pulses are called time slugs.** A playtester named them. The game can't say so, as it has no words, but everyone who works on it should.
 * **A waiting slug tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
@@ -450,15 +450,20 @@ Left out:
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
 
+**Finding a secret and going in are two things.** Doing what a painting shows only brings a K to the toolbar in that room, as beating Knock does in World 1, and lights up the painting. K leads in, and back out. The altar stays as it is. At first it opened straight onto the secret room, which looked just like a win. A player got there by being nearly right in Odd Couple, where the board that the painting shows has the same arrows as the answer, went through, and thought it was the next room.
+
+* **So a secret may be found by accident,** but nobody enters one without choosing to.
+* **It stays found,** in the room it belongs to, and in the save.
+* **K blinks for a few seconds when it comes,** and never again.
+
 **The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: a rune, or five scratches.
 
 * **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
 * **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.
 
 * **The scratches light up, one a lap,** so a player who has begun can see that it is going somewhere. Stepping back puts them out again.
-* **The door opens on an altar that isn't empty,** and nobody goes through it without choosing to. That is as unwise as it looks.
-* **It leads back too.** R leads out of a secret room, and the room it was found in is as it was left, with its door still open.
-* **Once the secret room is beaten,** the painting is lit.
+* **The room it was found in is as it was left** when the player comes back.
+* **The painting is white once its secret is found,** and in color once the secret room is beaten.
 
 **The paintings in World 3** turn World 2's round. There an altar is left holding a rune. Here the rune is brought to the altar.
 

@@ -387,6 +387,10 @@ end
 -- The later worlds can have several rooms to remember.
 local both = third[#third].name .. "," .. third.secrets[3].name
 assert(select(2, save.unpack(save.pack("Two Birds", both), third)) == both)
+-- Secret rooms that were found but not beaten, and a save from before those were kept.
+local at, done, found = save.unpack(save.pack("Two Birds", nil, "Budge Up,Gone"), third)
+assert(at == 3 and not done and found == "Budge Up")
+assert(select(3, save.unpack("Two Birds\n0\n", third)) == nil)
 local names = second[#second].name .. "," .. second.secrets[2].name
 for _, last in ipairs({ second[#second].name, second.secrets[1].name, names, names .. ",Gone" }) do
     local at, done = save.unpack(save.pack("Round Table", last), second)

@@ -172,7 +172,7 @@ Clearing all four opens the ending. Section 7 has the secrets and the other endi
 |---|---|---|
 | World 1, and the overworld | Black | Dots |
 | World 2 | Deep blue | Ripples |
-| World 3 *(planned)* | Violet: `0.05, 0.02, 0.085` | Diagonal ticks |
+| World 3 | Violet | Diagonal ticks |
 | World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
 | Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
 | World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
@@ -312,13 +312,13 @@ Some runes sit on a short track, and the player slides them along it. An orange 
 * **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
 * **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
 
-**Three rough rooms** are in `levels/ugly`, in no world's order. Run one with `love . levels/ugly/1.lua`.
+**Three rough rooms** are in `levels/ugly`, and are World 3 for now. It is open from the start in the overworld so that people can try it. Later, clearing World 2 opens it.
 
 | Room | What it tries |
 |---|---|
-| 1 | The rule alone: slide a ring out of an arrow's way |
-| 2 | The rule in use: one slide changes what three arrows see |
-| 3 | The rule as a trap: a rune that brings its own arrow slides, and a ring that is already in the right place has to step aside and come back |
+| 1. Excuse Me | The rule alone: slide a ring out of an arrow's way |
+| 2. While You Are Up | The rule in use: one slide changes what three arrows see |
+| 3. Hold That Thought | The rule as a trap: a rune that brings its own arrow slides, and a ring that is already in the right place has to step aside and come back |
 
 How they work for now:
 

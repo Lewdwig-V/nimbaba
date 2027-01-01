@@ -1,5 +1,6 @@
 -- The rule alone. A rune sits in the way of an arrow. Slide it out, and the arrow sees what was behind it.
 return {
+    name = "Excuse Me",
     tile = 24, w = 13, h = 6,
     altars = { { pos = { 4, 2 }, inputs = { "XL", "R" } } },
     nodes = {

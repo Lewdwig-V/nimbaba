@@ -1,6 +1,7 @@
 -- The rule as a trap. The rune with an arrow of its own brings it along. The other is where it belongs from the start, but
 -- it is in the way: it has to step aside, and then come back.
 return {
+    name = "Hold That Thought",
     tile = 16, w = 19, h = 9,
     altars = { { pos = { 5, 4 }, inputs = { "XL", "R" } } },
     nodes = {

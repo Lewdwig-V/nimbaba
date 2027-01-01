@@ -5,7 +5,11 @@ local sound = require("sound")
 local touch = require("touch")
 
 local OVERWORLD = require("levels.overworld")
-local WORLDS = { { rooms = rooms, file = "save" }, { rooms = require("levels.second"), file = "second" } }
+local WORLDS = {
+    { rooms = rooms, file = "save" },
+    { rooms = require("levels.second"), file = "second" },
+    { rooms = require("levels.third"), file = "third" },
+}
 
 local W, H = 320, 200
 local TILE -- pixels, set by each room
@@ -37,6 +41,10 @@ local LOOK = {
     {
         dark = { 0, 0.05, 0.075 }, grey = { 0.25, 0.4, 0.47 }, sign = { 0.48, 0.68, 0.72 }, paint = { 0.11, 0.27, 0.33 },
         floor = { 0.07, 0.21, 0.26 }, marks = { -2, 0, -1, -1, 0, 0, 1, 1, 2, 0 }, -- a ripple
+    },
+    {
+        dark = { 0.05, 0.02, 0.085 }, grey = { 0.38, 0.32, 0.5 }, sign = { 0.66, 0.58, 0.78 }, paint = { 0.23, 0.16, 0.34 },
+        floor = { 0.19, 0.12, 0.29 }, marks = { -1, 1, 0, 0, 1, -1 }, -- a tick
     },
     -- The secret rooms, which have cracks and teeth instead of marks.
     secret = {
@@ -447,14 +455,15 @@ function love.load(args)
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
-        for _, file in ipairs({ "save", "second", "world" }) do
+        for _, file in ipairs({ "save", "second", "third", "world" }) do
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         first, finished = place(1)
         _, beaten = place(2)
-        if love.filesystem.read("world") == "2" then
-            world, rooms = 2, WORLDS[2].rooms
-            first = place(2)
+        local last = tonumber((love.filesystem.read("world")))
+        if last and last > 1 and WORLDS[last] then
+            world, rooms = last, WORLDS[last].rooms
+            first = place(last)
         end
     end
     start(first)
@@ -576,7 +585,7 @@ function love.update(dt)
             next, finished = roomIndex, level.name
         elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
-        elseif saving and (next == 1 or secret()) and not hasBeaten(level) then
+        elseif saving and world == 2 and (next == 1 or secret()) and not hasBeaten(level) then
             beaten = (beaten and beaten .. "," or "") .. level.name
         end
         if secret() then next = roomIndex end

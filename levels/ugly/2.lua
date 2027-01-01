@@ -1,5 +1,6 @@
 -- The rule in use. One slide can block one arrow, uncover what another saw, and step into the way of a third.
 return {
+    name = "While You Are Up",
     tile = 16, w = 19, h = 9,
     altars = { { pos = { 5, 4 }, inputs = { "XL", "R" } } },
     nodes = {

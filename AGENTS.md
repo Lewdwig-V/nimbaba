@@ -26,7 +26,7 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, and `second.lua` the second world's. `overworld.lua` is the room between them |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room; `init.lua` sets the order, `second.lua` the second world's, and `third.lua` the third's, whose rough rooms are in `ugly/`. `overworld.lua` is the room between them |
 | `test.lua` | Every room's start, number of settings and only solution, plus saves and sounds |
 | `web/` | The browser page and its build script |
 
@@ -53,7 +53,7 @@ Saves hold a room's name, so renaming a room sends players who had reached it ba
 ## Traps
 
 - **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
-- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are three: `save` and `second`, one for each world, and `world`, the one last played.
+- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are four: `save`, `second` and `third`, one for each world, and `world`, the one last played.
 - **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
 - **Browser sound stays off until the first key, click or tap.** iPhones only allow it as a touch ends, which `web/index.html` handles.
 - **A touch also arrives as a mouse press.** The mouse callbacks ignore those, by `istouch`.

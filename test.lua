@@ -205,10 +205,11 @@ end
 
 for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
--- The rough rooms for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
+local third = require("levels.third")
+-- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
 -- each piece once to where it belongs is not enough, in any order.
 for i, turns in ipairs({ 1, 5, 6 }) do
-    local level = assert(loadfile("levels/ugly/" .. i .. ".lua"))()
+    local level = third[i]
     local found, met, solutions = { { graph.start(level), 0 } }, {}, {}
     met[table.concat(found[1][1], ",")] = true
     local at = 1
@@ -240,6 +241,7 @@ local overworld = require("levels.overworld")
 local _, doors = graph.evaluate(overworld, {})
 assert(graph.solved(doors) and #overworld.pivots == 0)
 for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
+assert(#overworld.altars == 3)
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })
@@ -283,6 +285,9 @@ end
 for i, level in ipairs(second) do
     local room, finished = save.unpack(save.pack(level.name), second)
     assert(room == i and not finished)
+end
+for i, level in ipairs(third) do
+    assert(#level.name <= 20 and not level.name:match("[^%a ]") and save.unpack(save.pack(level.name), third) == i)
 end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)

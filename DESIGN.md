@@ -196,7 +196,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
-* **The teeth** around the secret rooms are around this one too, in each world's own colors. A long fang stands for each secret: hollow until it is found, then filled, and gold once it is beaten. Missing teeth were tried first, but even someone who knew how many secrets there are couldn't read them: what is missing has to be drawn to be counted.
+* **A rune in a small, round mouth** is how many of its secret rooms are not yet beaten, so an empty ring means none are left. The teeth are those of the secret rooms, which hints at what it counts and no more. It was a row of teeth first, but nobody could read that, and runes are already the game's numbers.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not.
 
@@ -499,7 +499,7 @@ Left out:
 
 **Hinting that something is left:**
 
-* The switchboard shows how many secrets each world has, and which are found or beaten. It never says where to look.
+* The switchboard shows how many secrets each world has left. It never says where to look.
 * Seen, never only heard. Sound may repeat it.
 * Only inside the game.
 

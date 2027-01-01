@@ -24,6 +24,7 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
+local BUMP = 0.2 -- how far a car gives when something is in its way, in stops
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -32,6 +33,7 @@ local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
 local ORANGE = { 1, 0.55, 0.15 }
 local GOLD = { 0.95, 0.8, 0.35 }
+local RAIL = { 0.55, 0.3, 0.1 } -- orange, but behind everything
 local KEYCAP = { 0.6, 0.62, 0.7 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
 -- Each world has a look, made only of what has no meaning: the dark, the shade of grey, the sign, and the marks on the
@@ -97,6 +99,8 @@ local zoom, panX, panY = 1, 0, 0 -- pan is in window units
 local pressed = {}     -- finger, or "mouse" -> the name of the button it is on
 local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
+local cars = {}        -- by slider: where its car is drawn, in stops from the first, while it catches up with the real one
+local carry            -- the car being dragged: { slider, id of the finger or "mouse", and more: see grab }
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
 local function zoomOut()
@@ -238,6 +242,7 @@ local function enterRoom(i, room, resume)
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
     way = nil
+    cars, carry = {}, nil
     zoomOut()
     live = graph.live(level)
     hops = {}
@@ -369,8 +374,10 @@ local function slideAtCursor(step)
     local i, to, far = unpack(found)
     local s, n = level.sliders[i], #level.pivots + i
     if far == 0 then to = to + step end
-    -- shortcut: no sound or shake for one that can't move, until sliders have proved themselves.
-    if not s.stops[to] or not graph.free(level, i, dirs[n], to) then return true end
+    if not s.stops[to] or not graph.free(level, i, dirs[n], to) then
+        cars[i] = dirs[n] + (to > dirs[n] and BUMP or -BUMP) -- it lunges, and falls back
+        return true
+    end
     remember()
     dirs[n] = to
     cursor, focus = { unpack(s.stops[to]) }, { unpack(s.stops[to]) }
@@ -469,12 +476,40 @@ function love.load(args)
     start(first)
 end
 
+-- Let the cars catch up with their runes. Returns whether one is being held.
+local function rollCars(dt)
+    for i in ipairs(level.sliders or {}) do
+        local at = dirs[#level.pivots + i]
+        if not (carry and carry.i == i and carry.slipped) then cars[i] = at + ((cars[i] or at) - at) * math.max(0, 1 - dt * 16) end
+    end
+    return carry ~= nil
+end
+
+-- Go where the door leads.
+-- shortcut: after its last room the first world starts again, upgrade when the second is finished
+local function moveOn()
+    helpUntil = 0
+    if level == OVERWORLD then
+        enterWorld(leaving)
+    elseif secret() then
+        enterRoom(roomIndex, nil, true)
+    elseif saving and roomIndex == #rooms and world == 1 then
+        start(1)
+    elseif saving and roomIndex == #rooms then
+        kept[world] = nil
+        enterOverworld()
+    else
+        enterRoom(roomIndex % #rooms + 1)
+    end
+end
+
 function love.update(dt)
     sound.update(dt)
     time = time + dt
     entered = entered + dt
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
+    local held = rollCars(dt)
 
     -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
     local before = escHeld
@@ -559,23 +594,8 @@ function love.update(dt)
         elseif won > IRIS then
             won = won + dt
         end
-        -- shortcut: after its last room the first world starts again, upgrade when the second is finished
-        if won >= NEXT then
-            helpUntil = 0
-            if level == OVERWORLD then
-                enterWorld(leaving)
-            elseif secret() then
-                enterRoom(roomIndex, nil, true)
-            elseif saving and roomIndex == #rooms and world == 1 then
-                start(1)
-            elseif saving and roomIndex == #rooms then
-                kept[world] = nil
-                enterOverworld()
-            else
-                enterRoom(roomIndex % #rooms + 1)
-            end
-        end
-    elseif graph.solved(shown) and not queue[1] and not coming[1] then
+        if won >= NEXT then moveOn() end
+    elseif graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
         won = 0
         helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
@@ -634,8 +654,18 @@ local function hideControls()
     if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
+-- Let go. A whole drag is one turn to undo, and none if the car is back where it was.
+local function drop()
+    if carry.saved and dirs[#level.pivots + carry.i] == carry.home then
+        table.remove(history)
+        future = carry.future
+    end
+    carry = nil
+end
+
 function love.keypressed(key)
     -- Browsers on a Mac never report Esc released if Cmd was down, so that must not count as a hold.
+    if carry then drop() end
     holding = key == "escape" and not love.keyboard.isDown("lgui", "rgui")
     -- Browsers have their own way to fill the screen.
     if key == "f11" or (key == "return" or key == "kpenter") and love.keyboard.isDown("lalt", "ralt") then
@@ -761,6 +791,50 @@ local function turnAt(x, y, step)
     if not slideAtCursor(step) then rotateAtCursor(step) end
 end
 
+-- Where a window position is along a track, in stops.
+local function along(s, mx, my)
+    local vx, vy, scale = viewport()
+    local p = { ((mx - vx) / scale - OX) / TILE - 0.5, ((my - vy) / scale - OY) / TILE - 0.5 }
+    local axis, at = s.stops[1][1] == s.stops[2][1] and 2 or 1, 1
+    for k = 1, #s.stops - 1 do
+        local a, b = s.stops[k][axis], s.stops[k + 1][axis]
+        at = at + math.max(0, math.min(1, (p[axis] - a) / (b - a)))
+    end
+    return at
+end
+
+-- Take hold of the car on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
+local function grab(id, x, y, mx, my)
+    for i, s in ipairs(level.sliders or {}) do
+        local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
+        if pos[1] == x and pos[2] == y then
+            carry = { i = i, id = id, x = mx, y = my, home = at, off = at - along(s, mx, my), future = future }
+            return true
+        end
+    end
+end
+
+-- The car follows the pointer as far as its way is free, and everything else sees it at the nearest stop.
+local function drag(mx, my)
+    local i, s, n = carry.i, level.sliders[carry.i], #level.pivots + carry.i
+    carry.slipped = true
+    local low, high = dirs[n], dirs[n]
+    while s.stops[low - 1] and graph.free(level, i, low, low - 1) do low = low - 1 end
+    while s.stops[high + 1] and graph.free(level, i, high, high + 1) do high = high + 1 end
+    local at = along(s, mx, my) + carry.off
+    cars[i] = math.max(math.max(1, low - BUMP), math.min(math.min(#s.stops, high + BUMP), at))
+    local to = math.max(low, math.min(high, math.floor(at + 0.5)))
+    if to == dirs[n] then return end
+    if not carry.saved then
+        remember()
+        carry.saved = true
+    end
+    dirs[n] = to
+    cursor, focus = { unpack(s.stops[to]) }, { unpack(s.stops[to]) }
+    sound.play("clack")
+    ripple()
+end
+
 local function pointAt(x, y)
     local tile = x and x .. "," .. y
     if tile ~= hover and x then listen(x, y) end
@@ -785,18 +859,30 @@ function love.mousepressed(mx, my, button, istouch)
     for _, p in ipairs(level.pivots) do
         if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
     end
+    if carry then drop() end
+    if button == 1 and grab("mouse", x, y, mx, my) then
+        dragging = false
+        return
+    end
     if button <= 2 and x and not leaveBy(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
 function love.mousereleased(_, _, button, istouch)
     if istouch then return end
     dragging = false
+    if button == 1 and carry and carry.id == "mouse" then
+        local pos, slipped = level.nodes[level.sliders[carry.i].node], carry.slipped
+        drop()
+        if not slipped then turnAt(pos[1], pos[2], 1) end
+    end
     if button == 1 then pressed.mouse = nil end
 end
 
 -- Letting go outside the window may never be heard of, and the erase button must not stay held.
 function love.focus(focused)
-    if not focused then pressed, dragging = {}, false end
+    if focused then return end
+    pressed, dragging = {}, false
+    if carry then drop() end
 end
 
 function love.mousemoved(mx, my, dx, dy, istouch)
@@ -804,7 +890,9 @@ function love.mousemoved(mx, my, dx, dy, istouch)
     local name = buttonAt(mx, my)
     if name ~= pressed.mouse then pressed.mouse = nil end
     if won and won ~= IRIS or entered < TITLE then return end
-    if dragging then
+    if carry and carry.id == "mouse" then
+        if carry.slipped or math.max(math.abs(mx - carry.x), math.abs(my - carry.y)) > 3 then drag(mx, my) end
+    elseif dragging then
         panX, panY = panX + dx, panY + dy
     elseif name then
         pointAt()
@@ -846,9 +934,12 @@ function love.touchpressed(id, x, y)
     if name then return press(id, name) end
     holding, tap = false, nil
     table.insert(fingers, { id, x, y })
+    if carry then drop() end
     if won and won ~= IRIS or skipName() or fingers[2] then return end
     tap = { x, y, love.timer.getTime(), id }
-    pointAt(tileNear(x, y))
+    local tx, ty = tileNear(x, y)
+    pointAt(tx, ty)
+    grab(id, tx, ty, x, y)
 end
 
 function love.touchmoved(id, x, y)
@@ -866,6 +957,7 @@ function love.touchmoved(id, x, y)
     local ox, oy, before = spread()
     f[2], f[3] = x, y
     if won and won ~= IRIS or entered < TITLE then return end
+    if carry and carry.id == id then return drag(x, y) end
     if not b and zoom == 1 then return pointAt(tileNear(x, y)) end
     local nx, ny, after = spread()
     zoomAt(ox, oy, nx, ny, after / before)
@@ -873,6 +965,7 @@ end
 
 function love.touchreleased(id, x, y)
     pressed[id] = nil
+    if carry and carry.id == id then drop() end
     for i, f in ipairs(fingers) do
         if f[1] == id then table.remove(fingers, i) break end
     end
@@ -1166,6 +1259,59 @@ local function drawPivot(x, y, color)
     love.graphics.circle("fill", x, y, 5)
     love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 2)
+end
+
+-- Where a slider's car is drawn: a place in the room, between tiles while it moves.
+local function carAt(i)
+    local stops = level.sliders[i].stops
+    local at = cars[i] or dirs[#level.pivots + i]
+    local a = math.max(1, math.min(#stops - 1, math.floor(at)))
+    local p, q, k = stops[a], stops[a + 1], at - a
+    return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
+end
+
+-- Whether a track runs up and down.
+local function upright(s)
+    return s.stops[1][1] == s.stops[2][1]
+end
+
+-- A rectangle on a track: long is measured along it, and wide across it.
+local function block(x, y, long, wide, up)
+    if up then long, wide = wide, long end
+    love.graphics.rectangle("fill", x - long / 2, y - wide / 2, long, wide)
+end
+
+-- A railway: rails, sleepers, a plate at each stop, and a buffer at each end. It never moves, so it holds still.
+local function drawTrack(s)
+    local up = upright(s)
+    local x1, y1 = center(s.stops[1])
+    local x2, y2 = center(s.stops[#s.stops])
+    local length = math.max(x2 - x1, y2 - y1)
+    love.graphics.setColor(RAIL)
+    for at = 4, length - 4, 8 do
+        block(x1 + (up and 0 or at), y1 + (up and at or 0), 2, 14, up)
+    end
+    for side = -4, 4, 8 do
+        block((x1 + x2) / 2 + (up and side or 0), (y1 + y2) / 2 + (up and 0 or side), length + 24, 2, up)
+    end
+    for side = -1, 1, 2 do
+        local x, y = side < 0 and x1 or x2, side < 0 and y1 or y2
+        block(x + (up and 0 or side * 13), y + (up and side * 13 or 0), 4, 16, up)
+    end
+    for _, pos in ipairs(s.stops) do
+        local x, y = center(pos)
+        block(x, y, 6, 6, up)
+    end
+end
+
+-- The car that a rune rides in, with a clamp on the rails at each end.
+local function drawCar(x, y, s)
+    local up = upright(s)
+    love.graphics.setColor(ORANGE)
+    for side = -11, 11, 22 do block(x + (up and 0 or side), y + (up and side or 0), 3, 12, up) end
+    love.graphics.setColor(look.dark)
+    love.graphics.rectangle("fill", x - 9, y - 9, 18, 18)
+    stroke({ x - 7, y - 9, x + 7, y - 9, x + 9, y - 7, x + 9, y + 7, x + 7, y + 9, x - 7, y + 9, x - 9, y + 7, x - 9, y - 7, x - 7, y - 9 }, ORANGE)
 end
 
 -- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
@@ -1546,6 +1692,7 @@ local function drawRoom()
         frame = moving
     end
     drawPainting()
+    for _, s in ipairs(level.sliders or {}) do drawTrack(s) end
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
@@ -1594,34 +1741,32 @@ local function drawRoom()
 
     frame = moving
 
-    -- A track is two rails with a tie at each stop, so that it can't be taken for an arrow.
-    for _, s in ipairs(level.sliders or {}) do
-        local x1, y1 = center(s.stops[1])
-        local x2, y2 = center(s.stops[#s.stops])
-        local ax, ay = y1 == y2 and 0 or 2, y1 == y2 and 2 or 0
-        for side = -1, 1, 2 do line(x1 + ax * side, y1 + ay * side, x2 + ax * side, y2 + ay * side, ORANGE, 1) end
-        for _, pos in ipairs(s.stops) do
-            local x, y = center(pos)
-            line(x - ax * 2.5, y - ay * 2.5, x + ax * 2.5, y + ay * 2.5, ORANGE, 1)
-        end
+    -- The arrow that a rune on a car brings along.
+    for i, s in ipairs(level.sliders or {}) do
         if s.dir then
-            local from, target = level.nodes[s.node], graph.beam(level, level.nodes[s.node], s.dir)
+            local from, target = carAt(i), graph.beam(level, level.nodes[s.node], s.dir)
             if target then
                 drawBridge({ from, level.nodes[target] }, tint(ORANGE, s.node, target), 13)
             else
                 local x, y = center(from)
                 local dx, dy = unpack(graph.STEP[s.dir])
-                stroke({ x + dx * 11, y + dy * 11, x + dx * 17, y + dy * 17 }, ORANGE)
+                stroke({ x + dx * 11, y + dy * 11, x + dx * 19, y + dy * 19 }, ORANGE)
             end
         end
     end
 
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors
+    local riding = {}
+    for i, s in ipairs(level.sliders or {}) do riding[s.node] = i end
     for name, pos in pairs(level.nodes) do
-        local x, y = center(pos)
-        love.graphics.setColor(look.dark)
-        love.graphics.circle("fill", x, y, 11)
+        local x, y = center(riding[name] and carAt(riding[name]) or pos)
+        if riding[name] then
+            drawCar(x, y, level.sliders[riding[name]])
+        else
+            love.graphics.setColor(look.dark)
+            love.graphics.circle("fill", x, y, 11)
+        end
         drawRune(name, x, y, paired[name])
     end
 
@@ -1645,6 +1790,13 @@ local function drawRoom()
         if won and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
     end
     local x, y = center(cursor)
+    for i, s in ipairs(level.sliders or {}) do
+        local pos = level.nodes[s.node]
+        if pos[1] == cursor[1] and pos[2] == cursor[2] then
+            x, y = center(carAt(i))
+            return drawCursor(x, y, 15, 4)
+        end
+    end
     drawCursor(x, y, 10, 4)
 end
 

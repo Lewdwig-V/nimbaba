@@ -322,9 +322,11 @@ Some runes sit on a short track, and the player slides them along it. An orange 
 
 How they work for now:
 
-* **Runes don't pass through each other.** That makes order matter without a loop: room 3 can't be solved by putting each piece right once. A rune that can't move does nothing yet, without a sound or a shake.
+* **Runes don't pass through each other.** That makes order matter without a loop: room 3 can't be solved by putting each piece right once. A car that can't move bumps into what is in its way and falls back.
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
-* **A track is two thin orange rails** with a tie at each stop. Clicking or tapping a stop brings the rune there, and clicking the rune moves it on by one. Where two tracks cross, the nearer rune comes.
+* **A rune that slides rides in a car,** clamped to a railway. The first version drew a bare rune and two thin lines. Its first player couldn't tell that it was a rail, and tried to drag the rune, which did nothing.
+* **Drag the car,** or click or tap a stop to bring it there, or the car to move it on by one. Where two tracks cross, the nearer car comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the car is let go.
+* **The car is bright orange and the rails are dark,** because the car is what you touch, and arrows have to stand out where they cross a track.
 
 Ask the players what will happen before they slide, and why it did afterwards.
 
@@ -334,7 +336,7 @@ To settle:
 * **What can slide.** A rune with no arrows of its own is always a ring, so rings come first. But every arrow that a ring blocks sees the same thing, which soon runs out of ideas. Any other rune has to bring its arrows along. Those move, so they can't be grey.
 * **Grey must never change.** So no track may cross a grey arrow. Nor the part of an orange one between its rune and its pivot, which never changes either.
 * **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
-* **Whether a track reads as one,** and whether players find out that they can tap a stop.
+* **Whether the cars read as cars** to somebody new.
 
 #### World 4: Still Open
 

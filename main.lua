@@ -1527,7 +1527,9 @@ local function drawButtons(buttons)
     -- During a ripple, the step buttons take the orange from the pivots. Forward blinks with the pulses, but only until
     -- the first step: some ripples never end, and it must not urge players on for ever.
     local step = coming[1] and ORANGE or WHITE
-    local blink = coming[1] and not earlier and flow == 0 and math.sin(strain * 4 * math.pi) < 0
+    -- Once one has come round again it never will, so undo does both instead: it is the way out. Unless a door opened.
+    local trapped = coming[1] and not way and laps() > 0
+    local blink = (trapped or coming[1] and not earlier) and flow == 0 and math.sin(strain * 4 * math.pi) < 0
     local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]
@@ -1537,14 +1539,15 @@ local function drawButtons(buttons)
         love.graphics.translate(math.floor(b[2] * dpi) / dpi, math.floor(b[3] * dpi) / dpi)
         love.graphics.scale(math.max(1, math.floor(size * dpi / 18)) / dpi)
         local steps = name == "v" and coming[1] or name == "c" and earlier
-        local full = name == "v" and blink
+        local out = name == "z" and trapped
+        local full = blink and (out or name == "v" and not trapped)
         love.graphics.setColor(held and DIM or full and ORANGE or { 0, 0, 0 })
         love.graphics.rectangle("fill", -8, -8, 17, 17)
-        stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, steps and coming[1] and ORANGE or KEYCAP, 1)
+        stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, (out or steps and coming[1]) and ORANGE or KEYCAP, 1)
         if name == "turn" then
             drawIcon("clockwise", 0, 0, coming[1] and DIM or ORANGE, turn < 0)
         elseif name == "z" then
-            drawIcon("undo", 0, 0, history[1] and WHITE or DIM)
+            drawIcon("undo", 0, 0, full and not held and { 0, 0, 0 } or out and ORANGE or history[1] and WHITE or DIM)
         elseif name == "x" then
             drawIcon("undo", 0, 0, future[1] and WHITE or DIM, true)
         elseif name == "c" then
@@ -1560,7 +1563,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        if not touching and name ~= under and not steps then
+        if not touching and name ~= under and not steps and not out then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -10, -10, 21, 21)

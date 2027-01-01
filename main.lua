@@ -24,7 +24,7 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
-local BUMP = 0.7 -- how far a bead gets towards what is in its way, in stops: until they touch
+local BUMP = 0.8 -- how far a bead gets towards what is in its way, in stops: until they touch
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -1269,7 +1269,8 @@ local function beadAt(i)
     return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
 end
 
--- What a rune slides in: a slot with a dot at each stop. It never changes, so it is grey and holds still.
+-- What a rune slides in: a slot with a dot at each stop, narrower than the ring, to leave room for everything else.
+-- It never changes, so it is grey and holds still.
 local function drawSlots()
     love.graphics.setLineStyle("rough")
     love.graphics.setLineWidth(2)
@@ -1279,7 +1280,7 @@ local function drawSlots()
         for _, s in ipairs(level.sliders or {}) do
             local x1, y1 = center(s.stops[1])
             local x2, y2 = center(s.stops[#s.stops])
-            love.graphics.rectangle(style, x1 - 12, y1 - 12, x2 - x1 + 24, y2 - y1 + 24, 12)
+            love.graphics.rectangle(style, x1 - 7, y1 - 7, x2 - x1 + 14, y2 - y1 + 14, 7)
         end
     end
     for _, s in ipairs(level.sliders or {}) do
@@ -1293,11 +1294,11 @@ end
 -- What holds a rune that slides: an orange ring like a pivot's, big enough for a rune.
 local function drawBead(x, y)
     love.graphics.setColor(look.dark)
-    love.graphics.circle("fill", x, y, 10)
+    love.graphics.circle("fill", x, y, 9)
     local points = {}
     for i = 0, 12 do
-        points[2 * i + 1] = math.floor(x + math.cos(i * math.pi / 6) * 9.5 + 0.5)
-        points[2 * i + 2] = math.floor(y + math.sin(i * math.pi / 6) * 9.5 + 0.5)
+        points[2 * i + 1] = math.floor(x + math.cos(i * math.pi / 6) * 8.5 + 0.5)
+        points[2 * i + 2] = math.floor(y + math.sin(i * math.pi / 6) * 8.5 + 0.5)
     end
     stroke(points, ORANGE)
 end

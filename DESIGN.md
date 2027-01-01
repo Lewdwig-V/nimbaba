@@ -326,7 +326,7 @@ How they work for now:
 * **No arrow may run over a pivot or an altar,** wherever the sliding runes are. The first version of room 2 had one on top of another. The test checks it.
 * **Runes don't pass through each other,** and the ring that holds one is wider than a tile, so it can't stop right next to another. Its own arrow would have no room either. That makes order matter without a loop: room 3 can't be solved by putting each piece right once. One that can't move bumps into what is in its way and falls back.
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
-* **A rune that slides is held by an orange ring, in a grey slot** with a dot at each stop. The ring is a pivot's, made bigger: orange is what you can move, and grey never changes. Where two slots cross, each keeps its whole outline, or a rune would seem able to turn the corner.
+* **A rune that slides is held by an orange ring, in a grey slot** with a dot at each stop. The slot is narrower than the ring, because sliders take up a lot of room. The ring is a pivot's, made bigger: orange is what you can move, and grey never changes. Where two slots cross, each keeps its whole outline, or a rune would seem able to turn the corner.
 * **Two looks came first.** A bare rune on two thin lines didn't look as if it could slide. A car on a railway did, but it was a picture of a thing in a game that has only signs, and it stood out.
 * **Drag the ring,** or click or tap a stop to bring it there, or the ring to move it on by one. Where two slots cross, the nearer ring comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the ring is let go.
 

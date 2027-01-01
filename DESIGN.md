@@ -196,7 +196,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
-* **Teeth** stand for its secret rooms, and look like those inside them: still under the gum until found, red once found, gold once beaten. The true ending needs every secret, so a player has to be able to see what is missing.
+* **A jaw with teeth missing** stands for its secret rooms: a gap until found, a good tooth once found, and a gold one once beaten. The small, dull teeth between them mean nothing, but without them a gap is only a lump of gum. The true ending needs every secret, so a player has to be able to see what is missing.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not.
 
@@ -364,7 +364,7 @@ How they work:
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
 * **A rune that slides is held by an orange ring, in a grey slot** with a dot at each stop. The slot is narrower than the ring, because sliders take up a lot of room. The ring is a pivot's, made bigger: orange is what you can move, and grey never changes. Where two slots cross, each keeps its whole outline, or a rune would seem able to turn the corner.
 * **Two looks came first.** A bare rune on two thin lines didn't look as if it could slide. A car on a railway did, but it was a picture of a thing in a game that has only signs, and it stood out.
-* **Drag the ring,** or click or tap a stop to bring it there, or the ring to move it on by one. Where two slots cross, the nearer ring comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the ring is let go.
+* **Drag the ring,** or click or tap a stop to bring it there, or the ring to move it on by one. At the end of its slot, or after bumping into another rune, the ring turns round, so clicks alone take it there and back. Where two slots cross, the nearer ring comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the ring is let go.
 
 To settle:
 
@@ -452,7 +452,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | The cursor moves | A dry relay click |
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
-| The rune is $*0$ | Dead air: even the drone cuts out for a moment |
+| The rune is $*0$ | A deep, muffled beep, as if from several rooms away. It used to be dead air, drone and all, which sounded like a fault |
 | That rune can change | Its texture bounces a few times, like the bus. After a $*0$, only the bounces are heard |
 | That rune is fixed | It is cut short, with no bounces |
 | The $\text{mex}$ ripple | A tick per step, climbing in detuned whole tones and speeding up. Where the player takes the steps, every tick is the same |

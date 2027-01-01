@@ -10,7 +10,7 @@ local TAU = 2 * math.pi
 local VOLUME = {
     drone = 0.09, bus = 0.13, bounce = 0.035, -- bus and bounce: all their voices together
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
-    rune0 = 0.16, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
+    rune0 = 0.128, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }
 for _, layer in ipairs({ 0, 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
 local DRONES, BOUNCES = 6, 3 -- how many drones, and versions of each layer's bounces, there are

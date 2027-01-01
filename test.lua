@@ -162,9 +162,9 @@ local SECOND = {
     { start = "2,1,1", boards = 29, solution = "4,1,1", turns = 4, endless = 27 },
     { start = "4,1,4,4", boards = 134, solution = "4,4,1,2", turns = 5, endless = 4 },
     { start = "2,3,1", boards = 34, solution = "4,3,2", turns = 6, endless = 15 },
-    { start = "2,2,1,3", boards = 139, solution = "2,1,2,3", turns = 6, endless = 0 },
+    { start = "3,2,1,1", boards = 97, solution = "3,1,4,2", turns = 6, endless = 18 },
     { start = "3,2,2,2", boards = 115, solution = "2,4,4,4", turns = 6, endless = 0 },
-    { start = "2,2,4,3", boards = 118, solution = "2,2,4,3", turns = 6, endless = 46 },
+    { start = "2,2,1,3", boards = 127, solution = "2,2,1,3", turns = 6, endless = 34 },
     -- the secret ones
     { start = "3,1,2,2", boards = 86, solution = "3,1,2,4", turns = 7, endless = 102 },
     { start = "2,2,4,4,1", boards = 246, solution = "3,2,3,1,1", turns = 7, endless = 0 },

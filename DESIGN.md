@@ -118,7 +118,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
-**The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop at rest. Tally marks show the room it leads to. Nothing is locked yet.
+**The first version** is only a way between the worlds: a small room that is already solved, with an open altar for each. What feeds an altar shows what its world is about: two runes that match, and a loop at rest. Tally marks show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others. Nothing is locked yet.
 
 * **The game starts here,** on a fresh save or after starting over, with the cursor on World 1. After that it opens in the world last played.
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -146,7 +146,7 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 15. Knock | The boss: the first square |
 | Whos There *(secret)* | Two altars with three runes going into each, one of them shared. Copying the examples can't work: at the top, a dot, a diamond and both have to cancel, which is what the layers always allowed and no room before it asks for |
 
-**Beating Knock starts the game again, but not quite the same game.** Its name has gained a K, and the controls have a key with that letter in the script and no picture. Room one has a mural of the runes in counting order, up to the square. The K key opens Whos There from any room of the first world, and goes back again. Beating Whos There lights the mural's square.
+**Beating Knock leads to the overworld, as the last room of every world does, but not quite the same game.** Its name has gained a K, and the controls have a key with that letter in the script and no picture. Room one has a mural of the runes in counting order, up to the square. The K key opens Whos There from any room of the first world, and goes back again. Beating Whos There lights the mural's square.
 
 * **Why K:** in the first world no name has it before Knock's, so players who read the script have to know how its letters are built. Some names in the second world have it now.
 * **Finding it by luck is fine.** Someone who presses every key will.
@@ -191,14 +191,15 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 
 **The overworld is a machine that wakes up.** What surrounds a closed world is grey and still. Clearing World 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and is quick on every later visit.
 
-**The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. A fourth altar in the overworld leads there, gray and shut until a room has been beaten.
+**The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. A fourth altar in the overworld leads there, gray and shut until a room has been beaten. It opens in front of a player who has seen it shut, once, so they can tell that they did it.
 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
-* **A jaw with teeth missing** stands for its secret rooms: a gap until found, a good tooth once found, and a gold one once beaten. The small, dull teeth between them mean nothing, but without them a gap is only a lump of gum. The true ending needs every secret, so a player has to be able to see what is missing.
+* **A rune in a small, round mouth** is how many of its secret rooms are not yet beaten, so an empty ring means none are left. The teeth are those of the secret rooms, and turn their red once the player has met one there, which hints at what it counts and no more. It was a row of teeth first, but nobody could read that, and runes are already the game's numbers.
+* **That number looks like the number of the world** until a secret is beaten, as Worlds 1, 2 and 3 have one, two and three. So on the next visit the old rune stays for a second, and then the player sees it drop. It also wobbles and sounds like any rune that can change.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
-* **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not.
+* **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not. World 4's four secrets would show the square here, which must not come before Knock. A world that is closed in the overworld must be closed here too.
 
 **Big rooms** need care, or they feel like work:
 
@@ -522,7 +523,7 @@ Left out:
 
 **Hinting that something is left:**
 
-* The switchboard shows how many secrets each world has, and which are found or beaten. It never says where to look.
+* The switchboard shows how many secrets each world has left. It never says where to look.
 * Seen, never only heard. Sound may repeat it.
 * Only inside the game.
 

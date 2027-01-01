@@ -28,7 +28,7 @@ function graph.place(level, dirs)
     for i, s in ipairs(level.sliders or {}) do level.nodes[s.node] = s.stops[dirs[#level.pivots + i]] end
 end
 
--- Whether slider i can get from one stop to another. Its car is longer than a tile, so it can't get right next to a rune.
+-- Whether slider i can get from one stop to another. What holds it is wider than a tile, so it can't get right next to a rune.
 function graph.free(level, i, from, to)
     local s = level.sliders[i]
     for at = from, to, from < to and 1 or -1 do

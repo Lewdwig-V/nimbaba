@@ -206,13 +206,13 @@ end
 for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
 local third = require("levels.third")
--- However far an arrow can reach, with every car out of its way, it may not run over a pivot or an altar: two arrows
+-- However far an arrow can reach, with every rune that slides out of its way, it may not run over a pivot or an altar: two arrows
 -- drawn on top of each other can't be told apart.
 local function checkArrows(level, name)
-    local at, riding, rails = {}, {}, {}
+    local at, riding, slots = {}, {}, {}
     for _, s in ipairs(level.sliders or {}) do
         riding[s.node] = true
-        for _, pos in ipairs(s.stops) do rails[pos[1] .. "," .. pos[2]] = true end
+        for _, pos in ipairs(s.stops) do slots[pos[1] .. "," .. pos[2]] = true end
     end
     for node, pos in pairs(level.nodes) do if not riding[node] then at[pos[1] .. "," .. pos[2]] = "rune" end end
     for _, p in ipairs(level.pivots) do at[p.pos[1] .. "," .. p.pos[2]] = "a pivot" end
@@ -222,7 +222,7 @@ local function checkArrows(level, name)
         while x >= 0 and x < level.w and y >= 0 and y < level.h do
             x, y = x + graph.STEP[dir][1], y + graph.STEP[dir][2]
             local key = x .. "," .. y
-            if at[key] == "rune" or rails[key] then assert(not over, name .. " has an arrow over " .. (over or "")) end
+            if at[key] == "rune" or slots[key] then assert(not over, name .. " has an arrow over " .. (over or "")) end
             if at[key] == "rune" then return end
             over = over or at[key]
         end
@@ -243,7 +243,7 @@ end
 for i, turns in ipairs({ 1, 4, 4 }) do
     local level = third[i]
     checkArrows(level, level.name)
-    -- A car can stop on every tile that its track covers, or the picture would promise stops that aren't there.
+    -- A rune can stop on every tile that its slot covers, or the picture would promise stops that aren't there.
     for _, slider in ipairs(level.sliders) do
         for k = 2, #slider.stops do
             local a, b = slider.stops[k - 1], slider.stops[k]

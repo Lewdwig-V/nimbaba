@@ -24,7 +24,7 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
-local BUMP = 0.5 -- how far a car gets towards what is in its way, in stops: until they touch
+local BUMP = 0.7 -- how far a bead gets towards what is in its way, in stops: until they touch
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -98,8 +98,8 @@ local zoom, panX, panY = 1, 0, 0 -- pan is in window units
 local pressed = {}     -- finger, or "mouse" -> the name of the button it is on
 local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
-local cars = {}        -- by slider: where its car is drawn, in stops from the first, while it catches up with the real one
-local carry            -- the car being dragged: { slider, id of the finger or "mouse", and more: see grab }
+local beads = {}        -- by slider: where its bead is drawn, in stops from the first, while it catches up with the real one
+local carry            -- the bead being dragged: { slider, id of the finger or "mouse", and more: see grab }
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
 local function zoomOut()
@@ -241,7 +241,7 @@ local function enterRoom(i, room, resume)
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
     way = nil
-    cars, carry = {}, nil
+    beads, carry = {}, nil
     zoomOut()
     live = graph.live(level)
     hops = {}
@@ -357,13 +357,13 @@ local function rotateAtCursor(step)
     end
 end
 
--- Slide the rune under the cursor one stop, or bring the one on this track here. Returns whether there is a track.
+-- Slide the rune under the cursor one stop, or bring the one in this slot here. Returns whether there is a slot.
 local function slideAtCursor(step)
     local found
     for i, s in ipairs(level.sliders or {}) do
         for at, stop in ipairs(s.stops) do
             if stop[1] == cursor[1] and stop[2] == cursor[2] then
-                -- Where tracks cross, the rune that is there goes first, or else the one that is fewer stops away.
+                -- Where slots cross, the rune that is there goes first, or else the one that is fewer stops away.
                 local far = math.abs(at - dirs[#level.pivots + i])
                 if not found or far < found[3] then found = { i, at, far } end
             end
@@ -374,7 +374,7 @@ local function slideAtCursor(step)
     local s, n = level.sliders[i], #level.pivots + i
     if far == 0 then to = to + step end
     if not s.stops[to] or not graph.free(level, i, dirs[n], to) then
-        cars[i] = dirs[n] + (to > dirs[n] and 1 or -1) * (s.stops[to] and BUMP or 0.1) -- it lunges, and falls back
+        beads[i] = dirs[n] + (to > dirs[n] and 1 or -1) * (s.stops[to] and BUMP or 0.1) -- it lunges, and falls back
         return true
     end
     remember()
@@ -475,11 +475,11 @@ function love.load(args)
     start(first)
 end
 
--- Let the cars catch up with their runes. Returns whether one is being held.
-local function rollCars(dt)
+-- Let the beads catch up with their runes. Returns whether one is being held.
+local function settleBeads(dt)
     for i in ipairs(level.sliders or {}) do
         local at = dirs[#level.pivots + i]
-        if not (carry and carry.i == i and carry.slipped) then cars[i] = at + ((cars[i] or at) - at) * math.max(0, 1 - dt * 16) end
+        if not (carry and carry.i == i and carry.slipped) then beads[i] = at + ((beads[i] or at) - at) * math.max(0, 1 - dt * 16) end
     end
     return carry ~= nil
 end
@@ -508,7 +508,7 @@ function love.update(dt)
     entered = entered + dt
     frame = math.floor(time * 5) % 3
     for _, f in pairs(flash) do f.t = math.max(0, f.t - dt) end
-    local held = rollCars(dt)
+    local held = settleBeads(dt)
 
     -- Steps are capped, so a long pause, such as a hidden browser tab, can't count as holding the key.
     local before = escHeld
@@ -653,7 +653,7 @@ local function hideControls()
     if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
--- Let go. A whole drag is one turn to undo, and none if the car is back where it was.
+-- Let go. A whole drag is one turn to undo, and none if the bead is back where it was.
 local function drop()
     if carry.saved and dirs[#level.pivots + carry.i] == carry.home then
         table.remove(history)
@@ -790,7 +790,7 @@ local function turnAt(x, y, step)
     if not slideAtCursor(step) then rotateAtCursor(step) end
 end
 
--- Where a window position is along a track, in stops.
+-- Where a window position is along a slot, in stops.
 local function along(s, mx, my)
     local vx, vy, scale = viewport()
     local p = { ((mx - vx) / scale - OX) / TILE - 0.5, ((my - vy) / scale - OY) / TILE - 0.5 }
@@ -802,7 +802,7 @@ local function along(s, mx, my)
     return at
 end
 
--- Take hold of the car on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
+-- Take hold of the bead on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
 local function grab(id, x, y, mx, my)
     for i, s in ipairs(level.sliders or {}) do
         local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
@@ -813,7 +813,7 @@ local function grab(id, x, y, mx, my)
     end
 end
 
--- The car follows the pointer as far as its way is free, and everything else sees it at the nearest stop.
+-- The bead follows the pointer as far as its way is free, and everything else sees it at the nearest stop.
 local function drag(mx, my)
     local i, s, n = carry.i, level.sliders[carry.i], #level.pivots + carry.i
     carry.slipped = true
@@ -821,7 +821,7 @@ local function drag(mx, my)
     while s.stops[low - 1] and graph.free(level, i, low, low - 1) do low = low - 1 end
     while s.stops[high + 1] and graph.free(level, i, high, high + 1) do high = high + 1 end
     local at = along(s, mx, my) + carry.off
-    cars[i] = math.max(math.max(1, low - BUMP), math.min(math.min(#s.stops, high + BUMP), at))
+    beads[i] = math.max(math.max(1, low - BUMP), math.min(math.min(#s.stops, high + BUMP), at))
     local to = math.max(low, math.min(high, math.floor(at + 0.5)))
     if to == dirs[n] then return end
     if not carry.saved then
@@ -1260,57 +1260,46 @@ local function drawPivot(x, y, color)
     love.graphics.circle("fill", x, y, 2)
 end
 
--- Where a slider's car is drawn: a place in the room, between tiles while it moves.
-local function carAt(i)
+-- Where a slider's bead is drawn: a place in the room, between tiles while it moves.
+local function beadAt(i)
     local stops = level.sliders[i].stops
-    local at = cars[i] or dirs[#level.pivots + i]
+    local at = beads[i] or dirs[#level.pivots + i]
     local a = math.max(1, math.min(#stops - 1, math.floor(at)))
     local p, q, k = stops[a], stops[a + 1], at - a
     return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
 end
 
--- Whether a track runs up and down.
-local function upright(s)
-    return s.stops[1][1] == s.stops[2][1]
-end
-
--- A rectangle on a track: long is measured along it, and wide across it.
-local function block(x, y, long, wide, up)
-    if up then long, wide = wide, long end
-    love.graphics.rectangle("fill", x - long / 2, y - wide / 2, long, wide)
-end
-
--- A railway: rails, sleepers, a plate at each stop, and a buffer at each end. It never changes, so it is grey and holds still.
-local function drawTrack(s)
-    local up = upright(s)
-    local x1, y1 = center(s.stops[1])
-    local x2, y2 = center(s.stops[#s.stops])
-    local length = math.max(x2 - x1, y2 - y1)
-    love.graphics.setColor(look.grey)
-    for at = 4, length - 4, 8 do
-        block(x1 + (up and 0 or at), y1 + (up and at or 0), 2, 14, up)
+-- What a rune slides in: a slot with a dot at each stop. It never changes, so it is grey and holds still.
+local function drawSlots()
+    love.graphics.setLineStyle("rough")
+    love.graphics.setLineWidth(2)
+    for _, style in ipairs({ "fill", "line" }) do
+        love.graphics.setColor(style == "fill" and look.dark or look.grey)
+        -- Each has its whole outline, even where two cross, or it would look as if a rune could turn the corner.
+        for _, s in ipairs(level.sliders or {}) do
+            local x1, y1 = center(s.stops[1])
+            local x2, y2 = center(s.stops[#s.stops])
+            love.graphics.rectangle(style, x1 - 12, y1 - 12, x2 - x1 + 24, y2 - y1 + 24, 12)
+        end
     end
-    for side = -4, 4, 8 do
-        block((x1 + x2) / 2 + (up and side or 0), (y1 + y2) / 2 + (up and 0 or side), length + 24, 2, up)
-    end
-    for side = -1, 1, 2 do
-        local x, y = side < 0 and x1 or x2, side < 0 and y1 or y2
-        block(x + (up and 0 or side * 13), y + (up and side * 13 or 0), 4, 16, up)
-    end
-    for _, pos in ipairs(s.stops) do
-        local x, y = center(pos)
-        block(x, y, 6, 6, up)
+    for _, s in ipairs(level.sliders or {}) do
+        for _, pos in ipairs(s.stops) do
+            local x, y = center(pos)
+            love.graphics.rectangle("fill", x - 1, y - 1, 2, 2)
+        end
     end
 end
 
--- The car that a rune rides in, with a clamp on the rails at each end.
-local function drawCar(x, y, s)
-    local up = upright(s)
-    love.graphics.setColor(ORANGE)
-    for side = -11, 11, 22 do block(x + (up and 0 or side), y + (up and side or 0), 3, 12, up) end
+-- What holds a rune that slides: an orange ring like a pivot's, big enough for a rune.
+local function drawBead(x, y)
     love.graphics.setColor(look.dark)
-    love.graphics.rectangle("fill", x - 9, y - 9, 18, 18)
-    stroke({ x - 7, y - 9, x + 7, y - 9, x + 9, y - 7, x + 9, y + 7, x + 7, y + 9, x - 7, y + 9, x - 9, y + 7, x - 9, y - 7, x - 7, y - 9 }, ORANGE)
+    love.graphics.circle("fill", x, y, 10)
+    local points = {}
+    for i = 0, 12 do
+        points[2 * i + 1] = math.floor(x + math.cos(i * math.pi / 6) * 9.5 + 0.5)
+        points[2 * i + 2] = math.floor(y + math.sin(i * math.pi / 6) * 9.5 + 0.5)
+    end
+    stroke(points, ORANGE)
 end
 
 -- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
@@ -1691,7 +1680,7 @@ local function drawRoom()
         frame = moving
     end
     drawPainting()
-    for _, s in ipairs(level.sliders or {}) do drawTrack(s) end
+    drawSlots()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
@@ -1740,10 +1729,10 @@ local function drawRoom()
 
     frame = moving
 
-    -- The arrow that a rune on a car brings along.
+    -- The arrow that a rune that slides brings along.
     for i, s in ipairs(level.sliders or {}) do
         if s.dir then
-            local from, target = carAt(i), graph.beam(level, level.nodes[s.node], s.dir)
+            local from, target = beadAt(i), graph.beam(level, level.nodes[s.node], s.dir)
             if target then
                 drawBridge({ from, level.nodes[target] }, tint(ORANGE, s.node, target), 13)
             else
@@ -1759,9 +1748,9 @@ local function drawRoom()
     local riding = {}
     for i, s in ipairs(level.sliders or {}) do riding[s.node] = i end
     for name, pos in pairs(level.nodes) do
-        local x, y = center(riding[name] and carAt(riding[name]) or pos)
+        local x, y = center(riding[name] and beadAt(riding[name]) or pos)
         if riding[name] then
-            drawCar(x, y, level.sliders[riding[name]])
+            drawBead(x, y)
         else
             love.graphics.setColor(look.dark)
             love.graphics.circle("fill", x, y, 11)
@@ -1792,7 +1781,7 @@ local function drawRoom()
     for i, s in ipairs(level.sliders or {}) do
         local pos = level.nodes[s.node]
         if pos[1] == cursor[1] and pos[2] == cursor[2] then
-            x, y = center(carAt(i))
+            x, y = center(beadAt(i))
             return drawCursor(x, y, 15, 4)
         end
     end

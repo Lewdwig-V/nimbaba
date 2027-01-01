@@ -27,7 +27,7 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, and `switchboard.lua` the way back to any room |
 | `test.lua` | Every room's only solution and how far away it is, plus saves and sounds |
 | `web/` | The browser page and its build script |
 

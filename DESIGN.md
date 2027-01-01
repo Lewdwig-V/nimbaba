@@ -211,7 +211,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 |---|---|
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
-| 3. Staring Contest | Closing a loop yourself. Of two runes that look at each other, only one can be the dot |
+| 3. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
 | 4. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
 | 5. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
 | 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
@@ -227,7 +227,7 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 | Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
 | Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
-**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Mind the Gap on, that never works, in any order.
+**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. In Staring Contest, and from Mind the Gap on, that never works, in any order.
 
 **What came before.** Ten rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed. Three were later built again, to be harder.
 

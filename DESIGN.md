@@ -268,6 +268,8 @@ Every new room answers these before it goes in:
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
+**The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
+
 **A new rule needs more than a new room.** The second world was built twice, because its first rule could be solved but not followed. So before a new rule gets a world:
 
 1. **The one-rune test.** Can a player explain any change by looking only at that rune and what it looks at? If not, change the rule before drawing anything.

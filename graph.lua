@@ -51,6 +51,19 @@ function graph.beam(level, from, dir)
     end
 end
 
+-- The last stop in an arrow's way where a rune could slide into view, or nil. own: the slider that brings the arrow, if any.
+function graph.reach(level, from, dir, own)
+    local step, far, last = graph.STEP[dir], 0, nil
+    for i, s in ipairs(level.sliders or {}) do
+        for _, stop in ipairs(s.stops) do
+            local dx, dy = stop[1] - from[1], stop[2] - from[2]
+            local k = dx * step[1] + dy * step[2]
+            if i ~= own and k > far and dx == k * step[1] and dy == k * step[2] then far, last = k, stop end
+        end
+    end
+    return last
+end
+
 function graph.target(level, i, dir)
     return graph.beam(level, level.pivots[i].pos, dir)
 end

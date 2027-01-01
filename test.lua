@@ -294,6 +294,10 @@ for i, want in ipairs(THIRD) do
     assert(level.name:match("^[%a ]+$") and #level.name <= 20, level.name .. " needs a name made of letters")
 end
 
+-- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
+local pivot = third[2].pivots[1].pos
+for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[1] or nil)) end
+
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")
 local _, doors = graph.evaluate(overworld, {})

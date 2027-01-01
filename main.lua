@@ -1280,6 +1280,19 @@ local function drawPulse(tiles, along, from, to)
     end
 end
 
+-- An arrow that hits nothing: a stub from `a` to `b` pixels out. Dots lead on to where a rune could slide into view.
+local function drawStub(x, y, a, b, dir, stop, color)
+    local dx, dy = unpack(graph.STEP[dir])
+    stroke({ x + dx * a, y + dy * a, x + dx * b, y + dy * b }, color)
+    if not stop then return end
+    local ex, ey = center(stop)
+    love.graphics.setColor(color)
+    for at = 0, math.abs(ex - x) + math.abs(ey - y) - b - 4, 6 do -- from the far end, to land on the slot's own dot
+        local px, py = wobble(ex - dx * at, ey - dy * at)
+        love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)
+    end
+end
+
 local function drawPivot(x, y, color)
     love.graphics.setColor(color)
     love.graphics.circle("fill", x, y, 5)
@@ -1743,8 +1756,7 @@ local function drawRoom()
         if target then
             drawBridge({ p.pos, level.nodes[target] }, color, 13)
         else
-            local dx, dy = unpack(graph.STEP[dirs[i]])
-            stroke({ x + dx * 5, y + dy * 5, x + dx * 10, y + dy * 10 }, color)
+            drawStub(x, y, 5, 10, dirs[i], graph.reach(level, p.pos, dirs[i]), color)
         end
         if changing(p.from) then
             if target then
@@ -1764,8 +1776,7 @@ local function drawRoom()
                 if changing(s.node) then table.insert(pulses, { { from, level.nodes[target] }, phase, 20, 12 }) end
             else
                 local x, y = center(from)
-                local dx, dy = unpack(graph.STEP[s.dir])
-                stroke({ x + dx * 11, y + dy * 11, x + dx * 19, y + dy * 19 }, able)
+                drawStub(x, y, 11, 19, s.dir, graph.reach(level, level.nodes[s.node], s.dir, i), able)
             end
         end
     end

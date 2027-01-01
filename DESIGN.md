@@ -166,6 +166,19 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 
 Clearing all four opens the ending. Section 7 has the secrets and the other ending.
 
+**Each world has a look,** so players can tell at a glance where they are. It is made only of what has no meaning: the dark, the shade of grey, the room's sign and the marks on the floor. Runes, orange, gold and white are the same everywhere, so nothing has to be learned again. The marks hint at what the world is about, and mean that nobody has to rely on color.
+
+| Rooms | Dark | Floor |
+|---|---|---|
+| World 1, and the overworld | Black | Dots |
+| World 2 | Deep blue | Ripples |
+| World 3 *(planned)* | Violet: `0.05, 0.02, 0.085` | Diagonal ticks |
+| World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
+| Secret rooms, and all of World Nimbaba | Dried blood | Cracks, inside a mouth full of teeth |
+
+* **A secret room looks like a mistake to have entered,** whichever world it was found in. What leads there keeps its own world's look, so it gives nothing extra away.
+* **The teeth never move.** Only what can change may do that.
+
 **The difficulty climbs in small steps.** The first world's got steep too soon, and needed two more rooms to smooth it. So a new idea comes in a small room of its own before the room where it bites. A bridge that gives away the next room's surprise is worse than the step it smooths.
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.

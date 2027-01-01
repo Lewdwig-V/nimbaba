@@ -219,7 +219,8 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **Orange is what you can use now.** During a ripple it moves from the pivots to the step buttons. Forward also blinks with the pulses until the first step is taken, and no longer: some ripples never end, and it must not urge players on for ever.
 * **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for. Undo stops once the door is open, because there is somewhere better to go.
 * **The altar answers last,** and the door opens only once everything is at rest.
-* **A waiting pulse tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
+* **The pulses are called time slugs.** A playtester named them. The game can't say so, as it has no words, but everyone who works on it should.
+* **A waiting slug tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
 * **Only the newest step is white.** Older flashes end when the next step lands, or a rune would still show what it used to be.
 
 **Every new kind of loop gets a grey example first,** at rest, beside the one to solve, as in First Light.

@@ -6,6 +6,7 @@ return {
     w = 19,
     h = 12,
     altars = { { pos = { 12, 9 }, inputs = {} } },
+    maw = { 3, 8 }, -- around the number of secrets left in the world
     nodes = {
         W = { 3, 6 }, W1 = { 1, 4 }, W2 = { 3, 2 }, W3 = { 5, 4 },
         C = { 7, 6 }, C1 = { 9, 2 }, C2 = { 11, 4 }, C3 = { 9, 6 }, C4 = { 7, 4 },

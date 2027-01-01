@@ -298,23 +298,17 @@ end
 -- The room the player has reached in a world, and what they have finished there.
 local function place(w)
     if kept[w] then return kept[w][4] end
-    return save.unpack(love.filesystem.read(WORLDS[w].file), WORLDS[w].rooms)
+    local text, all = love.filesystem.read(WORLDS[w].file), WORLDS[w].rooms
+    return save.progress(text, all).reach, select(2, save.unpack(text, all))
 end
 
--- How far the player has come in each world: the rooms they can go back to, those they have done, and for each secret
--- room 0, 1 if they have found it, or 2 if they have beaten it.
+-- How far the player has come in each world.
 function SWITCHBOARD.count()
     local all = {}
-    for w, one in ipairs(WORLDS) do
-        local at, done, found = save.unpack(love.filesystem.read(one.file), one.rooms)
-        local over = one.rooms.secret and done or named(done, one.rooms[#one.rooms])
-        all[w] = { reach = over and #one.rooms or at, done = over and #one.rooms or at - 1, secrets = {} }
-        for i, room in ipairs(one.rooms.secrets or { one.rooms.secret }) do
-            all[w].secrets[i] = named(done, room) and 2 or (one.rooms.secret and done or named(found, room)) and 1 or 0
-        end
-    end
+    for w, one in ipairs(WORLDS) do all[w] = save.progress(love.filesystem.read(one.file), one.rooms) end
     return all
 end
+
 
 -- The world and room that the switchboard points to, and whether the player can go there.
 function SWITCHBOARD.picked()
@@ -327,14 +321,19 @@ function SWITCHBOARD.enter()
     for i, dir in ipairs({ ({ 4, 1, 2 })[world], math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
         SWITCHBOARD.pivots[i].dir = dir
     end
-    SWITCHBOARD.since = time -- drawn once before its first update
+    SWITCHBOARD.since, SWITCHBOARD.came, SWITCHBOARD.fell = time, time, nil -- drawn once before its first update
     enterRoom(roomIndex, SWITCHBOARD)
 end
 
 local function enterOverworld()
     for w in ipairs(WORLDS) do places[w] = place(w) end
-    OVERWORLD.awake = false -- whether the switchboard has anywhere to go
-    for _, p in ipairs(SWITCHBOARD.count()) do OVERWORLD.awake = OVERWORLD.awake or p.done > 0 end
+    OVERWORLD.progress = SWITCHBOARD.count()
+    local awake = false -- whether the switchboard has anywhere to go
+    for _, p in ipairs(OVERWORLD.progress) do awake = awake or p.done > 0 end
+    -- A player who has seen its altar shut gets to see it open.
+    -- shortcut: not if they quit in between, upgrade if players ask what opened it
+    OVERWORLD.awake, OVERWORLD.waking, OVERWORLD.woke = awake and not OVERWORLD.slept, awake and OVERWORLD.slept, nil
+    OVERWORLD.slept = not awake or OVERWORLD.slept
     enterRoom(roomIndex, OVERWORLD)
 end
 
@@ -376,21 +375,33 @@ local function listen(x, y)
     for name, pos in pairs(level.nodes) do
         if pos[1] == x and pos[2] == y then sound.rune(shown[name], live[name]) end
     end
+    if level.maw and x == level.maw[1] and y == level.maw[2] then sound.rune(SWITCHBOARD.number(), true) end
 end
 
--- Leave by an open door: an altar, or a tile next to one with nothing on it. Returns whether it did.
-local function leaveBy(x, y)
-    if won ~= IRIS or queue[1] or not x then return false end
-    for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return false end end
-    for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return false end end
+-- The way to the switchboard is shut until there is a room to go back to.
+function OVERWORLD.shut(altar) return level == OVERWORLD and not altar.world and not level.awake end
+
+function OVERWORLD.watch()
+    if not level.waking or entered < TITLE + IRIS_TIME + 0.5 then return end
+    level.awake, level.waking, level.slept, level.woke = true, false, false, time
+    sound.play("clunk")
+end
+
+-- The open door at a tile: an altar, or a tile next to one with nothing on it.
+function OVERWORLD.doorAt(x, y)
+    if won ~= IRIS or queue[1] or not x then return end
+    for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return end end
+    for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return end end
     for _, altar in ipairs(level.altars) do
-        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then
-            if level == OVERWORLD and not altar.world and not level.awake then return false end
-            won, leaving = IRIS + 0.001, altar.world
-            return true
-        end
+        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then return not OVERWORLD.shut(altar) and altar or nil end
     end
-    return false
+end
+
+-- Leave by an open door. Returns whether it did.
+local function leaveBy(x, y)
+    local door = OVERWORLD.doorAt(x, y)
+    if door then won, leaving = IRIS + 0.001, door.world end
+    return door ~= nil
 end
 
 local function remember()
@@ -473,7 +484,7 @@ local function start(i)
     if i then
         enterRoom(i)
     else
-        roomIndex = 1
+        roomIndex = place(world)
         enterOverworld()
     end
     helpUntil = (i or 1) == 1 and CONTROLS_TIME or 0
@@ -481,7 +492,7 @@ local function start(i)
 end
 
 local function eraseSave()
-    finished, beaten, unlocked = nil, {}, {}
+    finished, beaten, unlocked, SWITCHBOARD.owed = nil, {}, {}, {}
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -608,7 +619,6 @@ local function settleBeads(dt)
 end
 
 -- Go where the door leads.
--- shortcut: after its last room the first world starts again, upgrade when the second is finished
 local function moveOn()
     helpUntil = 0
     if level == SWITCHBOARD then
@@ -618,11 +628,9 @@ local function moveOn()
         if leaving then enterWorld(leaving) else SWITCHBOARD.enter() end
     elseif secret() then
         enterRoom(roomIndex, nil, true)
-    elseif saving and roomIndex == #rooms and world == 1 then
-        start(1)
     elseif saving and roomIndex == #rooms then
         kept[world] = nil
-        enterOverworld()
+        if world == 1 then start() else enterOverworld() end -- the game's name has changed
     else
         enterRoom(roomIndex % #rooms + 1)
     end
@@ -630,21 +638,30 @@ end
 
 -- As the room is solved, so that closing the game during the win sequence loses nothing.
 local function saveWin()
-    local next = roomIndex % #rooms + 1
+    local before = saving and secret() and SWITCHBOARD.count()[world].left
+    local next = math.min(roomIndex + 1, #rooms)
     if level == rooms.secret then
         next, finished = roomIndex, level.name
-    elseif saving and next == 1 and rooms.secret then
+    elseif saving and roomIndex == #rooms and rooms.secret then
         finished = finished or level.name
-    elseif saving and world > 1 and (next == 1 or secret()) and not hasBeaten(level) then
+    elseif saving and world > 1 and (roomIndex == #rooms or secret()) and not hasBeaten(level) then
         beaten[world] = (beaten[world] and beaten[world] .. "," or "") .. level.name
     end
     if secret() then next = roomIndex end
-    -- Beating a room again must not lose the way to later ones. After a world's last room there are none to lose.
-    if saving and not (world == 1 and finished or named(beaten[world], rooms[#rooms])) then
-        next = math.max(next, (save.unpack(love.filesystem.read(WORLDS[world].file), rooms)))
-    end
+    -- Beating a room again must not lose the way to later ones.
+    if saving then next = math.max(next, (save.unpack(love.filesystem.read(WORLDS[world].file), rooms))) end
     -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
     if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world], unlocked[world])) end
+    if before and SWITCHBOARD.count()[world].left < before then SWITCHBOARD.owed[world] = SWITCHBOARD.owed[world] or before end
+end
+
+-- By world: the number of secrets that the player last saw here, if they have beaten one since.
+-- shortcut: forgotten when the game closes, upgrade if players miss it
+SWITCHBOARD.owed = {}
+
+function SWITCHBOARD.number()
+    local w = SWITCHBOARD.picked()
+    return level.owed[w] or level.progress[w].left
 end
 
 -- The switchboard looks like the world it points to, and its altar opens if the player can go there.
@@ -652,6 +669,12 @@ function SWITCHBOARD.watch()
     local w, n, open = SWITCHBOARD.picked()
     look = LOOK[w]
     if level.last ~= w * 16 + n then level.last, level.since = w * 16 + n, time end
+    if level.world ~= w or entered < TITLE + IRIS_TIME then level.world, level.came = w, time end
+    -- The player gets to see a secret that they beat come off the number.
+    if level.owed[w] and time - level.came > 1 then
+        level.owed[w], level.fell = nil, time
+        sound.play("tick")
+    end
     if open and not won then
         won, rest, beat = IRIS, 0, -1
         sound.play("clunk")
@@ -734,7 +757,7 @@ function love.update(dt)
         won = nil
         sound.power(false)
     end
-    if level == SWITCHBOARD and not queue[1] then SWITCHBOARD.watch() end
+    if level.watch and not queue[1] and not (won and won > IRIS) then level.watch() end -- not behind a closing iris
     if won == IRIS then
         rest = rest + dt
         local now = 2 * math.floor(rest / SWING) + (rest % SWING >= OFFBEAT and 1 or 0)
@@ -861,7 +884,7 @@ function love.keypressed(key)
     elseif key == "space" or key == "return" or key == "e" then
         if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(1) then rotateAtCursor(1) end
     elseif key == "q" then
-        if not slideAtCursor(-1) then rotateAtCursor(-1) end
+        if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(-1) then rotateAtCursor(-1) end
     elseif key == "z" and #history > 0 then
         table.insert(future, board())
         sound.undo(level.shapes and "clack" or nil) -- the last sound may have been a step, which goes back differently
@@ -995,6 +1018,13 @@ local function drag(mx, my)
 end
 
 local function pointAt(x, y)
+    -- All of an open door lights up, and all of the round mouth sounds.
+    local door, maw = OVERWORLD.doorAt(x, y), level.maw
+    if door then
+        x, y = door.pos[1], door.pos[2]
+    elseif maw and x and math.abs(x - maw[1]) <= 1 and math.abs(y - maw[2]) <= 1 then
+        x, y = maw[1], maw[2]
+    end
     local tile = x and x .. "," .. y
     if tile ~= hover and x then listen(x, y) end
     if tile ~= hover then focus = x and { x, y } end
@@ -1585,12 +1615,14 @@ end
 
 -- The room's name and number, small, for players who want to crack the script or say where they are.
 local function drawSign()
-    -- In the overworld, each altar has the number of the room it leads to.
+    -- In the overworld, each altar has the rooms done in its world. White is the one it leads to.
     if level == OVERWORLD then
         for _, altar in ipairs(level.altars) do
             if not altar.world then break end
             local x, y = center(altar.pos)
-            drawTally(places[altar.world], math.floor(x - (math.ceil(places[altar.world] / 5) * 17 - 4) / 2), y + 40, 1, KEYCAP)
+            local at, done = places[altar.world], level.progress[altar.world].done
+            local count = math.max(at, done)
+            drawTally(count, math.floor(x - (math.ceil(count / 5) * 17 - 4) / 2), y + 40, 1, nil, function(i) return i == at and WHITE or KEYCAP end)
         end
         return
     end
@@ -1819,20 +1851,21 @@ end
 
 -- A round mouth, with teeth like those of the secret rooms, around a number.
 -- shortcut: 8 would show the crown before its time, upgrade if a world ever has that many secrets
-function SWITCHBOARD.maw(x, y, number)
+function SWITCHBOARD.drawMaw(x, y, met)
     for dx = -22, 22 do
         for dy = -22, 22 do
             local far, turn = math.sqrt(dx * dx + dy * dy), (math.atan2(dy, dx) / math.pi / 2 + 0.52) * 11
             local long = (5 + fixed(math.floor(turn) % 11 + 3) * 3.5) * (1 - math.abs(turn % 1 * 2 - 1))
             if far < 22.5 and far > 19 - long then
-                love.graphics.setColor(far > 19 and look.paint or look.grey)
+                love.graphics.setColor(far > 19 and look.paint or met and LOOK.secret.teeth or look.grey)
                 love.graphics.rectangle("fill", x + dx, y + dy, 1, 1)
             end
         end
     end
-    if number == 0 then drawRing(x, y, look.grey) end
+    local number, fresh = SWITCHBOARD.number(), level.fell and time - level.fell < 0.25
+    if number == 0 then drawRing(x, y, fresh and WHITE or look.grey) end
     for _, layer in ipairs({ 1, 2, 4 }) do
-        if graph.has(number, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end
+        if graph.has(number, layer) then GLYPH[layer](x, y, fresh and WHITE or LAYER_COLOR[layer]) end
     end
 end
 
@@ -1843,10 +1876,11 @@ function SWITCHBOARD.draw()
     local w, n, open = SWITCHBOARD.picked()
     local mine, moving = level.progress[w], frame
     frame = 0 -- paint holds still
-    drawTally(#WORLDS[w].rooms, 109, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.paint end)
-    local left = 0
-    for _, state in ipairs(mine.secrets) do left = left + (state < 2 and 1 or 0) end
-    SWITCHBOARD.maw(64, 146, left)
+    drawTally(#WORLDS[w].rooms, 109, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.grey end)
+    frame = moving -- the number can change, and wobbles like a rune that can
+    local x, y = center(level.maw)
+    SWITCHBOARD.drawMaw(x, y, mine.met)
+    frame = 0
     if n <= #WORLDS[w].rooms then
         local color = time - level.since < 0.3 and WHITE or look.sign
         drawTally(n, 3, 175, 1, color)
@@ -2026,19 +2060,20 @@ local function drawRoom()
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
         -- Shut, whatever it holds: the switchboard with nowhere to go, and the way to it before there is any.
-        local shut = level == SWITCHBOARD and not won or level == OVERWORLD and not altar.world and not level.awake
+        local shut = level == SWITCHBOARD and not won or OVERWORLD.shut(altar)
         if won == IRIS and not shut then
             drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD)
         elseif not shut then
             drawRune(i, x, y)
         end
-        local slide = math.floor(math.max(open * 12, ajar[i] * 4))
+        local part = level == OVERWORLD and not altar.world and level.woke and math.min(1, (time - level.woke) * 4) or open
+        local slide = math.floor(math.max(part * 12, ajar[i] * 4))
         drawFrame(x, y, shut and 0 or slide, shut and look.grey or color)
     end
 
     if won and won ~= IRIS then return end
     for _, altar in ipairs(level.altars) do
-        if won and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
+        if won and not OVERWORLD.shut(altar) and cursor[1] == altar.pos[1] and cursor[2] == altar.pos[2] then return end -- the way on is lit instead
     end
     local x, y = center(cursor)
     for i, s in ipairs(level.sliders or {}) do
@@ -2127,7 +2162,7 @@ local function drawButtons(buttons)
         love.graphics.rectangle("fill", -8, -8, 17, 17)
         stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, (out or steps and coming[1]) and ORANGE or KEYCAP, 1)
         if name == "turn" then
-            drawIcon("clockwise", 0, 0, coming[1] and DIM or ORANGE, turn < 0)
+            drawIcon("clockwise", 0, 0, (coming[1] or not (level.pivots[1] or level.sliders)) and DIM or ORANGE, turn < 0)
         elseif name == "z" then
             drawIcon("undo", 0, 0, full and not held and { 0, 0, 0 } or out and ORANGE or history[1] and WHITE or DIM)
         elseif name == "x" then

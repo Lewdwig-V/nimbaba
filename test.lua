@@ -427,6 +427,18 @@ assert(room == 1 and finished == "Knock")
 room = save.unpack("Either Way\n0\n", second)
 assert(second[room].name == "Mind the Gap")
 
+-- What the overworld and the switchboard show. A finished world's save used to go back to its first room.
+local p = save.progress(save.pack("Excuse Me", "You Are In My Light"), third)
+assert(p.reach == 15 and p.done == 15 and p.left == 3 and not p.met)
+p = save.progress(save.pack("Two Birds", "Budge Up", "Budge Up,Dont Get Up"), third)
+assert(p.reach == 3 and p.done == 2 and p.left == 2 and p.met)
+p = save.progress("", third)
+assert(p.reach == 1 and p.done == 0 and p.left == 3 and not p.met)
+p = save.progress(save.pack("First Light", "Knock"), rooms)
+assert(p.done == #rooms and p.left == 1 and not p.met)
+p = save.progress(save.pack("First Light", rooms.secret.name), rooms)
+assert(p.done == #rooms and p.left == 0 and p.met)
+
 -- Every sound is audible and unclipped, one-shots end quietly, and loops join up.
 local data, reversed = require("sound").build()
 local function checkSound(name, d, loop)

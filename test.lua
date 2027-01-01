@@ -132,11 +132,11 @@ for i, want in ipairs({
     most(1, {})
 end
 
--- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution.
+-- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution. The
+-- third has runes that slide too. In a room with loops, a slide stops where it starts a ripple.
 local second = require("levels.second")
 local function explore(level)
-    local dirs = {}
-    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+    local dirs = graph.start(level)
     local values, _, _, options = graph.evaluate(level, dirs)
     local all = {}
     for name in pairs(level.nodes) do all[#all + 1] = name end
@@ -163,6 +163,22 @@ local function explore(level)
                     e[i] = graph.rotate(level, i, d[i], step)
                     local after = run(graph.look(level, e), v, { p.from }, moved)
                     if after then add(e, after, n + 1) else endless = endless + 1 end
+                end
+            end
+            for i, slider in ipairs(level.sliders or {}) do
+                for step = -1, 1, 2 do
+                    local e, p = { unpack(d) }, #level.pivots + i
+                    while slider.stops[e[p] + step] do
+                        graph.place(level, e)
+                        if not graph.free(level, i, e[p], e[p] + step) then break end
+                        e = { unpack(e) }
+                        e[p] = e[p] + step
+                        local looks = graph.look(level, e)
+                        local starts = graph.step(looks, v, all)[1]
+                        local after = run(looks, v, all, moved)
+                        if after then add(e, after, n + 1) else endless = endless + 1 end
+                        if level.shapes and starts then break end
+                    end
                 end
             end
         end
@@ -227,11 +243,89 @@ end
 
 for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
+local third = require("levels.third")
+-- However far an arrow can reach, with every rune that slides out of its way, it may not run over a pivot or an altar: two arrows
+-- drawn on top of each other can't be told apart.
+local function checkArrows(level, name)
+    local at, riding, slots = {}, {}, {}
+    for _, s in ipairs(level.sliders or {}) do
+        riding[s.node] = true
+        for _, pos in ipairs(s.stops) do slots[pos[1] .. "," .. pos[2]] = true end
+    end
+    for node, pos in pairs(level.nodes) do if not riding[node] then at[pos[1] .. "," .. pos[2]] = "rune" end end
+    for _, p in ipairs(level.pivots) do at[p.pos[1] .. "," .. p.pos[2]] = "a pivot" end
+    for _, a in ipairs(level.altars) do at[a.pos[1] .. "," .. a.pos[2]] = "an altar" end
+    local function check(from, dir)
+        local x, y, over = from[1], from[2], nil
+        while x >= 0 and x < level.w and y >= 0 and y < level.h do
+            x, y = x + graph.STEP[dir][1], y + graph.STEP[dir][2]
+            local key = x .. "," .. y
+            if at[key] == "rune" or slots[key] then assert(not over, name .. " has an arrow over " .. (over or "")) end
+            if at[key] == "rune" then return end
+            over = over or at[key]
+        end
+    end
+    for _, p in ipairs(level.pivots) do
+        local from = level.nodes[p.from]
+        for dir, step in ipairs(graph.STEP) do
+            if step[1] * (from[1] - p.pos[1]) + step[2] * (from[2] - p.pos[2]) <= 0 then check(p.pos, dir) end
+        end
+    end
+    for _, s in ipairs(level.sliders or {}) do
+        if s.dir then for _, pos in ipairs(s.stops) do check(pos, s.dir) end end
+    end
+end
+
+-- The fewest turns that open each room, and how many boards a player can reach up to then.
+local THIRD = {
+    { turns = 3, boards = 36 },
+    { turns = 4, boards = 36 },
+    { turns = 3, boards = 27 },
+    { turns = 4, boards = 99 },
+    { turns = 2, boards = 13 },
+    { turns = 4, boards = 62 },
+    { turns = 4, boards = 135 },
+    { turns = 4, boards = 135 },
+    { turns = 4, boards = 171 },
+    { turns = 4, boards = 60 },
+    { turns = 6, boards = 405 },
+    { turns = 6, boards = 324 },
+    { turns = 6, boards = 432 },
+    { turns = 6, boards = 461 },
+    { turns = 8, boards = 636 },
+}
+assert(#third == #THIRD, "every room needs a THIRD entry")
+for i, want in ipairs(THIRD) do
+    local level = third[i]
+    checkArrows(level, level.name)
+    -- A rune can stop on every tile that its slot covers, or the picture would promise stops that aren't there.
+    for _, slider in ipairs(level.sliders) do
+        for k = 2, #slider.stops do
+            local a, b = slider.stops[k - 1], slider.stops[k]
+            assert(math.abs(a[1] - b[1]) + math.abs(a[2] - b[2]) == 1, "a gap between the stops of " .. level.name)
+        end
+    end
+    local boards, solutions, fewest = explore(level)
+    if not level.shapes then
+        for _, board in ipairs(boards) do assert(not looped(graph.look(level, board[1])), "a loop needs its starting shapes in " .. level.name) end
+    end
+    local count = 0
+    for _ in pairs(solutions) do count = count + 1 end
+    local got = ("turns %s, boards %d, solutions %d"):format(tostring(fewest), #boards, count)
+    assert(got == ("turns %d, boards %d, solutions 1"):format(want.turns, want.boards), level.name .. ": " .. got)
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20, level.name .. " needs a name made of letters")
+end
+
+-- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
+local pivot = third[2].pivots[1].pos
+for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[2] or nil)) end
+
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")
 local _, doors = graph.evaluate(overworld, {})
 assert(graph.solved(doors) and #overworld.pivots == 0)
 for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
+assert(#overworld.altars == 3)
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })
@@ -275,6 +369,9 @@ end
 for i, level in ipairs(second) do
     local room, finished = save.unpack(save.pack(level.name), second)
     assert(room == i and not finished)
+end
+for i, level in ipairs(third) do
+    assert(#level.name <= 20 and not level.name:match("[^%a ]") and save.unpack(save.pack(level.name), third) == i)
 end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)

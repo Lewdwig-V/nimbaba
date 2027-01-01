@@ -26,12 +26,24 @@ local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, an
 
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.33, 0.35, 0.45 }
-local FAINT = { 0.13, 0.13, 0.19 }
 local ORANGE = { 1, 0.55, 0.15 }
 local GOLD = { 0.95, 0.8, 0.35 }
 local KEYCAP = { 0.6, 0.62, 0.7 }
-local PAINT = { 0.2, 0.21, 0.31 }
 local LAYER_COLOR = { [1] = { 1, 0.9, 0.3 }, [2] = { 1, 0.35, 0.6 }, [4] = { 0.3, 0.85, 1 }, [8] = { 0.5, 1, 0.45 } }
+-- Each world has a look, made only of what has no meaning: the dark, the shade of grey, the sign, and the marks on the
+-- floor, as x, y from each tile's center. Everything else looks the same everywhere.
+local LOOK = {
+    { dark = { 0, 0, 0 }, grey = DIM, sign = KEYCAP, paint = { 0.2, 0.21, 0.31 }, floor = { 0.13, 0.13, 0.19 }, marks = { 0, 0 } },
+    {
+        dark = { 0, 0.05, 0.075 }, grey = { 0.25, 0.4, 0.47 }, sign = { 0.48, 0.68, 0.72 }, paint = { 0.11, 0.27, 0.33 },
+        floor = { 0.07, 0.21, 0.26 }, marks = { -2, 0, -1, -1, 0, 0, 1, 1, 2, 0 }, -- a ripple
+    },
+    -- The secret rooms, which have cracks and teeth instead of marks.
+    secret = {
+        dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.9, 0.58, 0.5 }, paint = { 0.35, 0.1, 0.11 },
+        floor = { 0.27, 0.045, 0.06 }, teeth = { 0.42, 0.09, 0.1 },
+    },
+}
 
 local canvas, time, frame = nil, 0, 0
 local dirs, history, future = {}, {}, {} -- history: boards to undo to; future: to redo to
@@ -40,6 +52,8 @@ local kept = {}        -- by world: the board, history, future and number of the
 local places = {}      -- by world: the number of the room that the overworld's altar leads to
 local leaving          -- the world whose altar the player is going through
 local live             -- the runes in this room that can ever change
+local look = LOOK[1]   -- the one this room has
+local teeth            -- in a secret room
 local roomIndex, level, OX, OY, cursor
 local shown = {}       -- runes on screen, which lag behind the real values during a ripple; altars are 1, 2...
 local ajar = {}        -- how far each emptied altar has opened while others still hold runes, 0 to 1
@@ -204,6 +218,8 @@ end
 -- resume: go back to the room as it was left.
 local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
+    look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or world]
+    teeth = nil
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
     cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
@@ -914,12 +930,12 @@ local function drawRune(name, x, y, paired)
     local flashing = f and f.t > 0
     local moving = frame
     if level.nodes[name] and not live[name] then frame = 0 end -- runes that can never change hold still; altars always can
-    if shown[name] == 0 and not flashing then drawRing(x, y, DIM) end
+    if shown[name] == 0 and not flashing then drawRing(x, y, look.grey) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)
         elseif graph.has(shown[name], layer) then
-            GLYPH[layer](x, y, graph.has(paired or 0, layer) and DIM or LAYER_COLOR[layer])
+            GLYPH[layer](x, y, graph.has(paired or 0, layer) and look.grey or LAYER_COLOR[layer])
         end
     end
     frame = moving
@@ -1111,7 +1127,7 @@ end
 local function drawPivot(x, y, color)
     love.graphics.setColor(color)
     love.graphics.circle("fill", x, y, 5)
-    love.graphics.setColor(0, 0, 0)
+    love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 2)
 end
 
@@ -1235,8 +1251,8 @@ local function drawSign()
     end
     if not level.name then return end
     local x, y = unpack(level.sign or { 3, 175 })
-    if tally() > 0 then drawTally(tally(), x, y, 1, KEYCAP) else y = y - 12 end
-    drawScript(level.name, 1, 1, KEYCAP, x, y + 12)
+    if tally() > 0 then drawTally(tally(), x, y, 1, look.sign) else y = y - 12 end
+    drawScript(level.name, 1, 1, look.sign, x, y + 12)
 end
 
 -- The one place letters appear: keycaps, briefly, when the game starts or a key that does nothing is pressed.
@@ -1306,13 +1322,13 @@ local function drawPainting()
     local x, y = center(paint.pos)
     for i, value in ipairs(paint.runes or { 0 }) do
         local px = x + (i - 1) * 36
-        drawFrame(px, y, 4, PAINT)
+        drawFrame(px, y, 4, look.paint)
         for _, layer in ipairs({ 1, 2, 4 }) do
-            if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or PAINT) end
+            if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or look.paint) end
         end
     end
     if paint.laps then
-        drawTally(paint.laps, x - 7, y - 4, 1, PAINT)
+        drawTally(paint.laps, x - 7, y - 4, 1, look.paint)
         drawTally(hasBeaten(room) and paint.laps or math.min(paint.laps, laps()), x - 7, y - 4, 1, WHITE)
     end
     frame = moving
@@ -1334,13 +1350,111 @@ local function drawWay(x, y, color)
     end
 end
 
--- Before the sign, or the dots would notch its letters.
+-- The same number from 0 to 1 every time, or the floor would move, and only what can change may do that.
+local function fixed(seed)
+    local n = math.sin(seed * 12.9898) * 43758.5453
+    return n - math.floor(n)
+end
+
+-- A crack wanders from a point on the edge, and sometimes forks.
+local function drawCrack(seed, x, y, angle, length)
+    for i = 1, length do
+        if i % 7 == 1 then angle = angle + (fixed(seed + i) - 0.5) * 1.9 end
+        x, y = x + math.cos(angle), y + math.sin(angle)
+        love.graphics.rectangle("fill", math.floor(x), math.floor(y), 1, 1)
+        if i % 24 == 0 then drawCrack(seed + i, x, y, angle + (fixed(seed - i) < 0.5 and 0.9 or -0.9), (length - i) * 0.6) end
+    end
+end
+
+-- Worked out as a secret room opens. Teeth reach into it only where nothing is in their way, however the pivots point.
+-- Each is its left edge, width, whether it is an upper one, and how far it goes in and out.
+local function growTeeth()
+    local room = { {}, {} } -- by column: how much is free above, and below
+    local function keep(x, y, r)
+        for cx = math.floor(x - r), math.ceil(x + r) do
+            room[1][cx] = math.min(room[1][cx] or H, y - r)
+            room[2][cx] = math.min(room[2][cx] or H, H - y - r)
+        end
+    end
+    local function along(a, b)
+        local x1, y1 = center(a)
+        local x2, y2 = center(b)
+        for i = 0, 40 do keep(x1 + (x2 - x1) * i / 40, y1 + (y2 - y1) * i / 40, 4) end
+    end
+    for _, pos in pairs(level.nodes) do local x, y = center(pos) keep(x, y, 9) end
+    for _, b in ipairs(level.bridges) do
+        local from = level.nodes[b[1]]
+        for _, pos in ipairs(b.via or {}) do along(from, pos) from = pos end
+        along(from, level.nodes[b[2]])
+    end
+    for _, altar in ipairs(level.altars) do
+        local x, y = center(altar.pos)
+        keep(x, y, 26) -- it grows as it opens
+        for _, name in ipairs(altar.inputs) do along(level.nodes[name], altar.pos) end
+    end
+    for i, p in ipairs(level.pivots) do
+        local x, y = center(p.pos)
+        keep(x, y, 11)
+        along(level.nodes[p.from], p.pos)
+        for dir = 1, 4 do
+            local target = graph.target(level, i, dir)
+            if target then along(p.pos, level.nodes[target]) end
+        end
+    end
+    for x = 0, #level.name * 8 do keep(3 + x, 187, 2) end -- the name
+    teeth = {}
+    local x, i = 0, 0
+    while x < W do
+        i = i + 1
+        local width = math.min(W - x, 10 + math.floor(fixed(i) * 9))
+        for side = 1, 2 do
+            local length = 10 + math.floor(fixed(i + side * 90) * 12)
+            for cx = x, x + width do length = math.min(length, math.floor((room[side][cx] or H) - 2)) end
+            -- The jaws curve, and close at the corners.
+            local out = 6 + math.floor(math.sin((x + width / 2) / W * math.pi) * 16 + fixed(i * side) * 5)
+            teeth[#teeth + 1] = { x, width, side == 1, math.max(0, length), out }
+        end
+        x = x + width
+    end
+end
+
+-- Drawn twice: on the canvas, which cuts off what is outside it, and around it, where there is space.
+local function drawTeeth(shade)
+    for _, t in ipairs(teeth) do
+        local x, width, upper, into, out = unpack(t)
+        local function bar(row, left, w, color)
+            love.graphics.setColor(color[1] * shade, color[2] * shade, color[3] * shade)
+            love.graphics.rectangle("fill", left, upper and row or H - 1 - row, w, 1)
+        end
+        for row = -out - 7, -out - 1 do bar(row, x, width, look.floor) end
+        for row = -out, into - 1 do
+            local w = math.max(1, math.floor((into - row) / (into + out) * width))
+            bar(row, x + math.floor((width - w) / 2), w, look.teeth)
+        end
+    end
+end
+
+-- Before the sign, or the marks would notch its letters.
 local function drawFloor()
-    love.graphics.setColor(FAINT)
+    love.graphics.setColor(look.floor)
+    if not look.marks then
+        local seed = #level.name * 100
+        for i = 0, 5 do
+            local down = i % 2 == 0
+            drawCrack(seed + i * 17, (i + 0.2 + fixed(seed + i) * 0.6) * W / 6, down and 0 or H, down and 1.57 or -1.57, 60 + fixed(seed - i) * 70)
+        end
+        -- No crack runs behind the name, which is hard enough to read.
+        love.graphics.setColor(look.dark)
+        love.graphics.rectangle("fill", 0, 184, #level.name * 8 + 6, H - 184)
+        if not teeth then growTeeth() end
+        return drawTeeth(1)
+    end
     for gx = 0, level.w - 1 do
         for gy = 0, level.h - 1 do
             local x, y = center({ gx, gy })
-            love.graphics.rectangle("fill", x, y, 1, 1)
+            for i = 1, #look.marks, 2 do
+                love.graphics.rectangle("fill", x + look.marks[i], y + look.marks[i + 1], 1, 1)
+            end
         end
     end
 end
@@ -1386,10 +1500,10 @@ local function drawRoom()
         frame = 0 -- paint holds still
         for value = 0, 4 do
             local x, y = W / 2 + (value - 2) * 36, 20
-            if value == 0 then drawRing(x, y, PAINT) end
+            if value == 0 then drawRing(x, y, look.paint) end
             for _, layer in ipairs({ 1, 2, 4 }) do
                 local bright = layer == 4 and finished == rooms.secret.name
-                if graph.has(value, layer) then GLYPH[layer](x, y, bright and LAYER_COLOR[4] or PAINT) end
+                if graph.has(value, layer) then GLYPH[layer](x, y, bright and LAYER_COLOR[4] or look.paint) end
             end
         end
         frame = moving
@@ -1402,7 +1516,7 @@ local function drawRoom()
         local tiles = { level.nodes[b[1]] }
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, level.nodes[b[2]])
-        drawBridge(tiles, tint(DIM, b[1], b[2]), 13)
+        drawBridge(tiles, tint(look.grey, b[1], b[2]), 13)
         if changing(b[1]) then table.insert(pulses, { tiles, phase, 20, 12 }) end
     end
     frame = moving
@@ -1415,7 +1529,7 @@ local function drawRoom()
         end
     end
     -- No pivot turns until the ripple is over, so until then they are grey and hold still, like the other grey arrows.
-    local able = coming[1] and DIM or ORANGE
+    local able = coming[1] and look.grey or ORANGE
     if coming[1] then frame = 0 end
     for i, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
@@ -1447,7 +1561,7 @@ local function drawRoom()
     pulse = 0 -- runes keep their colors
     for name, pos in pairs(level.nodes) do
         local x, y = center(pos)
-        love.graphics.setColor(0, 0, 0)
+        love.graphics.setColor(look.dark)
         love.graphics.circle("fill", x, y, 11)
         drawRune(name, x, y, paired[name])
     end
@@ -1475,10 +1589,16 @@ local function drawRoom()
     drawCursor(x, y, 10, 4)
 end
 
+-- How far the iris is open, 0 to 1.
+local function iris()
+    local size = (entered - TITLE) / IRIS_TIME
+    if won then size = math.min(size, 1 - (won - IRIS) / IRIS_TIME) end
+    return math.max(0, math.min(1, size))
+end
+
 -- Black out everything outside a circle, centered between the altars, that opens on entry and closes on a win.
 local function drawIris()
-    local size = math.min(1, (entered - TITLE) / IRIS_TIME)
-    if won then size = math.min(size, 1 - (won - IRIS) / IRIS_TIME) end
+    local size = iris()
     if size >= 1 then return end
     local x, y = 0, 0
     for _, altar in ipairs(level.altars) do
@@ -1566,7 +1686,7 @@ local function drawButtons(buttons)
         if not touching and name ~= under and not steps and not out then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
-            love.graphics.rectangle("fill", -10, -10, 21, 21)
+            love.graphics.rectangle("fill", -8, -8, 18, 18)
         end
         love.graphics.pop()
     end
@@ -1574,7 +1694,7 @@ end
 
 function love.draw()
     love.graphics.setCanvas(canvas)
-    love.graphics.clear(0, 0, 0)
+    love.graphics.clear(look.dark)
     drawFloor()
     drawSign()
     drawRoom()
@@ -1583,10 +1703,21 @@ function love.draw()
     drawTitle()
     drawHold()
     love.graphics.setCanvas()
+    -- Around the room, the dark goes on. It shows once the iris has reached the edge.
+    local around, open = look.dark, math.max(0, iris() * 3 - 2)
+    love.graphics.clear(around[1] * open, around[2] * open, around[3] * open)
     love.graphics.setColor(1, 1, 1)
     local vx, vy, scale, buttons = viewport()
     if won and won > PULSE and won < PULSE + 0.3 then
         vx = vx + math.floor(math.sin(won * 70) * 1.5 + 0.5) * scale
+    end
+    if teeth then
+        love.graphics.push()
+        love.graphics.translate(vx, vy)
+        love.graphics.scale(scale)
+        drawTeeth(open)
+        love.graphics.pop()
+        love.graphics.setColor(1, 1, 1)
     end
     love.graphics.draw(canvas, vx, vy, 0, scale, scale)
     drawButtons(buttons)

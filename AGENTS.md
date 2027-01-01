@@ -35,7 +35,7 @@ Run the test after every change.
 - **No words in the game.** No hints, labels or numerals either; tally marks give the room's number, and in one painting a number of laps. The only letters are on keycaps in the controls box, and in the invented script.
 - **Every room has exactly one solution.** Loops of arrows belong to the second world; the test refuses them in the first. There the order of the turns matters too, but only one setting may open the room.
 - **Sound only repeats what the board shows.** The game must work muted, and sounds that overlap must sum to under 1.
-- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`. Corner brackets mean an altar, and nothing else.
+- **Draw in the game's own style:** a 320 by 200 canvas scaled by whole numbers (in the browser and on touch screens, to fill the space), shapes made with `stroke`, colors from the list at the top of `main.lua`, where `LOOK` has what differs by world. Corner brackets mean an altar, and nothing else.
 - **Pixels are not proof.** Look at a screenshot after changing how something is drawn.
 - Keep changes small, and comments short: say why, not what. A known limit gets a comment starting `shortcut:`.
 - `README.md` is cryptic on purpose. Leave the explaining, and the secrets, to `DESIGN.md` and this file.

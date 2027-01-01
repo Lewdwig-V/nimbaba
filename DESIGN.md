@@ -32,7 +32,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
 
 ### 1. The Babacore Visual Language (Zero Numbers)
 
-Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a stark black background—fits a deterministic nimber puzzle like a glove. 
+Chunky, high-contrast, slightly wobbling 2–3 frame pixel-art glyphs on a black or nearly black background—fits a deterministic nimber puzzle like a glove. 
 Think *Baba Is You* meets *The Witness*: zero tutorial text, pure visual deduction, and a world map that lets veterans walk straight past the early gates if they already deduce the algebra.
 
 Players never see `0, 1, 2, 3, 4` or `XOR`. Instead, every nimber is a **composite geometric rune** made of overlapping concentric rings/pips representing powers of two:
@@ -165,6 +165,21 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
 Clearing all four opens the ending. Section 7 has the secrets and the other ending.
+
+**Each world has a look,** so players can tell at a glance where they are. It is made only of what has no meaning: the dark, the shade of grey, the room's sign and the marks on the floor. Runes, orange, gold and white are the same everywhere, so nothing has to be learned again. The marks hint at what the world is about, and mean that nobody has to rely on color.
+
+| Rooms | Dark | Floor |
+|---|---|---|
+| World 1, and the overworld | Black | Dots |
+| World 2 | Deep blue | Ripples |
+| World 3 *(planned)* | Violet: `0.05, 0.02, 0.085` | Diagonal ticks |
+| World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
+| Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
+| World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
+
+* **A secret room looks like a mistake to have entered,** whichever world it was found in. What leads there keeps its own world's look, so it gives nothing extra away.
+* **The teeth never move.** Only what can change may do that. They also never touch the puzzle: each reaches only as far as the runes and arrows near it allow, whichever way the pivots point. Most of the mouth is in the space around the room, if the window has any.
+* **World Nimbaba has to go further,** because by then players have seen this mouth at least seven times.
 
 **The difficulty climbs in small steps.** The first world's got steep too soon, and needed two more rooms to smooth it. So a new idea comes in a small room of its own before the room where it bites. A bridge that gives away the next room's surprise is worse than the step it smooths.
 

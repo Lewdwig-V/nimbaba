@@ -24,7 +24,8 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
-local BUMP = 0.8 -- how far a bead gets towards what is in its way, in stops: until they touch
+local BUMP = 0.3 -- how far a bead gets towards what is in its way, in stops: enough to shove it
+local ROOM = 21 -- how far apart beads like to be, in pixels: a little more than they are wide
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -500,12 +501,47 @@ function love.load(args)
     start(first)
 end
 
+-- Where a slider's bead is along its slot: a place in the room, between tiles while it moves.
+local function beadOn(i)
+    local stops = level.sliders[i].stops
+    local at = beads[i] or dirs[#level.pivots + i]
+    local a = math.max(1, math.min(#stops - 1, math.floor(at)))
+    local p, q, k = stops[a], stops[a + 1], at - a
+    return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
+end
+
+-- Beads are wider than a tile, so neighbors scooch over, each by half of what is missing. On a spring, so they wobble.
+local function scooch(dt)
+    local fresh = not beads.leans
+    beads.leans = beads.leans or {}
+    for i in ipairs(level.sliders) do
+        local at, x, y = beadOn(i), 0, 0
+        for j in ipairs(level.sliders) do
+            local other = beadOn(j)
+            local dx, dy = at[1] - other[1], at[2] - other[2]
+            local far = math.sqrt(dx * dx + dy * dy)
+            if j ~= i and far > 0 then
+                local want = ROOM + ((graph.sees(level, i, j) or graph.sees(level, j, i)) and 6 or 0) -- and for an arrowhead
+                local push = math.max(0, want / TILE - far) / 2 / far
+                x, y = x + dx * push, y + dy * push
+            end
+        end
+        local lean = not fresh and beads.leans[i] or { x, y, 0, 0 }
+        for k, goal in ipairs({ x, y }) do
+            lean[k + 2] = lean[k + 2] + ((goal - lean[k]) * 400 - lean[k + 2] * 16) * dt
+            lean[k] = lean[k] + lean[k + 2] * dt
+        end
+        beads.leans[i] = lean
+    end
+end
+
 -- Let the beads catch up with their runes. Returns whether one is being held.
 local function settleBeads(dt)
     for i in ipairs(level.sliders or {}) do
         local at = dirs[#level.pivots + i]
         if not (carry and carry.i == i and carry.slipped) then beads[i] = at + ((beads[i] or at) - at) * math.max(0, 1 - dt * 16) end
     end
+    if level.sliders then scooch(math.min(dt, 1 / 30)) end
     return carry ~= nil
 end
 
@@ -1300,13 +1336,10 @@ local function drawPivot(x, y, color)
     love.graphics.circle("fill", x, y, 2)
 end
 
--- Where a slider's bead is drawn: a place in the room, between tiles while it moves.
+-- Where a slider's bead is drawn: on its slot, but for how far it leans.
 local function beadAt(i)
-    local stops = level.sliders[i].stops
-    local at = beads[i] or dirs[#level.pivots + i]
-    local a = math.max(1, math.min(#stops - 1, math.floor(at)))
-    local p, q, k = stops[a], stops[a + 1], at - a
-    return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k }
+    local at, lean = beadOn(i), beads.leans and beads.leans[i] or { 0, 0 }
+    return { at[1] + lean[1], at[2] + lean[2] }
 end
 
 -- What a rune slides in: a slot with a dot at each stop, narrower than the ring, to leave room for everything else.
@@ -1772,8 +1805,15 @@ local function drawRoom()
         if s.dir then
             local from, target = beadAt(i), graph.beam(level, level.nodes[s.node], s.dir)
             if target then
-                drawBridge({ from, level.nodes[target] }, tint(able, s.node, target), 13)
-                if changing(s.node) then table.insert(pulses, { { from, level.nodes[target] }, phase, 20, 12 }) end
+                local to, gap = level.nodes[target], 13
+                for j, other in ipairs(level.sliders) do
+                    if other.node == target then
+                        to = beadAt(j)
+                        if math.abs(to[1] - from[1]) + math.abs(to[2] - from[2]) < 2 then gap = 11 end -- only the head fits
+                    end
+                end
+                drawBridge({ from, to }, tint(able, s.node, target), gap)
+                if changing(s.node) then table.insert(pulses, { { from, to }, phase, 20, 12 }) end
             else
                 local x, y = center(from)
                 drawStub(x, y, 11, 19, s.dir, graph.reach(level, level.nodes[s.node], s.dir, i), able)

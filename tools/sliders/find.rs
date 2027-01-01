@@ -125,7 +125,6 @@ fn simulate(r: &Rm) -> Sim {
     for i in 0..still {
         grid[(r.n[i].0 + r.n[i].1 * r.w) as usize] = i as i8
     }
-    let near = |a: P, b: P| (a.0 - b.0).abs() < 2 && (a.1 - b.1).abs() < 2;
     let beam = |g: &Vec<i8>, from: P, d: usize| {
         let (mut x, mut y) = from;
         loop {
@@ -149,7 +148,7 @@ fn simulate(r: &Rm) -> Sim {
         }
         let pos: Vec<P> = r.s.iter().enumerate().map(|(i, s)| s.at(at[i])).collect();
         let ok = (0..pos.len()).all(|i| {
-            (0..i).all(|j| !near(pos[i], pos[j])) && r.n[..still].iter().all(|&q| !near(pos[i], q))
+            (0..i).all(|j| pos[i] != pos[j]) && !r.n[..still].contains(&pos[i])
         });
         let mut g = grid.clone();
         for (i, q) in pos.iter().enumerate() {
@@ -710,8 +709,8 @@ fn kind(k: &str) -> Kind {
         "cut" => mk("dot", true, (3, 5), 1, &[(false, 2, 4)], 3, (35., 70.)),
         "cutback" => Kind { same: true, ..mk("diamond", true, (3, 6), 2, &[(false, 3, 5)], 4, (60., 100.)) },
         "cutpair" => Kind { same: true, ..mk("pair", true, (3, 6), 2, &[ring], 4, (120., 170.)) },
-        "stay" => Kind { stay: true, ..mk("both", false, (3, 6), 2, &[ring, rider], 4, (130., 190.)) },
-        "staypair" => Kind { stay: true, ..mk("pair", false, (3, 7), 2, &[ring, rider], 4, (130., 190.)) },
+        "stay" => Kind { stay: true, ..mk("both", false, (3, 6), 2, &[ring, rider], 3, (100., 150.)) },
+        "staypair" => Kind { stay: true, ..mk("pair", false, (3, 7), 2, &[ring, rider], 3, (100., 150.)) },
         // both
         "three" => mk("pair", false, (3, 7), 2, &[ring, rider, ring], 6, (200., 500.)),
         "cuttwo" => mk("diamond", true, (3, 6), 2, &[ring, rider], 5, (300., 400.)),

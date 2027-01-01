@@ -28,12 +28,12 @@ function graph.place(level, dirs)
     for i, s in ipairs(level.sliders or {}) do level.nodes[s.node] = s.stops[dirs[#level.pivots + i]] end
 end
 
--- Whether slider i can get from one stop to another. What holds it is wider than a tile, so it can't get right next to a rune.
+-- Whether slider i can get from one stop to another: no two runes can be in the same place.
 function graph.free(level, i, from, to)
     local s = level.sliders[i]
     for at = from, to, from < to and 1 or -1 do
         for name, pos in pairs(level.nodes) do
-            if name ~= s.node and math.abs(pos[1] - s.stops[at][1]) < 2 and math.abs(pos[2] - s.stops[at][2]) < 2 then return false end
+            if name ~= s.node and pos[1] == s.stops[at][1] and pos[2] == s.stops[at][2] then return false end
         end
     end
     return true
@@ -62,6 +62,12 @@ function graph.reach(level, from, dir, own)
         end
     end
     return last
+end
+
+-- Whether the rune of one slider looks at the rune of another.
+function graph.sees(level, i, j)
+    local s = level.sliders[i]
+    return s.dir and graph.beam(level, level.nodes[s.node], s.dir) == level.sliders[j].node
 end
 
 function graph.target(level, i, dir)

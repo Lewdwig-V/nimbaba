@@ -162,7 +162,7 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | From the start, for now |
-| 3 | Runes that slide and get in the way, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
+| 3 | Runes that slide and get in the way, rooms bigger than the screen, and the square in ordinary rooms | 3 (built: Dont Get Up, Budge Up, No I Insist) | When World 2 is cleared |
 | 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
@@ -213,13 +213,14 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 * **A turn only moves the arrow.** Then white pulses wait on the arrows of each rune about to change, straining towards it. They show which rune is next, but not what it will become. A white arrow still means only "I rely on this", so players can point at things while they wait.
 * **Each step is watched, not just reported.** The pulses run up the arrows, from what a rune sees to the rune itself, and all land together. Only then does it change. Stepping back plays the same thing in reverse.
 * **C steps back in time and V forward,** with a button each. That works after the ripple is over too, to watch it again. While a step is playing they do nothing. The buttons stay lit whenever there is a step to take, because dimming them on every press drew the eye away from the pulses.
-* **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Redo brings back the ripple where the player had got to.
+* **Time is not undo.** Undo and redo are for changing your mind, so they take back a whole turn, as in the first world. The arrow that turned flashes with the runes that changed, all at once, and it sounds like a turn and not like a step. Each rune is the new one from the first moment, only white, with nothing left of the old one. Players go back and forth to compare what a loop remembers. Redo brings back the ripple where the player had got to.
 * **Only those keys and buttons move time,** so a click to look at something never does.
 * **One turn at a time.** No pivot turns until the ripple is over, so until then they are all grey and hold still, or the game would seem to have frozen. Trying to turn one shows the controls.
 * **Orange is what you can use now.** During a ripple it moves from the pivots to the step buttons. Forward also blinks with the pulses until the first step is taken, and no longer: some ripples never end, and it must not urge players on for ever.
-* **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for. Undo stops once the door is open, because there is somewhere better to go.
+* **A trap shows the way out, once it has closed.** While a ripple goes round for ever no pivot can turn, so the only way on is to take the turn back. As soon as it returns to a board it has already shown, undo turns orange and blinks. Not before: until then the player hasn't seen that it never ends, and it must not give that away. In Cold Comfort that makes staying the plainly unwise act that a secret should ask for.
 * **The altar answers last,** and the door opens only once everything is at rest.
-* **A waiting pulse tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
+* **The pulses are called time slugs.** A playtester named them. The game can't say so, as it has no words, but everyone who works on it should.
+* **A waiting slug tugs,** twice a second, towards the rune it will change. Whatever can change jiggles and whatever can't holds still, so a pulse about to change something must look alive. It rests for a moment after each step, so that the flash is seen first.
 * **Only the newest step is white.** Older flashes end when the next step lands, or a rune would still show what it used to be.
 
 **Every new kind of loop gets a grey example first,** at rest, beside the one to solve, as in First Light.
@@ -335,10 +336,13 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | 13. Right Of Way | Mix | Two altars, and two runes whose ways cross |
 | 14. No After You | Mix | Two altars tied together by loops, and two rings to cut them with |
 | 15. You Are In My Light | Mix | The boss. A gate opens and shuts the line between the two altars, and the last ripple runs through both |
+| Dont Get Up *(secret)* | | Two of its four pieces are right from the start, and both have to leave and come back. Few boards, and hardly any way through them |
+| Budge Up *(secret)* | | One altar with three runes, and two rings that bring arrows, all in one knot |
+| No I Insist *(secret)* | | Two altars, six pieces, and a good many turns that never stop rippling |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is one exception, and in Right Of Way half the orders work.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in Right Of Way half the orders work.
 
-Still to come: the secret rooms, rooms bigger than the screen, and the square in an ordinary room.
+Still to come: rooms bigger than the screen, and the square in an ordinary room.
 
 How they work:
 
@@ -441,7 +445,7 @@ The bouncy network follows the altar because the game has no traps to warn about
 
 ### 7. The Secrets *(spoilers)*
 
-The first two worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+The first three worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
 
 #### What They Open
 
@@ -456,7 +460,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
-| 3 | Places: something at the far edge of a big room, only seen once a slider is out of the way |
+| 3 | Built: a rune standing in the right *place*. Small altars are painted on the floor of a slot, some of them under a ring. In Born In A Barn a dot has to stand one stop past the answer, in Musical Chairs a dot where a ring starts, and in Right Of Way two rings at once |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 
@@ -466,15 +470,28 @@ Left out:
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
 
+**Finding a secret and going in are two things.** Doing what a painting shows only brings a K to the toolbar in that room, as beating Knock does in World 1, and lights up the painting. K leads in, and back out. The altar stays as it is. At first it opened straight onto the secret room, which looked just like a win. A player got there by being nearly right in Odd Couple, where the board that the painting shows has the same arrows as the answer, went through, and thought it was the next room.
+
+* **So a secret may be found by accident,** but nobody enters one without choosing to.
+* **It stays found,** in the room it belongs to, and in the save.
+* **K blinks for a few seconds when it comes,** and never again.
+
 **The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: a rune, or five scratches.
 
 * **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
 * **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.
 
 * **The scratches light up, one a lap,** so a player who has begun can see that it is going somewhere. Stepping back puts them out again.
-* **The door opens on an altar that isn't empty,** and nobody goes through it without choosing to. That is as unwise as it looks.
-* **It leads back too.** R leads out of a secret room, and the room it was found in is as it was left, with its door still open.
-* **Once the secret room is beaten,** the painting is lit.
+* **The room it was found in is as it was left** when the player comes back.
+* **The painting is white once its secret is found,** and in color once the secret room is beaten.
+
+**The paintings in World 3** turn World 2's round. There an altar is left holding a rune. Here the rune is brought to the altar.
+
+* **Most are under something.** Only a player who moves a ring away sees what it stood on. Nothing says to look, but sliding rings about is what the world is for.
+* **The first is in plain sight,** so that players learn what one looks like before they have to look for it. The second is hidden, and the third is one of each.
+* **An empty one wants a ring,** because a ring is nothing.
+* **Gold corners light up around a rune that fits,** so a player with one of two can tell that it counts.
+* **Only once the ring is let go,** as with solving a room. A drag that passes over one does nothing.
 
 **Hinting that something is left:**
 

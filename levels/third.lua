@@ -15,4 +15,6 @@ return {
     require("levels.right_of_way"),
     require("levels.no_after_you"),
     require("levels.you_are_in_my_light"),
+    -- Not part of the order. A painting on the floor of a slot, in another room, says how each is found.
+    secrets = { require("levels.dont_get_up"), require("levels.budge_up"), require("levels.no_i_insist") },
 }

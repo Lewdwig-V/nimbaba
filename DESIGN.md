@@ -336,7 +336,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | 14. No After You | Mix | Two altars tied together by loops, and two rings to cut them with |
 | 15. You Are In My Light | Mix | The boss. A gate opens and shuts the line between the two altars, and the last ripple runs through both |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 52, 8, 51, 113, 116, 134, 142, 212, 309, 561, 1,199 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is the exception.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is one exception, and in Right Of Way half the orders work.
 
 Still to come: the secret rooms, rooms bigger than the screen, and the square in an ordinary room.
 
@@ -346,7 +346,7 @@ How they work:
 * **During a ripple, rings are grey and hold still,** as pivots do.
 * **A rune can stop on every tile its slot covers.** At first it was every second tile, and the first player tried the one between.
 * **No arrow may run over a pivot or an altar,** wherever the sliding runes are. The first version of While You Are Up had one on top of another. The test checks it.
-* **Runes don't pass through each other,** and the ring that holds one is wider than a tile, so it can't stop right next to another. Its own arrow would have no room either. That makes order matter without a loop: Hold That Thought and Born In A Barn can't be solved by putting each piece right once. One that can't move bumps into what is in its way and falls back.
+* **No two runes can be in the same place,** so they don't pass through each other. That is the whole rule. At first a ring also had to keep a tile clear around it, because it is drawn wider than a tile, and that felt arbitrary. Now rings side by side scooch over and wobble, and a little further if one looks at the other, to fit the arrowhead. It is only drawn: each is still in its own place. The rule makes order matter without a loop: Hold That Thought and Born In A Barn can't be solved by putting each piece right once. One that can't move bumps into what is in its way and falls back.
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
 * **A rune that slides is held by an orange ring, in a grey slot** with a dot at each stop. The slot is narrower than the ring, because sliders take up a lot of room. The ring is a pivot's, made bigger: orange is what you can move, and grey never changes. Where two slots cross, each keeps its whole outline, or a rune would seem able to turn the corner.
 * **Two looks came first.** A bare rune on two thin lines didn't look as if it could slide. A car on a railway did, but it was a picture of a thing in a game that has only signs, and it stood out.

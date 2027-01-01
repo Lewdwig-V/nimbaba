@@ -5,6 +5,7 @@
 // It writes the best to out/KIND_1.lua and so on, with their measurements on the first line. Then see rooms.py.
 // KIND is a layout in `base`, which is the place to add one: what is fixed, and what the room should be like.
 // Every kind there has made a room but boss, bossfree and bossone, which came to nothing.
+// bossend, bossrelay and oddend are new, and have made none yet.
 // It doesn't check that a room is worth playing, or that a solution can be reasoned out.
 use std::collections::HashMap;
 use std::env;
@@ -250,6 +251,8 @@ struct Dy {
     turns: usize,
     longest: usize,
     moved: u32,
+    fin: usize,   // steps in the shortest winning ripple
+    sweep: usize, // and the fewest runes that one changes
 }
 fn mexs(m: u32) -> u8 {
     (!m).trailing_zeros() as u8
@@ -359,6 +362,8 @@ fn explore(r: &Rm, t: &[[i8; 4]], cap: usize, rng: &mut Rng) -> Option<Dy> {
         turns: 0,
         longest: 0,
         moved: 0,
+        fin: 99,
+        sweep: 99,
     };
     let mut i = 0;
     while i < dy.st.len() {
@@ -380,13 +385,20 @@ fn explore(r: &Rm, t: &[[i8; 4]], cap: usize, rng: &mut Rng) -> Option<Dy> {
                     c.d[p] = d;
                     let (o, l) = adj(r, t, &c.d);
                     dy.turns += 1;
-                    match wave(&o, &l, &mut c.v, 1 << r.p[p].o, &mut dy.moved) {
+                    let mut mv = 0;
+                    let w = wave(&o, &l, &mut c.v, 1 << r.p[p].o, &mut mv);
+                    dy.moved |= mv;
+                    match w {
                         None => {
                             dy.endless += 1;
                             row[p * 4 + d as usize] = -2
                         }
                         Some(n) => {
                             dy.longest = dy.longest.max(n);
+                            if alts(r, &c.v) == [0, 0] {
+                                dy.fin = dy.fin.min(n);
+                                dy.sweep = dy.sweep.min(mv.count_ones() as usize)
+                            }
                             if c.v.iter().any(|&x| x > 4) {
                                 return None;
                             }
@@ -480,6 +492,7 @@ struct Kind {
     maxend: f64,
     minend: f64,
     maxlen: usize,
+    fin: usize, // how many steps the last ripple should take, or 0
 }
 fn base(k: &str) -> (Rm, Kind, usize, usize) {
     // room, aims, pivots, free nodes; free ones come after the locked
@@ -505,6 +518,7 @@ fn base(k: &str) -> (Rm, Kind, usize, usize) {
         maxend,
         minend,
         maxlen,
+        fin: 0,
     };
     match k {
         "blink" => {
@@ -593,6 +607,26 @@ fn base(k: &str) -> (Rm, Kind, usize, usize) {
                 4,
                 6,
             )
+        }
+        // the boss and Odd Couple, with a long last ripple
+        "bossend" => {
+            let (r, k, p, n) = base("bossfour");
+            (r, Kind { fin: 6, maxlen: 14, ..k }, p, n + 1)
+        }
+        // as bossend, with a relay in front of the altars: a ring at its far end makes a dot, and that a diamond
+        "bossrelay" => {
+            let n = vec![(4, 3), (4, 9), (1, 6), (4, 6), (10, 3), (10, 9), (12, 6)];
+            let e = vec![(0, 3, 0), (0, 2, 2), (1, 3, 0), (2, 3, 0), (4, 5, 0), (5, 6, 0), (4, 6, 0)];
+            (
+                mk(n, 4, e, vec![((7, 3), vec![0, 4]), ((7, 9), vec![1, 5])], true),
+                Kind { fin: 6, ..kd(6, true, 900, 0.5, 0., 14) },
+                4,
+                6,
+            )
+        }
+        "oddend" => {
+            let (r, k, p, n) = base("odd");
+            (r, Kind { fin: 6, maxlen: 14, ..k }, p, n + 1)
         }
         "bossfree" => {
             let n = vec![(6, 4), (12, 4), (6, 8), (12, 8)];
@@ -782,6 +816,7 @@ fn eval(r: &Rm, k: &Kind, rng: &mut Rng, geo: f64) -> Option<(Ev, Option<Dy>)> {
     let er = dy.endless as f64 / dy.turns.max(1) as f64;
     c += 30. * (er - k.maxend).max(0.) + 20. * (k.minend - er).max(0.);
     c += (dy.longest as f64 - k.maxlen as f64).max(0.) * 0.7;
+    c += 2. * k.fin.saturating_sub(dy.fin) as f64 + 1.5 * k.fin.saturating_sub(dy.sweep + 1) as f64;
     let mut best = (1e9, 0, 1., 0);
     for s in 0..dy.st.len() {
         if dy.dist[s] < 1 || dy.alt[s] == [0, 0] {
@@ -1065,8 +1100,8 @@ fn main() {
     let keep: usize = a.get(5).map_or(6, |x| x.parse().unwrap());
     let hs:Vec<_>=(0..th).map(|ti|{let kind=kind.clone();std::thread::spawn(move||{let mut rng=Rng(seed*1000003+ti as u64*7919+12345);for _ in 0..9{rng.n();}let(b0,k,np,free)=base(&kind);let t0=Instant::now();let mut good:Vec<(f64,String,String)>=vec![];let mut tries=0u64;let mut near=(1e9,String::new());
   let nb=b0.n.len();while t0.elapsed().as_secs_f64()<secs{let mut r=b0.clone();for _ in 0..free.saturating_sub(1){r.n.push((rng.b(19)as i32,rng.b(12)as i32))}for _ in 0..np{let o=r.lock+rng.b(r.n.len()-r.lock);let q=r.n[o];r.p.push(Pv{o,p:if rng.f()<0.5{(q.0,rng.b(12)as i32)}else{(rng.b(19)as i32,q.1)}})}
-   let mut cur=300.;let n=9000;for i in 0..n{if i%64==0&&t0.elapsed().as_secs_f64()>secs{break}let h=5.*(1.-i as f64/n as f64)+0.25;let Some(m)=mutate(&r,&mut rng,nb,(nb+free+1).min(15))else{continue};let Some((e,dy))=eval(&m,&k,&mut rng,3.)else{continue};tries+=1;if e.c>cur&&rng.f()>=((cur-e.c)/h).exp(){continue}cur=e.c;r=m;if e.c<near.0{near=(e.c,match &dy{Some(d)=>format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} goals {} lost {} longest {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,(0..d.st.len()).filter(|&i|d.win[i]).map(|i|d.st[i].d).collect::<std::collections::HashSet<_>>().len(),d.dist.iter().filter(|x|**x<0).count(),d.longest),None=>format!("cost {:.1} faults {:.2} no win",e.c,e.f)})}
-    if let Some(d)=dy{if liar_free(&r,&d)&&e.f<=(if k.same{1.75}else{1.1})&&e.c<4.5&&d.dist[e.s]>=k.turns&&e.th<0.34&&(!k.same||e.wr==0){let s=&d.st[e.s];let note=format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} longest {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,d.longest);let plan=format!("{:?}{}",d.st.iter().zip(&d.win).find(|x|*x.1).unwrap().0.d,r.p.iter().map(|v|v.o.to_string()).collect::<String>());
+   let mut cur=300.;let n=9000;for i in 0..n{if i%64==0&&t0.elapsed().as_secs_f64()>secs{break}let h=5.*(1.-i as f64/n as f64)+0.25;let Some(m)=mutate(&r,&mut rng,nb,(nb+free+1).min(15))else{continue};let Some((e,dy))=eval(&m,&k,&mut rng,3.)else{continue};tries+=1;if e.c>cur&&rng.f()>=((cur-e.c)/h).exp(){continue}cur=e.c;r=m;if e.c<near.0{near=(e.c,match &dy{Some(d)=>format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} goals {} lost {} longest {} last {} across {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,(0..d.st.len()).filter(|&i|d.win[i]).map(|i|d.st[i].d).collect::<std::collections::HashSet<_>>().len(),d.dist.iter().filter(|x|**x<0).count(),d.longest,d.fin,d.sweep),None=>format!("cost {:.1} faults {:.2} no win",e.c,e.f)})}
+    if let Some(d)=dy{if liar_free(&r,&d)&&e.f<=(if k.same{1.75}else{1.1})&&e.c<4.5&&d.dist[e.s]>=k.turns&&e.th<0.34&&(!k.same||e.wr==0){let s=&d.st[e.s];let note=format!("cost {:.1} faults {:.2} turns {} thinker {:.2} wrong {} boards {} endless {}/{} longest {} last {} across {}",e.c,e.f,d.dist[e.s],e.th,e.wr,d.st.len(),d.endless,d.turns,d.longest,d.fin,d.sweep);let plan=format!("{:?}{}",d.st.iter().zip(&d.win).find(|x|*x.1).unwrap().0.d,r.p.iter().map(|v|v.o.to_string()).collect::<String>());
       if let Some(x)=good.iter_mut().find(|x|x.1==plan){if e.c<x.0{*x=(e.c,plan,lua(&r,s,&note))}}else{good.push((e.c,plan,lua(&r,s,&note)))}}}}}
   (tries,good,near)})}).collect();
     let mut all = vec![];

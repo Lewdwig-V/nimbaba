@@ -1,4 +1,4 @@
--- Pure puzzle rules, no drawing. `dirs` is the player's state: one direction per pivot.
+-- Pure puzzle rules, no drawing. `dirs` is the player's state: one direction per pivot, then one stop per slider.
 local graph = {}
 
 graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
@@ -15,9 +15,33 @@ function graph.xor(a, b)
     return sum
 end
 
--- The first node a pivot's beam meets, or nil if it leaves the room.
-function graph.target(level, i, dir)
-    local x, y = unpack(level.pivots[i].pos)
+-- The settings a room starts with.
+function graph.start(level)
+    local dirs = {}
+    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+    for _, s in ipairs(level.sliders or {}) do dirs[#dirs + 1] = s.at end
+    return dirs
+end
+
+-- Put the runes that slide where the settings say.
+function graph.place(level, dirs)
+    for i, s in ipairs(level.sliders or {}) do level.nodes[s.node] = s.stops[dirs[#level.pivots + i]] end
+end
+
+-- Whether slider i can get from one stop to another: another rune may be in the way, and runes don't pass through.
+function graph.free(level, i, from, to)
+    local s = level.sliders[i]
+    for at = from, to, from < to and 1 or -1 do
+        for name, pos in pairs(level.nodes) do
+            if name ~= s.node and pos[1] == s.stops[at][1] and pos[2] == s.stops[at][2] then return false end
+        end
+    end
+    return true
+end
+
+-- The first node an arrow from here meets, or nil if it leaves the room.
+function graph.beam(level, from, dir)
+    local x, y = unpack(from)
     local dx, dy = unpack(graph.STEP[dir])
     while x >= 0 and x < level.w and y >= 0 and y < level.h do
         x, y = x + dx, y + dy
@@ -25,6 +49,10 @@ function graph.target(level, i, dir)
             if pos[1] == x and pos[2] == y then return name end
         end
     end
+end
+
+function graph.target(level, i, dir)
+    return graph.beam(level, level.pivots[i].pos, dir)
 end
 
 -- Next direction, skipping the side its own node feeds in from. step: 1 clockwise, -1 the other way.
@@ -38,6 +66,7 @@ end
 function graph.live(level)
     local live = {}
     for _, p in ipairs(level.pivots) do live[p.from] = true end
+    for _, s in ipairs(level.sliders or {}) do live[s.node] = true end
     local grew
     repeat
         grew = false
@@ -56,12 +85,18 @@ end
 
 -- What each node looks at.
 function graph.look(level, dirs)
+    graph.place(level, dirs)
     local options = {}
     for name in pairs(level.nodes) do options[name] = {} end
     for _, b in ipairs(level.bridges) do table.insert(options[b[1]], b[2]) end
     for i, p in ipairs(level.pivots) do
         local o = options[p.from]
         o[#o + 1] = graph.target(level, i, dirs[i]) -- nil when the beam hits nothing
+    end
+    -- A rune that slides can bring one arrow along, which always points the same way.
+    for _, s in ipairs(level.sliders or {}) do
+        local o = options[s.node]
+        if s.dir then o[#o + 1] = graph.beam(level, level.nodes[s.node], s.dir) end
     end
     return options
 end

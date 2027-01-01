@@ -205,6 +205,36 @@ end
 
 for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
+-- The rough rooms for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
+-- each piece once to where it belongs is not enough, in any order.
+for i, turns in ipairs({ 1, 5, 6 }) do
+    local level = assert(loadfile("levels/ugly/" .. i .. ".lua"))()
+    local found, met, solutions = { { graph.start(level), 0 } }, {}, {}
+    met[table.concat(found[1][1], ",")] = true
+    local at = 1
+    while found[at] do
+        local d, n = unpack(found[at])
+        local _, altars, _, options = graph.evaluate(level, d)
+        assert(not looped(options), "a loop in rough room " .. i)
+        if graph.solved(altars) then solutions[#solutions + 1] = n end
+        for p = 1, #d do
+            for step = -1, 1, 2 do
+                local e, s = { unpack(d) }, p - #level.pivots
+                graph.place(level, d)
+                if s < 1 then
+                    e[p] = graph.rotate(level, p, d[p], step)
+                elseif level.sliders[s].stops[d[p] + step] and graph.free(level, s, d[p], d[p] + step) then
+                    e[p] = d[p] + step
+                end
+                local key = table.concat(e, ",")
+                if not met[key] then met[key] = true found[#found + 1] = { e, n + 1 } end
+            end
+        end
+        at = at + 1
+    end
+    assert(#solutions == 1 and solutions[1] == turns, "rough room " .. i .. " opens in " .. table.concat(solutions, " "))
+end
+
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")
 local _, doors = graph.evaluate(overworld, {})

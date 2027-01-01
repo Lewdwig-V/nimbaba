@@ -222,14 +222,15 @@ local function enterRoom(i, room, resume)
     teeth = nil
     TILE = level.tile or 24
     OX, OY = (W - level.w * TILE) / 2, (H - level.h * TILE) / 2
-    cursor = { unpack((level.pivots[1] or level.altars[world]).pos) }
-    dirs, history, future, flash, queue = {}, {}, {}, {}, {}
+    dirs, history, future, flash, queue = graph.start(level), {}, {}, {}, {}
+    graph.place(level, dirs)
+    local first = level.sliders and level.nodes[level.sliders[1].node]
+    cursor = { unpack(first or (level.pivots[1] or level.altars[world]).pos) }
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
     way = nil
     zoomOut()
-    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     live = graph.live(level)
     hops = {}
     for name in pairs(live) do
@@ -282,7 +283,7 @@ local function leadsOut()
     if level == OVERWORLD then return true end
     if not saving or level == rooms.secret or world == 1 and roomIndex == 1 and not finished then return false end
     if coming[1] then return false end
-    for i, p in ipairs(level.pivots) do if dirs[i] ~= p.dir then return false end end
+    for i, at in ipairs(graph.start(level)) do if dirs[i] ~= at then return false end end
     -- A loop can rest in other shapes than it started with, although every arrow is back.
     if level.shapes then
         for name in pairs(level.nodes) do if shown[name] ~= home.shown[name] then return false end end
@@ -342,6 +343,32 @@ local function rotateAtCursor(step)
             coming = graph.step(graph.look(level, dirs), shown, { p.from })
         end
     end
+end
+
+-- Slide the rune under the cursor one stop, or bring the one on this track here. Returns whether there is a track.
+local function slideAtCursor(step)
+    local found
+    for i, s in ipairs(level.sliders or {}) do
+        for at, stop in ipairs(s.stops) do
+            if stop[1] == cursor[1] and stop[2] == cursor[2] then
+                -- Where tracks cross, the rune that is there goes first, or else the one that is fewer stops away.
+                local far = math.abs(at - dirs[#level.pivots + i])
+                if not found or far < found[3] then found = { i, at, far } end
+            end
+        end
+    end
+    if not found then return false end
+    local i, to, far = unpack(found)
+    local s, n = level.sliders[i], #level.pivots + i
+    if far == 0 then to = to + step end
+    -- shortcut: no sound or shake for one that can't move, until sliders have proved themselves.
+    if not s.stops[to] or not graph.free(level, i, dirs[n], to) then return true end
+    remember()
+    dirs[n] = to
+    cursor, focus = { unpack(s.stops[to]) }, { unpack(s.stops[to]) }
+    sound.play("clack")
+    ripple()
+    return true
 end
 
 -- Open the game at a room, with its name first and, in the first room, the controls.
@@ -635,9 +662,9 @@ function love.keypressed(key)
             if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
-        if not leaveBy(cursor[1], cursor[2]) then rotateAtCursor(1) end
+        if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(1) then rotateAtCursor(1) end
     elseif key == "q" then
-        rotateAtCursor(-1)
+        if not slideAtCursor(-1) then rotateAtCursor(-1) end
     elseif key == "z" and #history > 0 then
         table.insert(future, board())
         sound.undo(level.shapes and "clack" or nil) -- the last sound may have been a step, which goes back differently
@@ -722,7 +749,7 @@ end
 local function turnAt(x, y, step)
     if x ~= cursor[1] or y ~= cursor[2] then sound.play("click") end
     cursor, focus = { x, y }, { x, y }
-    rotateAtCursor(step)
+    if not slideAtCursor(step) then rotateAtCursor(step) end
 end
 
 local function pointAt(x, y)
@@ -799,6 +826,7 @@ local function tileNear(mx, my)
     for _, pos in pairs(level.nodes) do try(pos) end
     for _, altar in ipairs(level.altars) do try(altar.pos) end
     for _, p in ipairs(level.pivots) do try(p.pos) end
+    for _, s in ipairs(level.sliders or {}) do for _, pos in ipairs(s.stops) do try(pos) end end
     return bx, by
 end
 
@@ -1556,6 +1584,28 @@ local function drawRoom()
     end
 
     frame = moving
+
+    -- A track is two rails with a tie at each stop, so that it can't be taken for an arrow.
+    for _, s in ipairs(level.sliders or {}) do
+        local x1, y1 = center(s.stops[1])
+        local x2, y2 = center(s.stops[#s.stops])
+        local ax, ay = y1 == y2 and 0 or 2, y1 == y2 and 2 or 0
+        for side = -1, 1, 2 do line(x1 + ax * side, y1 + ay * side, x2 + ax * side, y2 + ay * side, ORANGE, 1) end
+        for _, pos in ipairs(s.stops) do
+            local x, y = center(pos)
+            line(x - ax * 2.5, y - ay * 2.5, x + ax * 2.5, y + ay * 2.5, ORANGE, 1)
+        end
+        if s.dir then
+            local from, target = level.nodes[s.node], graph.beam(level, level.nodes[s.node], s.dir)
+            if target then
+                drawBridge({ from, level.nodes[target] }, tint(ORANGE, s.node, target), 13)
+            else
+                local x, y = center(from)
+                local dx, dy = unpack(graph.STEP[s.dir])
+                stroke({ x + dx * 11, y + dy * 11, x + dx * 17, y + dy * 17 }, ORANGE)
+            end
+        end
+    end
 
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors

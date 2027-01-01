@@ -312,14 +312,29 @@ Some runes sit on a short track, and the player slides them along it. An orange 
 * **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
 * **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
 
+**Three rough rooms** are in `levels/ugly`, in no world's order. Run one with `love . levels/ugly/1.lua`.
+
+| Room | What it tries |
+|---|---|
+| 1 | The rule alone: slide a ring out of an arrow's way |
+| 2 | The rule in use: one slide changes what three arrows see |
+| 3 | The rule as a trap: a rune that brings its own arrow slides, and a ring that is already in the right place has to step aside and come back |
+
+How they work for now:
+
+* **Runes don't pass through each other.** That makes order matter without a loop: room 3 can't be solved by putting each piece right once. A rune that can't move does nothing yet, without a sound or a shake.
+* **A rune can bring one arrow,** drawn in orange, which always points the same way.
+* **A track is two thin orange rails** with a tie at each stop. Clicking or tapping a stop brings the rune there, and clicking the rune moves it on by one. Where two tracks cross, the nearer rune comes.
+
+Ask the players what will happen before they slide, and why it did afterwards.
+
 To settle:
 
-* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Sliders that block each other's way would fix it, and so would loops.
+* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Room 3 fixes it with sliders that block each other's way. Loops would too.
 * **What can slide.** A rune with no arrows of its own is always a ring, so rings come first. But every arrow that a ring blocks sees the same thing, which soon runs out of ideas. Any other rune has to bring its arrows along. Those move, so they can't be grey.
 * **Grey must never change.** So no track may cross a grey arrow. Nor the part of an orange one between its rune and its pivot, which never changes either.
-* **When two sliders meet,** or one is sent where a rune already is.
 * **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
-* **How a track looks,** with its stops, and how to slide on a touch screen, where a tap turns a pivot.
+* **Whether a track reads as one,** and whether players find out that they can tap a stop.
 
 #### World 4: Still Open
 

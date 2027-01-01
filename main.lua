@@ -53,7 +53,6 @@ local LOOK = {
     secret = {
         dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.9, 0.58, 0.5 }, paint = { 0.35, 0.1, 0.11 },
         floor = { 0.27, 0.045, 0.06 }, teeth = { 0.42, 0.09, 0.1 },
-        good = { 0.8, 0.77, 0.68 }, dull = { 0.47, 0.4, 0.36 }, -- the teeth in the switchboard's jaw
     },
 }
 
@@ -1742,7 +1741,7 @@ local function drawCrack(seed, x, y, angle, length)
     end
 end
 
--- Worked out as a secret room opens. Teeth reach into it only where nothing is in their way, however the pivots point.
+-- Worked out as a secret room or the switchboard opens. Teeth reach into it only where nothing is in their way, however the pivots point.
 -- Each is its left edge, width, whether it is an upper one, and how far it goes in and out.
 local function growTeeth()
     local room = { {}, {} } -- by column: how much is free above, and below
@@ -1785,7 +1784,11 @@ local function growTeeth()
             if s.dir then along(pos, { pos[1] + graph.STEP[s.dir][1] * level.w, pos[2] + graph.STEP[s.dir][2] * level.h }) end
         end
     end
-    for x = 0, #level.name * 8 do keep(3 + x, 187, 2) end -- the name
+    for x = 0, #(level.name or "") * 8 do keep(3 + x, 187, 2) end -- the name
+    if level == SWITCHBOARD then
+        for x = 0, 163 do keep(x, H, 2) end -- the longest name, and the scratches
+        for x = 86, 190 do keep(x, 8, 2) end
+    end
     teeth = {}
     local x, i = 0, 0
     while x < W do
@@ -1804,71 +1807,34 @@ end
 
 -- Drawn twice: on the canvas, which cuts off what is outside it, and around it, where there is space.
 local function drawTeeth(shade)
-    for _, t in ipairs(teeth) do
+    -- On the switchboard, every other upper tooth from the right stands for a secret room, while there are any.
+    local secrets = level == SWITCHBOARD and level.progress[(SWITCHBOARD.picked())].secrets or {}
+    for i, t in ipairs(teeth) do
         local x, width, upper, into, out = unpack(t)
+        local state = upper and secrets[(#teeth + 1 - i) / 4]
+        local color = state == 2 and GOLD or state == 1 and look.sign or look.teeth or look.paint
         local function bar(row, left, w, color)
             love.graphics.setColor(color[1] * shade, color[2] * shade, color[3] * shade)
             love.graphics.rectangle("fill", left, upper and row or H - 1 - row, w, 1)
         end
         for row = -out - 7, -out - 1 do bar(row, x, width, look.floor) end
-        for row = -out, into - 1 do
+        for row = -out, state == 0 and -out - 1 or into - 1 do
             local w = math.max(1, math.floor((into - row) / (into + out) * width))
-            bar(row, x + math.floor((width - w) / 2), w, look.teeth)
-        end
-    end
-end
-
--- Part of an upper jaw, in the corner. Between its small, dull teeth is a place for each secret room: a gap, a good tooth
--- or a gold one. seed: so that no two worlds have the same bite.
-function SWITCHBOARD.jaw(places, seed)
-    local flesh, x = LOOK.secret, W - 12
-    for i = #places * 2 + 1, 1, -1 do
-        local state = i % 2 == 0 and places[i / 2] or "dull"
-        local wide = state == "dull" and 11 or 16
-        x = x - wide
-        local long = (state == "dull" and 15 or 24) + math.floor(fixed(seed + i) * 6)
-        local lean = fixed(seed - i) * 4 - 2
-        local color = ({ flesh.good, GOLD, dull = flesh.dull })[state]
-        for row = 0, color and long - 1 or -1 do
-            local tip = math.max(0, (row / long - 0.45) / 0.55) -- straight sides, then a round end
-            local half = math.floor((wide / 2 - 0.5) * math.sqrt(1 - tip ^ 2) + 0.5)
-            local mid, lit = math.floor(x + wide / 2 + lean * tip ^ 2), math.ceil(half * 0.45)
-            love.graphics.setColor(color)
-            love.graphics.rectangle("fill", mid - half, row, half + lit, 1)
-            love.graphics.setColor(color[1] * 0.6, color[2] * 0.55, color[3] * 0.55) -- the far side is in shadow
-            love.graphics.rectangle("fill", mid + lit, row, half - lit, 1)
-        end
-        -- The gum arches over each tooth, and has a hole where one is missing.
-        for column = 0, wide - 1 do
-            local u = math.abs((column + 0.5) / wide * 2 - 1)
-            local low = color and math.floor(6 + 5 * u ^ 3) or 11
-            local deep = color and 0 or math.floor(5 * math.sqrt(math.max(0, 1 - (u / 0.75) ^ 2)) + 0.5)
-            love.graphics.setColor(flesh.teeth)
-            love.graphics.rectangle("fill", x + column, 0, 1, low - deep)
-            love.graphics.setColor(flesh.grey)
-            love.graphics.rectangle("fill", x + column, low - deep - 1, 1, 1)
-        end
-    end
-    for column = 0, 11 do
-        local low = math.floor(11 * math.sqrt(1 - (column / 12) ^ 2))
-        for _, at in ipairs({ x - 1 - column, W - 12 + column }) do
-            love.graphics.setColor(flesh.teeth)
-            love.graphics.rectangle("fill", at, 0, 1, low)
-            love.graphics.setColor(flesh.grey)
-            love.graphics.rectangle("fill", at, low - 1, 1, 1)
+            bar(row, x + math.floor((width - w) / 2), w, color)
         end
     end
 end
 
 -- On the switchboard's wall: a scratch for each room of the world it points to, bright if the player has done it and
--- white for the one picked, whose sign is in the corner. In the jaw, a tooth for each secret room: a gap until it is
--- found, and gold once it is beaten.
+-- white for the one picked, whose sign is in the corner. Around it are the teeth of the secret rooms, with a gap for
+-- each secret until it is found, a bright tooth then, and a gold one once it is beaten.
 function SWITCHBOARD.draw()
     local w, n, open = SWITCHBOARD.picked()
     local mine, moving = level.progress[w], frame
     frame = 0 -- paint holds still
     drawTally(#WORLDS[w].rooms, 88, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.paint end)
-    SWITCHBOARD.jaw(mine.secrets, w * 9)
+    if not teeth then growTeeth() end
+    drawTeeth(1)
     if n <= #WORLDS[w].rooms then
         local color = time - level.since < 0.3 and WHITE or look.sign
         drawTally(n, 3, 175, 1, color)

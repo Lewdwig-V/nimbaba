@@ -196,7 +196,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
-* **A jaw with teeth missing** stands for its secret rooms: a gap until found, a good tooth once found, and a gold one once beaten. The small, dull teeth between them mean nothing, but without them a gap is only a lump of gum. The true ending needs every secret, so a player has to be able to see what is missing.
+* **The teeth** around the secret rooms are around this one too, in each world's own colors. One is missing for each secret: a bright tooth fills the gap once it is found, and a gold one once it is beaten. They were drawn as a small mouth of their own first, and looked out of place.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves off to the side, but a fifth does not.
 

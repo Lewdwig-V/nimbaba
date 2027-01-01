@@ -163,6 +163,7 @@ local function restore(b)
     local before = dirs
     dirs = { unpack(b.dirs) }
     if not level.shapes then return ripple() end
+    graph.place(level, dirs)
     flash = {}
     -- Everything comes back at once, so show which arrow was turned.
     for i in ipairs(dirs) do if dirs[i] ~= before[i] then flash["pivot" .. i] = { t = FLASH } end end
@@ -357,6 +358,25 @@ local function rotateAtCursor(step)
     end
 end
 
+-- Move slider i to a stop that it can get to. Where the player steps the ripples, it halts at the first stop that
+-- starts one: everything sees it pass.
+local function slideTo(i, to)
+    local n = #level.pivots + i
+    if not level.shapes then
+        dirs[n] = to
+        return ripple()
+    end
+    local all, hit = {}, {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    for p in ipairs(level.pivots) do hit[p] = graph.target(level, p, dirs[p]) end
+    cause, earlier = {}, nil
+    while dirs[n] ~= to and not coming[1] do
+        dirs[n] = dirs[n] + (to > dirs[n] and 1 or -1)
+        coming = graph.step(graph.look(level, dirs), shown, all)
+    end
+    for p in ipairs(level.pivots) do cause[p] = graph.target(level, p, dirs[p]) ~= hit[p] end
+end
+
 -- Slide the rune under the cursor one stop, or bring the one in this slot here. Returns whether there is a slot.
 local function slideAtCursor(step)
     local found
@@ -370,6 +390,7 @@ local function slideAtCursor(step)
         end
     end
     if not found then return false end
+    if coming[1] then helpUntil = time + HELP_TIME return true end
     local i, to, far = unpack(found)
     local s, n = level.sliders[i], #level.pivots + i
     if far == 0 then to = to + step end
@@ -378,10 +399,9 @@ local function slideAtCursor(step)
         return true
     end
     remember()
-    dirs[n] = to
-    cursor, focus = { unpack(s.stops[to]) }, { unpack(s.stops[to]) }
+    slideTo(i, to)
+    cursor, focus = { unpack(s.stops[dirs[n]]) }, { unpack(s.stops[dirs[n]]) }
     sound.play("clack")
-    ripple()
     return true
 end
 
@@ -804,6 +824,7 @@ end
 
 -- Take hold of the bead on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
 local function grab(id, x, y, mx, my)
+    if coming[1] then return end
     for i, s in ipairs(level.sliders or {}) do
         local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
         if pos[1] == x and pos[2] == y then
@@ -828,10 +849,10 @@ local function drag(mx, my)
         remember()
         carry.saved = true
     end
-    dirs[n] = to
-    cursor, focus = { unpack(s.stops[to]) }, { unpack(s.stops[to]) }
+    slideTo(i, to)
+    cursor, focus = { unpack(s.stops[dirs[n]]) }, { unpack(s.stops[dirs[n]]) }
     sound.play("clack")
-    ripple()
+    if coming[1] then drop() end
 end
 
 local function pointAt(x, y)
@@ -1292,7 +1313,7 @@ local function drawSlots()
 end
 
 -- What holds a rune that slides: an orange ring like a pivot's, big enough for a rune.
-local function drawBead(x, y)
+local function drawBead(x, y, color)
     love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 9)
     local points = {}
@@ -1300,7 +1321,7 @@ local function drawBead(x, y)
         points[2 * i + 1] = math.floor(x + math.cos(i * math.pi / 6) * 8.5 + 0.5)
         points[2 * i + 2] = math.floor(y + math.sin(i * math.pi / 6) * 8.5 + 0.5)
     end
-    stroke(points, ORANGE)
+    stroke(points, color)
 end
 
 -- The cursor: four ticks pointing in from `reach` pixels out, which breathe. Corners belong to altars.
@@ -1728,21 +1749,21 @@ local function drawRoom()
         end
     end
 
-    frame = moving
-
     -- The arrow that a rune that slides brings along.
     for i, s in ipairs(level.sliders or {}) do
         if s.dir then
             local from, target = beadAt(i), graph.beam(level, level.nodes[s.node], s.dir)
             if target then
-                drawBridge({ from, level.nodes[target] }, tint(ORANGE, s.node, target), 13)
+                drawBridge({ from, level.nodes[target] }, tint(able, s.node, target), 13)
+                if changing(s.node) then table.insert(pulses, { { from, level.nodes[target] }, phase, 20, 12 }) end
             else
                 local x, y = center(from)
                 local dx, dy = unpack(graph.STEP[s.dir])
-                stroke({ x + dx * 11, y + dy * 11, x + dx * 19, y + dy * 19 }, ORANGE)
+                stroke({ x + dx * 11, y + dy * 11, x + dx * 19, y + dy * 19 }, able)
             end
         end
     end
+    frame = moving
 
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
     pulse = 0 -- runes keep their colors
@@ -1751,7 +1772,7 @@ local function drawRoom()
     for name, pos in pairs(level.nodes) do
         local x, y = center(riding[name] and beadAt(riding[name]) or pos)
         if riding[name] then
-            drawBead(x, y)
+            drawBead(x, y, able)
         else
             love.graphics.setColor(look.dark)
             love.graphics.circle("fill", x, y, 11)

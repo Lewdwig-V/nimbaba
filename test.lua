@@ -110,11 +110,11 @@ end
 for i, level in ipairs(rooms) do check(i, level, EXPECTED[i]) end
 check("secret", rooms.secret, { start = "2,1,1,1,2,1,2", states = 2187, solution = "1,2,2,1,1,2,4" })
 
--- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution.
+-- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution. The
+-- third has runes that slide too. In a room with loops, a slide stops where it starts a ripple.
 local second = require("levels.second")
 local function explore(level)
-    local dirs = {}
-    for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
+    local dirs = graph.start(level)
     local values, _, _, options = graph.evaluate(level, dirs)
     local all = {}
     for name in pairs(level.nodes) do all[#all + 1] = name end
@@ -141,6 +141,22 @@ local function explore(level)
                     e[i] = graph.rotate(level, i, d[i], step)
                     local after = run(graph.look(level, e), v, { p.from }, moved)
                     if after then add(e, after, n + 1) else endless = endless + 1 end
+                end
+            end
+            for i, slider in ipairs(level.sliders or {}) do
+                for step = -1, 1, 2 do
+                    local e, p = { unpack(d) }, #level.pivots + i
+                    while slider.stops[e[p] + step] do
+                        graph.place(level, e)
+                        if not graph.free(level, i, e[p], e[p] + step) then break end
+                        e = { unpack(e) }
+                        e[p] = e[p] + step
+                        local looks = graph.look(level, e)
+                        local starts = graph.step(looks, v, all)[1]
+                        local after = run(looks, v, all, moved)
+                        if after then add(e, after, n + 1) else endless = endless + 1 end
+                        if level.shapes and starts then break end
+                    end
                 end
             end
         end
@@ -238,45 +254,44 @@ local function checkArrows(level, name)
     end
 end
 
--- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last two,
--- moving each piece once to where it belongs is not enough, in any order.
-for i, turns in ipairs({ 1, 4, 4, 6 }) do
+-- The fewest turns that open each room, and how many boards a player can reach up to then.
+local THIRD = {
+    { turns = 1, boards = 6 },
+    { turns = 2, boards = 9 },
+    { turns = 2, boards = 15 },
+    { turns = 3, boards = 27 },
+    { turns = 2, boards = 13 },
+    { turns = 4, boards = 62 },
+    { turns = 4, boards = 135 },
+    { turns = 4, boards = 135 },
+    { turns = 4, boards = 171 },
+    { turns = 4, boards = 60 },
+    { turns = 6, boards = 405 },
+    { turns = 6, boards = 324 },
+    { turns = 6, boards = 432 },
+    { turns = 6, boards = 461 },
+    { turns = 8, boards = 636 },
+}
+assert(#third == #THIRD, "every room needs a THIRD entry")
+for i, want in ipairs(THIRD) do
     local level = third[i]
     checkArrows(level, level.name)
     -- A rune can stop on every tile that its slot covers, or the picture would promise stops that aren't there.
     for _, slider in ipairs(level.sliders) do
         for k = 2, #slider.stops do
             local a, b = slider.stops[k - 1], slider.stops[k]
-            assert(math.abs(a[1] - b[1]) + math.abs(a[2] - b[2]) == 1, "a gap between the stops of rough room " .. i)
+            assert(math.abs(a[1] - b[1]) + math.abs(a[2] - b[2]) == 1, "a gap between the stops of " .. level.name)
         end
     end
-    local found, met, solutions = { { graph.start(level), 0 } }, {}, {}
-    met[table.concat(found[1][1], ",")] = true
-    local at = 1
-    while found[at] do
-        local d, n = unpack(found[at])
-        local _, altars, _, options = graph.evaluate(level, d)
-        assert(not looped(options), "a loop in rough room " .. i)
-        if graph.solved(altars) then solutions[#solutions + 1] = n end
-        local function try(p, setting)
-            local e = { unpack(d) }
-            e[p] = setting
-            local key = table.concat(e, ",")
-            if not met[key] then met[key] = true found[#found + 1] = { e, n + 1 } end
-        end
-        for p = 1, #level.pivots do
-            for step = -1, 1, 2 do try(p, graph.rotate(level, p, d[p], step)) end
-        end
-        graph.place(level, d)
-        for s, slider in ipairs(level.sliders) do
-            for to = 1, #slider.stops do
-                local p = #level.pivots + s
-                if graph.free(level, s, d[p], to) then try(p, to) end
-            end
-        end
-        at = at + 1
+    local boards, solutions, fewest = explore(level)
+    if not level.shapes then
+        for _, board in ipairs(boards) do assert(not looped(graph.look(level, board[1])), "a loop needs its starting shapes in " .. level.name) end
     end
-    assert(#solutions == 1 and solutions[1] == turns, "rough room " .. i .. " opens in " .. table.concat(solutions, " "))
+    local count = 0
+    for _ in pairs(solutions) do count = count + 1 end
+    local got = ("turns %s, boards %d, solutions %d"):format(tostring(fewest), #boards, count)
+    assert(got == ("turns %d, boards %d, solutions 1"):format(want.turns, want.boards), level.name .. ": " .. got)
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20, level.name .. " needs a name made of letters")
 end
 
 -- The overworld is solved as it stands, with an altar for each world.

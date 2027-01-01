@@ -160,7 +160,7 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | After the first room |
-| 3 | Runes that slide and get in the way *(to be tried)*, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
+| 3 | Runes that slide and get in the way, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
 | 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
@@ -298,10 +298,10 @@ To see how clean a puzzle feels in practice:
 | World | What players believe until then | What breaks it |
 |---|---|---|
 | 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
-| 3 | Runes stay where they are | Sliders |
+| 3 | Runes stay where they are | Sliders (see World 3: Sliders) |
 | 4 | *Still open* | *Still open* |
 
-**Sliders are provisional.** Nobody has played one. World 2's first rule also sounded good on paper, so they have to pass the steps under "A new rule needs more than a new room" before they get a world. One of the rough rooms has to slide a rune that isn't a ring.
+**Sliders passed the test.** Three rough rooms came first, and their players saw at once that there was a world in them. Most changes since have been to how they look.
 
 #### World 3: Sliders
 
@@ -312,30 +312,45 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 * **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
 * **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
 
-**Four rough rooms** are in `levels/ugly`, and are World 3 for now. It is open from the start in the overworld so that people can try it. Later, clearing World 2 opens it.
+**Fifteen rooms,** a third each to teach, to turn an old habit into a mistake, and to mix the two. They are in order of difficulty, except that a new idea comes before the rooms that need it. World 3 is open from the start in the overworld while it is being tested. Later, clearing World 2 opens it.
 
-| Room | What it tries |
-|---|---|
-| 1. Excuse Me | The rule alone: slide a ring out of an arrow's way |
-| 2. While You Are Up | The rule in use: one slide changes what three arrows see |
-| 3. Hold That Thought | The rule as a trap: a rune that brings its own arrow slides, and a ring that is already in the right place has to step aside and come back |
-| 4. Born In A Barn | Three sliders at once: a ring has to let another rune past, then close the way behind it, or that rune sees too far |
+| Room | | Idea |
+|---|---|---|
+| 1. Excuse Me | Teach | Slide a ring out of an arrow's way |
+| 2. Down In Front | Teach | Slide one into view: a ring can help as well as hinder |
+| 3. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides |
+| 4. Two Birds | Teach | One ring, and two altars that could use it |
+| 5. Dont Mind Me | Habit | The first slide in a room with a loop. The arrows and the ring are right from the start and the runes aren't. In World 2 a turn did this; here the ring steps out of sight and back |
+| 6. As You Were | Habit | The same with two pivots, and sending arrows away and back is not enough: the ring has to leave too |
+| 7. Hold That Thought | Habit | A ring that is already in the right place has to step aside and come back, to let another rune past |
+| 8. While You Are Up | Teach | The rule in use: one slide changes what three arrows see |
+| 9. If It Aint Broke | Habit | Every pivot is right from the start. Turning one only hides that what slides is wrong |
+| 10. Nothing To See Here | Habit | Everything starts in its place, with no example, around a knot of loops |
+| 11. Born In A Barn | Mix | Three sliders: a ring has to let another rune past, then close the way behind it, or that rune sees too far |
+| 12. Musical Chairs | Mix | Three sliders that all want to get past each other |
+| 13. Right Of Way | Mix | Two altars, and two runes whose ways cross |
+| 14. No After You | Mix | Two altars tied together by loops, and two rings to cut them with |
+| 15. You Are In My Light | Mix | The boss. A gate opens and shuts the line between the two altars, and the last ripple runs through both |
 
-How they work for now:
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 5, 10, 16, 30, 8, 51, 113, 116, 134, 142, 212, 309, 561, 1,199 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is the exception.
 
+Still to come: the secret rooms, rooms bigger than the screen, and the square in an ordinary room.
+
+How they work:
+
+* **Where there are loops, a slide stops where it starts a ripple,** and the player steps that before sliding on. So whatever a rune passes really sees it pass: a ring that crosses an arrow cuts its loop, and the loop remembers. Without loops only the last stop counts, so nothing has to halt.
+* **During a ripple, rings are grey and hold still,** as pivots do.
 * **A rune can stop on every tile its slot covers.** At first it was every second tile, and the first player tried the one between.
-* **No arrow may run over a pivot or an altar,** wherever the sliding runes are. The first version of room 2 had one on top of another. The test checks it.
-* **Runes don't pass through each other,** and the ring that holds one is wider than a tile, so it can't stop right next to another. Its own arrow would have no room either. That makes order matter without a loop: rooms 3 and 4 can't be solved by putting each piece right once. One that can't move bumps into what is in its way and falls back.
+* **No arrow may run over a pivot or an altar,** wherever the sliding runes are. The first version of While You Are Up had one on top of another. The test checks it.
+* **Runes don't pass through each other,** and the ring that holds one is wider than a tile, so it can't stop right next to another. Its own arrow would have no room either. That makes order matter without a loop: Hold That Thought and Born In A Barn can't be solved by putting each piece right once. One that can't move bumps into what is in its way and falls back.
 * **A rune can bring one arrow,** drawn in orange, which always points the same way.
 * **A rune that slides is held by an orange ring, in a grey slot** with a dot at each stop. The slot is narrower than the ring, because sliders take up a lot of room. The ring is a pivot's, made bigger: orange is what you can move, and grey never changes. Where two slots cross, each keeps its whole outline, or a rune would seem able to turn the corner.
 * **Two looks came first.** A bare rune on two thin lines didn't look as if it could slide. A car on a railway did, but it was a picture of a thing in a game that has only signs, and it stood out.
 * **Drag the ring,** or click or tap a stop to bring it there, or the ring to move it on by one. Where two slots cross, the nearer ring comes. Arrows change as it passes each stop, but a whole drag is one turn to undo, and a room only opens once the ring is let go.
 
-Ask the players what will happen before they slide, and why it did afterwards.
-
 To settle:
 
-* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Rooms 3 and 4 fix it with sliders that block each other's way. Loops would too.
+* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Here sliders that block each other's way fix it, or loops do.
 * **What can slide.** A rune with no arrows of its own is always a ring, so rings come first. But every arrow that a ring blocks sees the same thing, which soon runs out of ideas. Any other rune has to bring its arrows along. Those move, so they can't be grey.
 * **Grey must never change.** So no slot may cross a grey arrow. Nor the part of an orange one between its rune and its pivot, which never changes either.
 * **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.

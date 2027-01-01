@@ -1,7 +1,9 @@
 -- Getting out of the way isn't enough: the rune that lets another past has to close the way behind it.
+-- The painting is one stop past where the answer is, in plain sight.
 return {
     name = "Born In A Barn",
     tile = 16, w = 19, h = 12,
+    paint = { floor = { { at = { 1, 1 }, rune = 1 } }, way = 1 },
     altars = {
         { pos = { 9, 6 }, inputs = { "A", "B" } },
     },

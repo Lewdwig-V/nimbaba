@@ -82,7 +82,7 @@ local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local finished         -- the name of the first world's last room, or of the secret one, once beaten
-local beaten           -- the names of the second world's last room and secret ones that have been beaten, with commas
+local beaten = {}      -- by later world: the names of its last room and secret ones that have been beaten, with commas
 local way              -- the secret room behind this room's altar, while its door is open
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
@@ -198,7 +198,7 @@ local function secret()
 end
 
 local function hasBeaten(room)
-    return beaten and ("," .. beaten .. ","):find("," .. room.name .. ",", 1, true) ~= nil
+    return beaten[world] and ("," .. beaten[world] .. ","):find("," .. room.name .. ",", 1, true) ~= nil
 end
 
 -- How often this ripple has come back to the very board it shows now.
@@ -213,13 +213,22 @@ local function laps()
     return count
 end
 
+-- Whether a rune that slides stands on this painted altar, and is the rune in it.
+local function stands(spot)
+    for _, s in ipairs(level.sliders) do
+        local pos = level.nodes[s.node]
+        if pos[1] == spot.at[1] and pos[2] == spot.at[2] and shown[s.node] == spot.rune then return true end
+    end
+end
+
 -- The secret room that an altar opens on when the room is left as its painting shows.
 local function hidden()
     local paint = level.paint
     if not paint or not rooms.secrets or queue[1] then return end
     if paint.laps then return coming[1] and laps() >= paint.laps and rooms.secrets[paint.way] or nil end
     if coming[1] then return end
-    for i, value in ipairs(paint.runes) do if shown[i] ~= value then return end end
+    for _, spot in ipairs(paint.floor or {}) do if carry or not stands(spot) then return end end
+    for i, value in ipairs(paint.runes or {}) do if shown[i] ~= value then return end end
     return rooms.secrets[paint.way]
 end
 
@@ -419,7 +428,7 @@ local function start(i)
 end
 
 local function eraseSave()
-    finished, beaten = nil, nil
+    finished, beaten = nil, {}
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -491,7 +500,7 @@ function love.load(args)
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         _, finished = place(1)
-        _, beaten = place(2)
+        for w = 2, #WORLDS do _, beaten[w] = place(w) end
         local last = tonumber((love.filesystem.read("world")))
         if WORLDS[last or 0] then
             world, rooms = last, WORLDS[last].rooms
@@ -666,12 +675,12 @@ function love.update(dt)
             next, finished = roomIndex, level.name
         elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
-        elseif saving and world == 2 and (next == 1 or secret()) and not hasBeaten(level) then
-            beaten = (beaten and beaten .. "," or "") .. level.name
+        elseif saving and world > 1 and (next == 1 or secret()) and not hasBeaten(level) then
+            beaten[world] = (beaten[world] and beaten[world] .. "," or "") .. level.name
         end
         if secret() then next = roomIndex end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or world == 2 and beaten)) end
+        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or beaten[world])) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -1558,10 +1567,38 @@ local function drawFrame(x, y, slide, color)
     stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
 end
 
+-- Some slots have a small altar painted on their floor, perhaps under a ring, with the rune that has to stand there. An
+-- empty one is for a ring. It lights up around a rune that fits.
+local function drawFloorAltars(lit)
+    for _, spot in ipairs(rooms.secrets and level.paint and level.paint.floor or {}) do
+        local x, y = center(spot.at)
+        local moving, known = frame, hasBeaten(rooms.secrets[level.paint.way])
+        local size, arm = lit and 11 or 5, lit and 4 or 2 -- clear of the slot's walls, or of the ring
+        local faint = { (look.paint[1] + look.grey[1]) / 2, (look.paint[2] + look.grey[2]) / 2, (look.paint[3] + look.grey[3]) / 2 }
+        frame = 0 -- paint holds still
+        if not lit then
+            love.graphics.setColor(look.dark)
+            love.graphics.rectangle("fill", x - 1, y - 1, 2, 2) -- instead of the stop's dot
+            for _, layer in ipairs({ 1, 2, 4 }) do
+                if graph.has(spot.rune, layer) then GLYPH[layer](x, y, known and LAYER_COLOR[layer] or faint) end
+            end
+        end
+        if not lit or stands(spot) then
+            love.graphics.setColor(lit and GOLD or known and look.sign or faint)
+            for _, d in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+                local cx, cy = x + d[1] * size, y + d[2] * size
+                love.graphics.rectangle("fill", math.min(cx, cx - d[1] * (arm - 1)), cy, arm, 1)
+                love.graphics.rectangle("fill", cx, math.min(cy, cy - d[2] * (arm - 1)), 1, arm)
+            end
+        end
+        frame = moving
+    end
+end
+
 -- Some rooms have a painting of an open altar, with what opens it: runes to leave there, or how many times to go round.
 local function drawPainting()
     local paint = level.paint
-    if not paint or not rooms.secrets then return end
+    if not paint or not paint.pos or not rooms.secrets then return end
     local moving, room = frame, rooms.secrets[paint.way]
     frame = 0 -- paint holds still
     local x, y = center(paint.pos)
@@ -1644,6 +1681,14 @@ local function growTeeth()
         for dir = 1, 4 do
             local target = graph.target(level, i, dir)
             if target then along(p.pos, level.nodes[target]) end
+        end
+    end
+    for _, s in ipairs(level.sliders or {}) do
+        along(s.stops[1], s.stops[#s.stops])
+        for _, pos in ipairs(s.stops) do
+            local x, y = center(pos)
+            keep(x, y, 12)
+            if s.dir then along(pos, { pos[1] + graph.STEP[s.dir][1] * level.w, pos[2] + graph.STEP[s.dir][2] * level.h }) end
         end
     end
     for x = 0, #level.name * 8 do keep(3 + x, 187, 2) end -- the name
@@ -1755,6 +1800,7 @@ local function drawRoom()
     end
     drawPainting()
     drawSlots()
+    drawFloorAltars()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
@@ -1836,6 +1882,7 @@ local function drawRoom()
         end
         drawRune(name, x, y, paired[name])
     end
+    drawFloorAltars(true)
 
     for _, p in ipairs(level.pivots) do
         local x, y = center(p.pos)

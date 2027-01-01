@@ -256,10 +256,10 @@ end
 
 -- The fewest turns that open each room, and how many boards a player can reach up to then.
 local THIRD = {
-    { turns = 1, boards = 6 },
-    { turns = 2, boards = 9 },
-    { turns = 2, boards = 15 },
+    { turns = 2, boards = 36 },
+    { turns = 4, boards = 36 },
     { turns = 3, boards = 27 },
+    { turns = 4, boards = 99 },
     { turns = 2, boards = 13 },
     { turns = 4, boards = 62 },
     { turns = 4, boards = 135 },
@@ -296,7 +296,7 @@ end
 
 -- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
 local pivot = third[2].pivots[1].pos
-for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[1] or nil)) end
+for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[2] or nil)) end
 
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")

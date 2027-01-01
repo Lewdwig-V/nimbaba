@@ -2,8 +2,8 @@
 return {
     require("levels.excuse_me"),
     require("levels.down_in_front"),
-    require("levels.view_from_here"),
     require("levels.two_birds"),
+    require("levels.view_from_here"),
     require("levels.dont_mind_me"),
     require("levels.as_you_were"),
     require("levels.hold_that_thought"),

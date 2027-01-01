@@ -653,6 +653,7 @@ struct Kind {
     once: f64,             // the most that putting each piece right once may work
     same: bool,            // every piece starts where it ends
     stay: bool,            // every pivot does
+    twice: &'static str,   // the lesson to need from both sliders, one up and down and one sideways
     luck: (f64, f64),      // presses for the luckiest player
     fin: usize,            // steps in the last ripple, or 0
     cap: usize,
@@ -696,14 +697,14 @@ fn kind(k: &str) -> Kind {
     let mk = |f: &str, loops, free, np, sl: &[(bool, usize, usize)], far, luck| {
         let mut base = frame(f);
         base.loops = loops;
-        Kind { base, free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, luck, fin: 0, cap: 4000 }
+        Kind { base, free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, fin: 0, cap: 4000 }
     };
     let ring = (false, 2, 5);
     let rider = (true, 2, 5);
     match k {
-        // teach
-        "stepin" => Kind { once: 1., ..mk("dot", false, (2, 4), 1, &[(false, 2, 3)], 2, (4., 30.)) },
-        "rider" => Kind { once: 1., ..mk("dot", false, (2, 5), 1, &[(true, 3, 5)], 2, (15., 30.)) },
+        // teach: get into view, or look from elsewhere
+        "view" => Kind { once: 1., twice: "view", ..mk("two", false, (2, 5), 2, &[(false, 2, 3); 2], 4, (12., 20.)) },
+        "ride" => Kind { once: 0.5, twice: "ride", ..mk("two", false, (2, 5), 2, &[(true, 3, 5); 2], 4, (20., 28.)) },
         "share" => Kind { once: 1., ..mk("two", false, (3, 6), 2, &[(false, 3, 5)], 3, (30., 50.)) },
         // an old habit, and a mistake
         "cut" => mk("dot", true, (3, 5), 1, &[(false, 2, 4)], 3, (35., 70.)),
@@ -768,6 +769,25 @@ fn judge(r: &Rm, k: &Kind, rng: &mut Rng, keen: f64) -> (f64, Option<Info>) {
         cost += if e.k == 0 && x > 0 && y > 0 { 0.3 + 0.4 * (x != y) as u8 as f64 } else { 0. } + 0.05 * (x + y) as f64
     }
     cost += 0.15 * (r.n.len() - r.lock) as f64;
+    if !k.twice.is_empty() {
+        let (a, b) = (&r.s[0], &r.s[1]);
+        cost += 4. * (a.down == b.down) as u8 as f64;
+        if k.twice == "ride" {
+            cost += 3. * (!crosses(a.at(0), a.at(a.k - 1), b.at(0), b.at(b.k - 1))) as u8 as f64;
+            cost += 3. * r.s.iter().filter(|s| (s.dir % 2 == 0) == s.down).count() as f64
+        }
+    }
+    // whether some pivot looks at this slider
+    let seen = |d: &D, s: usize| {
+        let c = index(&sim.size, &d[np..np + r.s.len()]);
+        (0..np).any(|p| sim.t[c][p][d[p] as usize] == (r.still() + s) as i8)
+    };
+    // or does so head on, which hides what this one looks at
+    let met = |s: usize| {
+        let c = index(&sim.size, &g[np..np + r.s.len()]);
+        (0..np).any(|p| sim.t[c][p][g[p] as usize] == (r.still() + s) as i8 && (g[p] as i8 + 2) % 4 == r.s[s].dir)
+    };
+    let worth = dy.st[(0..dy.st.len()).find(|&i| dy.win[i]).unwrap()].v;
     // the best place to start
     let want = k.far;
     let most = dy.dist.iter().cloned().max().unwrap();
@@ -789,11 +809,15 @@ fn judge(r: &Rm, k: &Kind, rng: &mut Rng, keen: f64) -> (f64, Option<Info>) {
         } else if k.stay {
             c += 2. * wrong as f64 + 2. * (moved == 0) as u8 as f64
         }
+        c += 3. * (0..r.s.len()).filter(|&s| match k.twice {
+            "view" => seen(&b.d, s) || !seen(&g, s),
+            "ride" => b.v[r.still() + s] == worth[r.still() + s] || !seen(&g, s) || met(s),
+            _ => false,
+        }).count() as f64;
         if c >= best.0 {
             continue;
         }
-        let (o, cf) = looks(r, &sim, &b.d);
-        let _ = o;
+        let (_, cf) = looks(r, &sim, &b.d);
         c += 0.6 * (0..np).filter(|&p| sim.t[cf][p][b.d[p] as usize] == -1).count() as f64;
         c += 1. * (0..r.s.len()).filter(|&s| r.s[s].dir >= 0 && sim.sb[cf][s] == -1).count() as f64;
         if c >= best.0 {

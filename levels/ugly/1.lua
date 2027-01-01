@@ -11,5 +11,5 @@ return {
     },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = { { from = "R", pos = { 8, 2 }, dir = 2 } },
-    sliders = { { node = "S0", at = 2, stops = { { 10, 0 }, { 10, 2 } } } },
+    sliders = { { node = "S0", at = 2, stops = { { 10, 1 }, { 10, 2 } } } },
 }

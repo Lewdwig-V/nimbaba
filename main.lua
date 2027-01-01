@@ -24,7 +24,7 @@ local HELP_TIME = 5      -- and when a key that does nothing is pressed
 local TITLE = 1.4 -- the room's name shows on black this long, then the iris opens
 local LOGO = 2.6  -- the game's name shows first, when the game starts or starts over
 local RESET_TIME = 5 -- how long to hold Esc to erase the save and start again
-local BUMP = 0.2 -- how far a car gives when something is in its way, in stops
+local BUMP = 0.5 -- how far a car gets towards what is in its way, in stops: until they touch
 local TAP, SLIP = 0.4, 10 -- a touch that lasts longer, or moves further, only points
 local MAX_ZOOM = 4
 local SWING, OFFBEAT = 0.8, 0.5 -- a solved room's pair of beats, in seconds, and when the second falls
@@ -374,7 +374,7 @@ local function slideAtCursor(step)
     local s, n = level.sliders[i], #level.pivots + i
     if far == 0 then to = to + step end
     if not s.stops[to] or not graph.free(level, i, dirs[n], to) then
-        cars[i] = dirs[n] + (to > dirs[n] and BUMP or -BUMP) -- it lunges, and falls back
+        cars[i] = dirs[n] + (to > dirs[n] and 1 or -1) * (s.stops[to] and BUMP or 0.1) -- it lunges, and falls back
         return true
     end
     remember()

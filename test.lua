@@ -208,8 +208,15 @@ for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret 
 local third = require("levels.third")
 -- The third world, whose rooms are rough so far, for runes that slide. Each has one setting that opens it, and it can be reached. In the last, moving
 -- each piece once to where it belongs is not enough, in any order.
-for i, turns in ipairs({ 1, 5, 6 }) do
+for i, turns in ipairs({ 1, 3, 4 }) do
     local level = third[i]
+    -- A car can stop on every tile that its track covers, or the picture would promise stops that aren't there.
+    for _, slider in ipairs(level.sliders) do
+        for k = 2, #slider.stops do
+            local a, b = slider.stops[k - 1], slider.stops[k]
+            assert(math.abs(a[1] - b[1]) + math.abs(a[2] - b[2]) == 1, "a gap between the stops of rough room " .. i)
+        end
+    end
     local found, met, solutions = { { graph.start(level), 0 } }, {}, {}
     met[table.concat(found[1][1], ",")] = true
     local at = 1
@@ -218,17 +225,20 @@ for i, turns in ipairs({ 1, 5, 6 }) do
         local _, altars, _, options = graph.evaluate(level, d)
         assert(not looped(options), "a loop in rough room " .. i)
         if graph.solved(altars) then solutions[#solutions + 1] = n end
-        for p = 1, #d do
-            for step = -1, 1, 2 do
-                local e, s = { unpack(d) }, p - #level.pivots
-                graph.place(level, d)
-                if s < 1 then
-                    e[p] = graph.rotate(level, p, d[p], step)
-                elseif level.sliders[s].stops[d[p] + step] and graph.free(level, s, d[p], d[p] + step) then
-                    e[p] = d[p] + step
-                end
-                local key = table.concat(e, ",")
-                if not met[key] then met[key] = true found[#found + 1] = { e, n + 1 } end
+        local function try(p, setting)
+            local e = { unpack(d) }
+            e[p] = setting
+            local key = table.concat(e, ",")
+            if not met[key] then met[key] = true found[#found + 1] = { e, n + 1 } end
+        end
+        for p = 1, #level.pivots do
+            for step = -1, 1, 2 do try(p, graph.rotate(level, p, d[p], step)) end
+        end
+        graph.place(level, d)
+        for s, slider in ipairs(level.sliders) do
+            for to = 1, #slider.stops do
+                local p = #level.pivots + s
+                if graph.free(level, s, d[p], to) then try(p, to) end
             end
         end
         at = at + 1

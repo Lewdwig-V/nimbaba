@@ -28,12 +28,12 @@ function graph.place(level, dirs)
     for i, s in ipairs(level.sliders or {}) do level.nodes[s.node] = s.stops[dirs[#level.pivots + i]] end
 end
 
--- Whether slider i can get from one stop to another: another rune may be in the way, and runes don't pass through.
+-- Whether slider i can get from one stop to another. Its car is longer than a tile, so it can't get right next to a rune.
 function graph.free(level, i, from, to)
     local s = level.sliders[i]
     for at = from, to, from < to and 1 or -1 do
         for name, pos in pairs(level.nodes) do
-            if name ~= s.node and pos[1] == s.stops[at][1] and pos[2] == s.stops[at][2] then return false end
+            if name ~= s.node and math.abs(pos[1] - s.stops[at][1]) < 2 and math.abs(pos[2] - s.stops[at][2]) < 2 then return false end
         end
     end
     return true

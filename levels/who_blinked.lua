@@ -1,28 +1,29 @@
--- The loop is now a step and not the end. R has a ring already and needs a dot as well, and that has to be A.
+-- D needs a ring and a dot. The dot has to be I, which is only one for good if it was one before its loop with J
+-- closes. It gets there by looking at D, while D looks at nothing.
 return {
     name = "Who Blinked",
     tile = 16,
     w = 19,
-    h = 9,
-    altars = { { pos = { 7, 2 }, inputs = { "L2", "R" } } },
+    h = 12,
+    sign = { 3, 3 },
+    altars = { { pos = { 6, 5 }, inputs = { "A", "D" } } },
     nodes = {
-        L2 = { 4, 2 }, L1 = { 1, 2 }, L0 = { 4, 5 }, R = { 10, 2 }, Z1 = { 10, 5 },
-        A = { 16, 2 }, B = { 13, 5 }, Z2 = { 18, 6 },
+        A = { 3, 5 }, B = { 0, 5 }, C = { 3, 8 }, D = { 11, 11 }, E = { 13, 0 },
+        F = { 18, 4 }, G = { 3, 11 }, H = { 3, 3 }, I = { 13, 3 }, J = { 16, 11 },
     },
     bridges = {
-        { "L2", "L1" },
-        { "L2", "L0" },
-        { "L1", "L0", via = { { 1, 5 } } },
-        { "R", "Z1" },
         { "A", "B" },
-        { "B", "A", via = { { 16, 5 } } },
-        { "B", "R" },
-        { "B", "Z2" },
+        { "A", "C" },
+        { "B", "C", via = { { 0, 8 } } },
+        { "E", "F", via = { { 18, 0 } } },
+        { "E", "I" },
+        { "J", "I", via = { { 16, 3 } } },
     },
-    shapes = { R = 1, A = 0, B = 2 },
+    shapes = {},
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "R", pos = { 13, 2 }, dir = 3 },
-        { from = "A", pos = { 18, 2 }, dir = 2 },
+        { from = "D", pos = { 11, 3 }, dir = 4 },
+        { from = "I", pos = { 13, 11 }, dir = 3 },
+        { from = "D", pos = { 5, 11 }, dir = 4 },
     },
 }

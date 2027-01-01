@@ -159,7 +159,7 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 | After the first room |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | After the first room |
 | 3 | Rooms bigger than the screen, diagonal pivots, and the square in ordinary rooms | 3 | When World 2 is cleared |
 | 4 | Eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
@@ -212,18 +212,24 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 | 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
 | 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
 | 3. Staring Contest | Closing a loop yourself. Of two runes that look at each other, only one can be the dot |
-| 4. Who Blinked | The loop is a step now, not the end: its dot builds a diamond next door |
-| 5. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
-| 6. Cold Comfort | The ring a loop needs has to be made, by looking at a dot, as in Hollow |
-| 7. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
-| 8. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way |
-| 9. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
-| 10. Double Booked | A rune builds on its own loop, and the ready-made dot is a trap |
+| 4. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
+| 5. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
+| 7. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
+| 8. Who Blinked | A loop is a step now, not the end: its dot builds a diamond next door. It has to be a dot before the loop closes |
+| 9. Odd Couple | Both runes of a loop feed the altar, so they have to differ in the right way, and start the wrong way round |
+| 10. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
 | 11. Thin Air | No example of what to build, and a rune has to become a dot before its loop closes |
-| 12. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |
-| 13. Inside Job | Almost everything starts right. The way out is to break it, so that it rebuilds itself the other way round |
+| 12. Cold Comfort | The ring a loop needs has to be a dot first, for just long enough |
+| 13. Six of One | Two altars, and one loop feeds both |
+| 14. Double Booked | A rune builds on its own loop, which only gives it what it needs once it has done without |
+| 15. Where We Came In | The boss: every arrow is right from the start, and nothing else is |
+| Are We There Yet *(secret)* | One knot of loops, almost right, where many turns set off a ripple that never ends |
+| Well You Asked *(secret)* | Two altars with three runes each, one of them shared, and no example |
 
-**What came before.** Ten of these rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed.
+**The arrows are not the answer.** The first version of this world was too easy: a player with the first world's habits, who works out the arrows and turns each one right, could open six of its 13 rooms without noticing the loops. From Mind the Gap on, that never works, in any order.
+
+**What came before.** Ten rooms were first built on a rule of their own: runes that look at each other and match *jam*, and never cancel. The whole loop was worked out at once, and only the answer was shown. Testers could not tell what a turn would do, or afterwards what it had done. Glints, delays, a slower ripple and broken arrows each explained it a little more, and none of them helped. The rule was at fault, because no player could work it out one rune at a time. Without it three of the ten still had one solution. The other seven had several or no calm start, and were changed. Three were later built again, to be harder.
 
 #### Checking a Room
 
@@ -234,6 +240,7 @@ Every new room answers these before it goes in:
 | State space | How many pivots, and how many settings in all? (Three per pivot, multiplied together) |
 | One solution | Is there exactly one, and does every pivot matter? |
 | Deduction path | Can a player work out what each altar needs from what it shows, without turning anything? |
+| Order *(rooms with loops)* | Does turning each arrow right, once, in any order, still fail? If it works, the loop is only decoration |
 | Tempting wrong answer | What will players try first, and does its failure teach them something? |
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
 | Brute-force resistance | How many presses does a player who isn't thinking need? |
@@ -319,7 +326,7 @@ The bouncy network follows the altar because the game has no traps to warn about
 
 ### 7. The Secrets *(spoilers)*
 
-Only Whos There is built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+The first two worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
 
 #### What They Open
 
@@ -328,12 +335,12 @@ Only Whos There is built. The rest is a plan, and what the game is really about 
 
 #### Finding One
 
-Every trigger after the first is a setting of arrows. It never depends on time, on pointing, or on a second solution.
+Every trigger is something the player does to a room, on purpose. It never depends on how fast, on pointing, or on a second solution.
 
 | World | Triggers to try |
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
-| 2 | A *wrong* setting is the key: an altar left holding one particular rune, or a loop at rest with one particular pair of runes |
+| 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
 | 3 | Places: something at the far edge of a big room that only a diagonal arrow reaches |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
@@ -343,6 +350,16 @@ Left out:
 * **A cleverer second solution,** because every room has exactly one.
 * **Catching a moment.** It would be a test of timing.
 * **Pointing.** It never changes anything, and touch screens can't do it.
+
+**The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: two runes, or five scratches.
+
+* **They are in late rooms,** where players know better. In Here We Go Again, where players first meet a ripple that never ends, a painting that says to keep going would teach them the wrong thing.
+* **Taking one for a clue to the room itself is fair,** because all it costs is a visit to a mean room.
+
+* **The scratches light up, one a lap,** so a player who has begun can see that it is going somewhere. Stepping back puts them out again.
+* **The door opens on an altar that isn't empty,** and nobody goes through it without choosing to. That is as unwise as it looks.
+* **It leads back too.** R leads out of a secret room, and the room it was found in is as it was left, with its door still open.
+* **Once the secret room is beaten,** the painting is lit.
 
 **Hinting that something is left:**
 

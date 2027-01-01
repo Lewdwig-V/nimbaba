@@ -58,6 +58,8 @@ local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
 local entered = 0      -- seconds since the room opened, below 0 while the game's name shows
 local finished         -- the name of the first world's last room, or of the secret one, once beaten
+local beaten           -- the names of the second world's last room and secret ones that have been beaten, with commas
+local way              -- the secret room behind this room's altar, while its door is open
 local saving = true    -- off while trying out one room
 local helpUntil = CONTROLS_TIME -- when the controls slide away
 local holding = false  -- Esc was pressed on its own, and nothing else has been pressed since
@@ -177,6 +179,37 @@ local function canStep(to)
     return to and flow == 0 and not queue[1]
 end
 
+-- Whether this is a secret room. They are outside the order.
+local function secret()
+    return level ~= rooms[roomIndex] and level ~= OVERWORLD
+end
+
+local function hasBeaten(room)
+    return beaten and ("," .. beaten .. ","):find("," .. room.name .. ",", 1, true) ~= nil
+end
+
+-- How often this ripple has come back to the very board it shows now.
+local function laps()
+    local count, b = 0, earlier
+    while b do
+        local same = #b.coming == #coming
+        for name in pairs(level.nodes) do same = same and b.shown[name] == shown[name] end
+        if same then count = count + 1 end
+        b = b.earlier
+    end
+    return count
+end
+
+-- The secret room that an altar opens on when the room is left as its painting shows.
+local function hidden()
+    local paint = level.paint
+    if not paint or not rooms.secrets or queue[1] then return end
+    if paint.laps then return coming[1] and laps() >= paint.laps and rooms.secrets[paint.way] or nil end
+    if coming[1] then return end
+    for i, value in ipairs(paint.runes) do if shown[i] ~= value then return end end
+    return rooms.secrets[paint.way]
+end
+
 local function changing(name)
     for _, change in ipairs(coming) do if change[1] == name then return true end end
 end
@@ -192,6 +225,7 @@ local function enterRoom(i, room, resume)
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
+    way = nil
     zoomOut()
     for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     live = graph.live(level)
@@ -269,13 +303,18 @@ local function listen(x, y)
     end
 end
 
--- Leave a solved room by an open door: an altar, or a tile next to one with nothing on it. Returns whether it did.
+-- Leave by an open door: an altar, or a tile next to one with nothing on it. Returns whether it did.
 local function leaveBy(x, y)
-    if won ~= IRIS or queue[1] or not x then return false end
+    if won ~= IRIS and not way or queue[1] or not x then return false end
     for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return false end end
     for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return false end end
     for _, altar in ipairs(level.altars) do
         if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then
+            if way then
+                kept[world] = { board(), history, future, roomIndex }
+                enterRoom(roomIndex, way)
+                return true
+            end
             won, leaving = IRIS + 0.001, altar.world
             return true
         end
@@ -311,7 +350,7 @@ local function start(i)
 end
 
 local function eraseSave()
-    finished = nil
+    finished, beaten = nil, nil
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -375,7 +414,7 @@ function love.load(args)
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
-    local first = 1
+    local first, _ = 1
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
@@ -383,6 +422,7 @@ function love.load(args)
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         first, finished = place(1)
+        _, beaten = place(2)
         if love.filesystem.read("world") == "2" then
             world, rooms = 2, WORLDS[2].rooms
             first = place(2)
@@ -444,6 +484,10 @@ function love.update(dt)
         wait = TICK * 0.9 ^ hop
     end
 
+    local open = hidden()
+    if open and not way then sound.play("clunk") end
+    way = open
+
     -- Any change to a solved room undoes the win.
     if won and won <= IRIS and (queue[1] or coming[1] or not graph.solved(shown)) then
         won = nil
@@ -482,7 +526,7 @@ function love.update(dt)
             helpUntil = 0
             if level == OVERWORLD then
                 enterWorld(leaving)
-            elseif level == rooms.secret then
+            elseif secret() then
                 enterRoom(roomIndex, nil, true)
             elseif saving and roomIndex == #rooms and world == 1 then
                 start(1)
@@ -503,9 +547,12 @@ function love.update(dt)
             next, finished = roomIndex, level.name
         elseif saving and next == 1 and rooms.secret then
             finished = finished or level.name
+        elseif saving and (next == 1 or secret()) and not hasBeaten(level) then
+            beaten = (beaten and beaten .. "," or "") .. level.name
         end
+        if secret() then next = roomIndex end
         -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
-        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, rooms.secret and finished)) end
+        if saving then love.filesystem.write(WORLDS[world].file, save.pack(rooms[next].name, world == 1 and finished or world == 2 and beaten)) end
     end
     if #level.altars > 1 then
         for i in ipairs(level.altars) do
@@ -606,7 +653,7 @@ function love.keypressed(key)
     elseif key == "r" and leadsOut() then
         sound.play("clack")
         if level == OVERWORLD then return enterWorld(world) end
-        kept[world] = { board(), history, future, roomIndex }
+        if not secret() then kept[world] = { board(), history, future, roomIndex } end
         enterOverworld()
     elseif key == "r" then
         remember()
@@ -793,7 +840,7 @@ function love.touchreleased(id, x, y)
     if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
         if love.timer.getTime() - tap[3] < TAP then
-            if tx and not won or won == IRIS and tx and not leaveBy(tx, ty) then turnAt(tx, ty, turn) end
+            if tx and (not won or won == IRIS) and not leaveBy(tx, ty) then turnAt(tx, ty, turn) end
         end
         tap = nil
     end
@@ -1257,10 +1304,38 @@ local function drawControls()
     end
 end
 
+local function drawFrame(x, y, slide, color)
+    stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
+    stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
+    stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
+    stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
+end
+
+-- Some rooms have a painting of an open altar, with what opens it: runes to leave there, or how many times to go round.
+local function drawPainting()
+    local paint = level.paint
+    if not paint or not rooms.secrets then return end
+    local moving, room = frame, rooms.secrets[paint.way]
+    frame = 0 -- paint holds still
+    local x, y = center(paint.pos)
+    for i, value in ipairs(paint.runes or { 0 }) do
+        local px = x + (i - 1) * 36
+        drawFrame(px, y, 4, PAINT)
+        for _, layer in ipairs({ 1, 2, 4 }) do
+            if graph.has(value, layer) then GLYPH[layer](px, y, hasBeaten(room) and LAYER_COLOR[layer] or PAINT) end
+        end
+    end
+    if paint.laps then
+        drawTally(paint.laps, x - 7, y - 4, 1, PAINT)
+        drawTally(hasBeaten(room) and paint.laps or math.min(paint.laps, laps()), x - 7, y - 4, 1, WHITE)
+    end
+    frame = moving
+end
+
 -- The way on: through an open altar, one doorway after another, each further off than the last.
 local function drawWay(x, y, color)
     for i = 0, 2 do
-        local near = (i + 1 - rest / SWING % 1) / 3 -- 1 at the door, 0 far away
+        local near = (i + 1 - (won and rest or time) / SWING % 1) / 3 -- 1 at the door, 0 far away
         local w, h, arm = math.floor(2 + 10 * near), math.floor(2 + 17 * near), math.floor(1 + 5 * near)
         local shade = {}
         for c = 1, 3 do shade[c] = color[c] * math.min(1, 0.15 + near) end
@@ -1333,6 +1408,7 @@ local function drawRoom()
         end
         frame = moving
     end
+    drawPainting()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
@@ -1396,16 +1472,13 @@ local function drawRoom()
     end
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
-    local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
+    local open = way and 1 or won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
     local color = open == 1 and WHITE or GOLD
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
-        if won == IRIS then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
+        if won == IRIS or way then drawWay(x, y, pointedAt(altar.pos) and WHITE or GOLD) else drawRune(i, x, y) end
         local slide = math.floor(math.max(open * 12, ajar[i] * 4))
-        stroke({ x - 6, y - 15 - slide, x - 15, y - 15 - slide, x - 15, y - 5 - slide }, color, 3)
-        stroke({ x + 6, y - 15 - slide, x + 15, y - 15 - slide, x + 15, y - 5 - slide }, color, 3)
-        stroke({ x - 6, y + 15 + slide, x - 15, y + 15 + slide, x - 15, y + 5 + slide }, color, 3)
-        stroke({ x + 6, y + 15 + slide, x + 15, y + 15 + slide, x + 15, y + 5 + slide }, color, 3)
+        drawFrame(x, y, slide, color)
     end
 
     if won and won ~= IRIS then return end

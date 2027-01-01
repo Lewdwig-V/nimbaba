@@ -1,34 +1,34 @@
--- S needs a ring, a dot and a diamond. The diamond has to be built from the dot inside S's own loop, and C looks
--- ready to use as a dot but has to be a ring, by looking at nothing.
+-- F needs a ring, a dot and a diamond. The dot, G, is inside F's own loop, and only appears once F has been a
+-- diamond without it. J is the diamond that F needs, and is built last.
 return {
     name = "Double Booked",
     tile = 16,
     w = 19,
     h = 12,
-    altars = { { pos = { 6, 5 }, inputs = { "L3", "S" } } },
+    altars = { { pos = { 6, 5 }, inputs = { "A", "F" } } },
     nodes = {
-        L3 = { 3, 5 }, L2 = { 3, 2 }, L1 = { 0, 5 }, L0 = { 3, 8 }, Z = { 6, 2 },
-        R = { 10, 3 }, S = { 10, 7 }, A = { 16, 1 }, B = { 16, 7 }, C = { 12, 1 },
-        D = { 12, 11 }, E = { 14, 10 },
+        A = { 3, 5 }, B = { 3, 2 }, C = { 0, 5 }, D = { 3, 8 }, E = { 6, 2 },
+        F = { 10, 4 }, G = { 12, 10 }, H = { 9, 1 }, I = { 16, 10 }, J = { 18, 3 },
     },
     bridges = {
-        { "L3", "L2" },
-        { "L3", "L1" },
-        { "L3", "L0" },
-        { "L2", "L1", via = { { 0, 2 } } },
-        { "L2", "Z" },
-        { "L1", "L0", via = { { 0, 8 } } },
-        { "R", "S" },
-        { "S", "R", via = { { 11, 6 }, { 11, 4 } } },
-        { "S", "D", via = { { 10, 11 } } },
+        { "A", "B" },
+        { "A", "C" },
+        { "A", "D" },
+        { "B", "C", via = { { 0, 2 } } },
         { "B", "E" },
+        { "C", "D", via = { { 0, 8 } } },
+        { "G", "F" },
+        { "F", "G", via = { { 10, 10 } } },
+        { "F", "I", via = { { 16, 4 } } },
+        { "F", "J" },
+        { "H", "J" },
     },
-    shapes = { R = 0, S = 1 },
+    shapes = { F = 1, G = 0 },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "C", pos = { 14, 1 }, dir = 2 },
-        { from = "S", pos = { 12, 7 }, dir = 3 },
-        { from = "B", pos = { 16, 3 }, dir = 2 },
-        { from = "R", pos = { 10, 1 }, dir = 1 },
+        { from = "G", pos = { 14, 10 }, dir = 3 },
+        { from = "J", pos = { 18, 10 }, dir = 2 },
+        { from = "J", pos = { 18, 1 }, dir = 2 },
+        { from = "H", pos = { 9, 8 }, dir = 2 },
     },
 }

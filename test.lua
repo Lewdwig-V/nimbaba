@@ -153,19 +153,27 @@ local SECOND = {
     { start = "2", boards = 3, solution = "4", turns = 1, endless = 0 },
     { start = "4", boards = 4, solution = "4", turns = 2, endless = 0 },
     { start = "3,2", boards = 9, solution = "4,3", turns = 2, endless = 0 },
-    { start = "3,2", boards = 9, solution = "2,3", turns = 2, endless = 0 },
     { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
-    { start = "3,2", boards = 9, solution = "2,1", turns = 2, endless = 0 },
     { start = "4,4", boards = 7, solution = "2,3", turns = 2, endless = 4 },
-    { start = "1,2", boards = 13, solution = "3,1", turns = 2, endless = 0 },
     { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
-    { start = "2,3,2,1", boards = 87, solution = "1,2,4,2", turns = 4, endless = 6 },
-    { start = "2,1,1", boards = 29, solution = "4,1,1", turns = 4, endless = 27 },
     { start = "1,2,2", boards = 44, solution = "2,2,2", turns = 5, endless = 0 },
+    { start = "4,3,4", boards = 38, solution = "2,2,4", turns = 6, endless = 0 },
+    { start = "1,4,4,3", boards = 136, solution = "2,4,4,2", turns = 6, endless = 63 },
     { start = "4,2,4,1", boards = 79, solution = "2,3,4,1", turns = 6, endless = 36 },
+    { start = "2,1,1", boards = 29, solution = "4,1,1", turns = 4, endless = 27 },
+    { start = "2,3,1", boards = 34, solution = "4,3,2", turns = 6, endless = 15 },
+    { start = "2,2,1,3", boards = 139, solution = "2,1,2,3", turns = 6, endless = 0 },
+    { start = "3,2,2,2", boards = 115, solution = "2,4,4,4", turns = 6, endless = 0 },
+    { start = "4,3,1,3", boards = 90, solution = "4,3,1,3", turns = 6, endless = 2 },
+    -- the secret ones
+    { start = "3,1,2,2", boards = 86, solution = "3,1,2,4", turns = 7, endless = 102 },
+    { start = "2,2,4,4,1", boards = 246, solution = "3,2,3,1,1", turns = 7, endless = 0 },
 }
-assert(#second == #SECOND, "every room needs a SECOND entry")
-for i, level in ipairs(second) do
+local every = { unpack(second) }
+for _, level in ipairs(second.secrets) do table.insert(every, level) end
+assert(#every == #SECOND, "every room needs a SECOND entry")
+local ways = {}
+for i, level in ipairs(every) do
     local want, start = SECOND[i], {}
     for j, p in ipairs(level.pivots) do start[j] = p.dir end
     assert(level.shapes, level.name .. " must let the player step its ripples")
@@ -177,6 +185,17 @@ for i, level in ipairs(second) do
         table.concat(list, " "), tostring(turns), endless)
     assert(got == ("start %s, boards %d, solution %s, turns %d, endless %d"):format(want.start, want.boards,
         want.solution, want.turns, want.endless), level.name .. ": " .. got)
+    -- What a painting asks for can be done, and never by accident: few boards do it.
+    if level.paint then
+        ways[level.paint.way] = true
+        local count = 0
+        for _, board in ipairs(boards) do
+            local match = level.paint.runes ~= nil
+            for j, value in ipairs(level.paint.runes or {}) do match = match and graph.altar(level, j, board[2]) == value end
+            if match then count = count + 1 end
+        end
+        assert(level.paint.laps and endless > 0 or count > 0 and count < #boards / 20, level.name .. "'s painting can't be followed")
+    end
     -- Runes called fixed never change, and all the others do, if only partway through a ripple.
     local live = graph.live(level)
     for name in pairs(level.nodes) do
@@ -184,10 +203,12 @@ for i, level in ipairs(second) do
     end
 end
 
+for i in ipairs(second.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
+
 -- The overworld is solved as it stands, with an altar for each world.
 local overworld = require("levels.overworld")
-local _, ways = graph.evaluate(overworld, {})
-assert(graph.solved(ways) and #overworld.pivots == 0)
+local _, doors = graph.evaluate(overworld, {})
+assert(graph.solved(doors) and #overworld.pivots == 0)
 for i, altar in ipairs(overworld.altars) do assert(altar.world == i) end
 
 -- Twin Echoes starts as DESIGN.md describes.
@@ -236,6 +257,12 @@ end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
     assert(room == 6 and finished == name)
+end
+-- The second world can have several rooms to remember.
+local names = second[#second].name .. "," .. second.secrets[2].name
+for _, last in ipairs({ second[#second].name, second.secrets[1].name, names, names .. ",Gone" }) do
+    local at, done = save.unpack(save.pack("Round Table", last), second)
+    assert(second[at].name == "Round Table" and done == last:gsub(",Gone", ""))
 end
 for _, text in ipairs({ "", "Relay", "Relay\n", "\0\255\n1\n", "Whos There\n0\n" }) do
     local room, finished = save.unpack(text, rooms)

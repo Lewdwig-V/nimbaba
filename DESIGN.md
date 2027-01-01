@@ -154,19 +154,20 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 
 The boss used to be The Real Test, everything at once with seven pivots, and Knock was the secret. But its first player found that Knock felt like a boss and The Real Test didn't. A new rune is a bigger event than a bigger room.
 
-#### The Four Worlds
+#### The Five Worlds
 
-The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 is a limit to aim under, not a number to fill. Beyond them is World Nimbaba, which has only secret rooms.
+The plan is five worlds of up to 15 rooms, three full bundles of tally marks each. The fourth is on trial (see World 4). 15 is a limit to aim under, not a number to fill. Beyond them is World Nimbaba, which has only secret rooms.
 
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | From the start, for now |
-| 3 | Runes that slide and get in the way, rooms bigger than the screen, and the square in ordinary rooms | 3 (built: Dont Get Up, Budge Up, No I Insist) | When World 2 is cleared |
-| 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
+| 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When World 2 is cleared |
+| 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When World 2 is cleared |
+| 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | *Still open* | When Worlds 3 and 4 are cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
-Clearing all four opens the ending. Section 7 has the secrets and the other ending.
+Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
 **Each world has a look,** so players can tell at a glance where they are. It is made only of what has no meaning: the dark, the shade of grey, the room's sign and the marks on the floor. Runes, orange, gold and white are the same everywhere, so nothing has to be learned again. The marks hint at what the world is about, and mean that nobody has to rely on color.
 
@@ -176,6 +177,7 @@ Clearing all four opens the ending. Section 7 has the secrets and the other endi
 | World 2 | Deep blue | Ripples |
 | World 3 | Violet | Diagonal ticks |
 | World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
+| World 5 *(planned)* | *Still open* | *Still open* |
 | Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
 | World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
 
@@ -311,7 +313,8 @@ To see how clean a puzzle feels in practice:
 |---|---|---|
 | 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
 | 3 | Runes stay where they are | Sliders (see World 3: Sliders) |
-| 4 | *Still open* | *Still open* |
+| 4 | What they can see is all there is | Rooms bigger than the screen *(a trial)* |
+| 5 | Turning one thing moves one arrow, and runes stop at the square | Wheels |
 
 **Sliders passed the test.** Three rough rooms came first, and their players saw at once that there was a world in them. Most changes since have been to how they look.
 
@@ -322,7 +325,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 * **The verb turned round.** A pivot changes what one rune sees. A slider changes what everyone else sees.
 * **One move does several things:** it blocks one arrow, uncovers what was behind it, and steps into the view of a third.
 * **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
-* **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
+* **Every room stays on one screen,** because players must always see what a slide changed. Rooms bigger than that belong to World 4.
 
 **Fifteen rooms,** a third each to teach, to turn an old habit into a mistake, and to mix the two. They are in order of difficulty, except that a new idea comes before the rooms that need it. World 3 is open from the start in the overworld while it is being tested. Later, clearing World 2 opens it.
 
@@ -349,7 +352,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 
 **How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in Right Of Way half the orders work.
 
-Still to come: rooms bigger than the screen, and the square in an ordinary room.
+Still to come: the square in an ordinary room.
 
 How they work:
 
@@ -371,17 +374,30 @@ To settle:
 * **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
 * **Whether the slots read as something to slide in** to somebody new.
 
-#### World 4: Still Open
+#### World 4: Bigger Than the Screen *(a trial)*
 
-**What carries it is open.** Wheels were the first idea, but they break no belief: a wheel is several pivots tied together, which is fiddlier and not surprising. So they are an ingredient, like the other pivots here:
+**World 4 used to be everything left over:** big rooms, diagonal and eight-way pivots, wheels, and every rune up to the crown. That is too much to teach in 15 rooms. Ten more rooms wouldn't have helped, because nothing held the list together. So it is now two worlds, each with a belief of its own to break.
+
+**The belief is that what you can see is all there is.** An arrow runs off the edge of the screen, and something out there answers it. That is also how the first room should baffle. See Big rooms, above, for what they need.
+
+Its ingredients, in this order, are two pivots that reach further:
 
 * **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°. They must look different at a glance.
 * **Eight-way pivots** are more *choice*: seven ways each, because one of the eight points back at their own rune, so five make 16,807 settings.
-* **Wheels:** the rune is the hub, with two or more arms fixed to it that all turn together. Putting one right spoils another, so players fit a shape and don't aim an arrow. Big runes come naturally, because one wheel can have many arrows out. Each has up to eight ways, so four make 4,096 settings.
-* **The crown ($*8$), World 4's boss:** it takes eight arrows out, and at least nine runes. So it arrives once, as the square did in Knock.
+
+**It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
+
+#### World 5: Wheels
+
+**The belief is that turning one thing moves one arrow.** With it goes another: that runes stop at the square. They belong together, because big runes need many arrows, and a wheel is how one rune gets them.
+
+* **Wheels:** the rune is the hub, with two or more arms fixed to it that all turn together. Putting one right spoils another, so players fit a shape and don't aim an arrow. Each has up to eight ways, so four make 4,096 settings.
+* **Every rune up to the square with a diamond and a dot** comes from wheels with more arms.
+* **The crown ($*8$), its boss:** it takes eight arrows out, and at least nine runes. So it arrives once, as the square did in Knock.
 
 To settle:
 
+* **Whether wheels surprise anyone.** By themselves they are several pivots tied together, which is fiddly more than strange. It may be the big runes that carry this world. Three rough rooms have to show it.
 * **A wheel with all eight arms looks the same after every turn,** so turning it does nothing. Either the crown's wheel has fewer arms, with grey arrows for the rest, or that is the boss's idea: the one wheel that turning can't help, where everything it sees has to be put right instead. That is the better one, but it breaks two rules, so it may only happen there: orange is what you can use, and every pivot matters.
 * **Evenly spaced arms repeat too.** Two that are opposite give four settings, not eight. The test must count what differs, or such a room seems to have more than one solution.
 * **Whether many arms can be read,** above all on a phone.
@@ -436,8 +452,8 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 
 #### What They Open
 
-* **World Nimbaba opens at 7 secrets.** Worlds 1 to 3 hold only 6, so it needs at least one from World 4, but World 4 needn't be finished.
-* **The true ending opens at 11.** So it always takes at least 7 from Worlds 1 to 4, then 4 of World Nimbaba's 5, or fewer with more found before. All 15 are never needed.
+* **World Nimbaba opens at 7 secrets.** Worlds 1 to 3 hold only 6, so it needs at least one from a later world, but that world needn't be finished.
+* **The true ending opens at 11.** So it always takes at least 7 from the worlds before, then 4 of World Nimbaba's 5, or fewer with more found before. Finding them all is never needed. Both numbers have to be looked at again once World 5's secrets are decided.
 
 #### Finding One
 
@@ -448,7 +464,8 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | 1 | Built: beating Knock puts a K on a key |
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
 | 3 | Built: a rune standing in the right *place*. Small altars are painted on the floor of a slot, some of them under a ring. In Born In A Barn a dot has to stand one stop past the answer, in Musical Chairs a dot where a ring starts, and in Right Of Way two rings at once |
-| 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
+| 4 | Something at the far edge of a big room |
+| 5 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 
 Left out:
@@ -500,7 +517,7 @@ Left out:
 
 #### Two Altars
 
-* **The False Altar** appears when Worlds 1 to 4 are cleared. It is the normal ending.
+* **The False Altar** appears when Worlds 1 to 5 are cleared. It is the normal ending.
 * **The True Altar** appears at 11 secrets. Players win by solving it and *not* going through the door.
 
 At the True Altar, players who stay see:
@@ -513,10 +530,10 @@ At the True Altar, players who stay see:
 This breaks two rules players have learned to trust: grey never changes, and a solved room waits for them. It may only ever happen here, once, or those rules stop meaning anything. So until then:
 
 * A solved room must never hurry players, or hint that staying does something. Staying at any other door does nothing, Knock's included, where this was first going to happen.
-* No room before World 4's boss may show $*8$.
+* No room before World 5's boss may show $*8$.
 
 **Still open:**
 
-* What fills the altar. It was a $*8$ nobody had seen, but World 4's boss now shows one first.
+* What fills the altar. It was a $*8$ nobody had seen, but World 5's boss now shows one first.
 * What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
 * How long to wait, and how anyone would think to. The clue has to be fair, and wordless.

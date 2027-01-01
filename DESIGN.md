@@ -318,7 +318,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 
 | Room | | Idea |
 |---|---|---|
-| 1. Excuse Me | Teach | Slide a ring out of an arrow's way, once up and once sideways. Both were hiding the same dot |
+| 1. Excuse Me | Teach | Slide a ring out of an arrow's way, once up and once sideways. Both were hiding the same dot, and one arrow has to be turned towards it first |
 | 2. Down In Front | Teach | Slide one into view, once from above and once from the side: a ring can help as well as hinder |
 | 3. Two Birds | Teach | One ring, and two altars that could use it |
 | 4. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides. Two do, on slots that cross, and the one on the crossing has to step aside first |
@@ -334,7 +334,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | 14. No After You | Mix | Two altars tied together by loops, and two rings to cut them with |
 | 15. You Are In My Light | Mix | The boss. A gate opens and shuts the line between the two altars, and the last ripple runs through both |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 16, 25, 30, 52, 8, 51, 113, 116, 134, 142, 212, 309, 561, 1,199 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is the exception.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 52, 8, 51, 113, 116, 134, 142, 212, 309, 561, 1,199 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. While You Are Up is the exception.
 
 Still to come: the secret rooms, rooms bigger than the screen, and the square in an ordinary room.
 

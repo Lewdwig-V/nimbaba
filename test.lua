@@ -256,7 +256,7 @@ end
 
 -- The fewest turns that open each room, and how many boards a player can reach up to then.
 local THIRD = {
-    { turns = 2, boards = 36 },
+    { turns = 3, boards = 36 },
     { turns = 4, boards = 36 },
     { turns = 3, boards = 27 },
     { turns = 4, boards = 99 },

@@ -1,5 +1,5 @@
 -- The rule alone, both ways round. A ring sits in the way of each arrow. Slide it out, and the arrow sees what was behind
--- it, which is the same dot for both.
+-- it, which is the same dot for both. The second arrow has to be turned there first.
 return {
     name = "Excuse Me",
     tile = 16, w = 19, h = 12,
@@ -33,7 +33,7 @@ return {
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
         { from = "E", pos = { 12, 2 }, dir = 2 },
-        { from = "F", pos = { 16, 8 }, dir = 1 },
+        { from = "F", pos = { 16, 8 }, dir = 2 },
     },
     sliders = {
         { node = "S0", at = 2, stops = { { 14, 1 }, { 14, 2 } } },

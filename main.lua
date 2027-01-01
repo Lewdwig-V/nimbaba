@@ -78,6 +78,11 @@ local cause = {}       -- why: the runes that changed in the step before, or the
 local earlier          -- the board one step back in time, nil where the turn was made
 local phase, flow = 0, 0 -- how far the next step's pulses have come, 0 to 1, and which way they move: 1, -1, or 0 to wait
 local strain = 0       -- how long they have waited, in seconds
+-- In a room with `knock`, the runes only answer when the player knocks on an altar, and every knock is counted. All in
+-- one table, because this file has nearly as many locals as Lua allows.
+-- count: knocks so far. dirs: the arrows as they were at the last one. opened: the door has opened, and from then on the
+-- room plays like any other.
+local knock = { count = 0, dirs = {}, opened = false }
 local home             -- the board this room starts with
 local hover            -- the tile under the mouse pointer, as "x,y"
 local focus            -- the tile last pointed at, by mouse or cursor; its arrows are lit
@@ -118,6 +123,21 @@ end
 -- Whether the player controls time here. The overworld has a loop too, but nothing to turn.
 local function stepping()
     return level.shapes and level.pivots[1]
+end
+
+-- Whether the runes wait for a knock here, and whether arrows have moved since the last one.
+function knock.on()
+    return level.knock and not knock.opened
+end
+function knock.waiting()
+    if not knock.on() then return false end
+    for i in ipairs(dirs) do if dirs[i] ~= knock.dirs[i] then return true end end
+    return false
+end
+
+function knock.open()
+    knock.opened = true
+    print(("%s: %d"):format(level.name, knock.count)) -- for whoever is running the test: the scratches stop at five
 end
 
 -- Everything that undo has to bring back. Only a room with loops needs the shapes: anywhere else the arrows decide them.
@@ -165,6 +185,7 @@ end
 local function restore(b)
     local before = dirs
     dirs = { unpack(b.dirs) }
+    if knock.on() then return end
     if not level.shapes then return ripple() end
     graph.place(level, dirs)
     flash = {}
@@ -266,6 +287,7 @@ local function enterRoom(i, room, resume)
     keyed = nil
     beads, carry = {}, nil
     zoomOut()
+    knock.count, knock.dirs, knock.opened = 0, { unpack(dirs) }, false -- shortcut: lost on leaving, upgrade when the day's knocks are saved
     live = graph.live(level)
     hops = {}
     for name in pairs(live) do
@@ -387,18 +409,34 @@ function OVERWORLD.watch()
     sound.play("clunk")
 end
 
--- The open door at a tile: an altar, or a tile next to one with nothing on it.
-function OVERWORLD.doorAt(x, y)
-    if won ~= IRIS or queue[1] or not x then return end
+-- The altar at a tile. A tile next to one counts too, if it has nothing of its own.
+function OVERWORLD.altarAt(x, y)
+    if not x then return end
     for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return end end
     for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return end end
     for _, altar in ipairs(level.altars) do
-        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then return not OVERWORLD.shut(altar) and altar or nil end
+        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then return altar end
     end
 end
 
--- Leave by an open door. Returns whether it did.
-local function leaveBy(x, y)
+-- The same, if its door is open.
+function OVERWORLD.doorAt(x, y)
+    local altar = won == IRIS and not queue[1] and OVERWORLD.altarAt(x, y)
+    return altar and not OVERWORLD.shut(altar) and altar or nil
+end
+
+-- Knock on an altar, or leave by it if its door is open. Returns whether there was one to use.
+local function useAltar(x, y)
+    if knock.on() then
+        if not OVERWORLD.altarAt(x, y) then return false end
+        -- Knocking again with nothing changed is free, so a double tap costs nothing.
+        if knock.waiting() and not queue[1] then
+            knock.count, knock.dirs = knock.count + 1, { unpack(dirs) }
+            sound.play("clack")
+            ripple()
+        end
+        return true
+    end
     local door = OVERWORLD.doorAt(x, y)
     if door then won, leaving = IRIS + 0.001, door.world end
     return door ~= nil
@@ -414,9 +452,11 @@ local function rotateAtCursor(step)
         if p.pos[1] == cursor[1] and p.pos[2] == cursor[2] then
             -- One turn at a time. Trying shows the controls, for the way to step on.
             if coming[1] then helpUntil = time + HELP_TIME return end
+            if knock.on() and queue[1] then return end -- the knock is still being answered
             remember()
             dirs[i] = graph.rotate(level, i, dirs[i], step)
             sound.play("clack")
+            if knock.on() then return end
             if not level.shapes then return ripple() end
             cause, earlier = { [i] = true }, nil
             coming = graph.step(graph.look(level, dirs), shown, { p.from })
@@ -547,9 +587,10 @@ function love.load(args)
     if system ~= "Web" and love.filesystem.getInfo("fullscreen") and love.filesystem.read("fullscreen") == "on" then
         fillScreen(true)
     end
-    -- Try out one room: lovec . path/to/room.lua
+    -- Try out one room, or several in a row: lovec . path/to/room.lua
     if args[1] and args[1]:match("%.lua$") then
-        rooms = { assert(loadfile(args[1]))() }
+        rooms = {}
+        for i, path in ipairs(args) do rooms[i] = assert(loadfile(path))() end
         time = CONTROLS_TIME + 1 -- no controls box
         saving = false
     end
@@ -706,7 +747,7 @@ function love.update(dt)
     if flow ~= 0 then
         phase = phase + flow * dt / TICK
         if phase >= 1 then advance() elseif phase <= 0 then phase, flow = 0, 0 end
-    elseif coming[1] then
+    elseif coming[1] or knock.waiting() then
         strain = strain + dt
     end
 
@@ -789,6 +830,7 @@ function love.update(dt)
         if won >= NEXT then moveOn() end
     elseif level ~= SWITCHBOARD and graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
         won = 0
+        if knock.on() then knock.open() end
         helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
         saveWin()
@@ -882,9 +924,11 @@ function love.keypressed(key)
             if zoom > 1 then followCursor() end
         end
     elseif key == "space" or key == "return" or key == "e" then
-        if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(1) then rotateAtCursor(1) end
+        if not useAltar(cursor[1], cursor[2]) and not slideAtCursor(1) then rotateAtCursor(1) end
     elseif key == "q" then
-        if not leaveBy(cursor[1], cursor[2]) and not slideAtCursor(-1) then rotateAtCursor(-1) end
+        if not useAltar(cursor[1], cursor[2]) and not slideAtCursor(-1) then rotateAtCursor(-1) end
+    elseif knock.on() and queue[1] and (key == "z" or key == "x" or key == "r") then
+        return -- the knock is still being answered
     elseif key == "z" and #history > 0 then
         table.insert(future, board())
         sound.undo(level.shapes and "clack" or nil) -- the last sound may have been a step, which goes back differently
@@ -1053,7 +1097,7 @@ function love.mousepressed(mx, my, button, istouch)
         dragging = false
         return
     end
-    if button <= 2 and x and not leaveBy(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
+    if button <= 2 and x and not useAltar(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
 end
 
 function love.mousereleased(_, _, button, istouch)
@@ -1161,7 +1205,7 @@ function love.touchreleased(id, x, y)
     if tap and tap[4] == id then
         local tx, ty = tileNear(tap[1], tap[2])
         if love.timer.getTime() - tap[3] < TAP then
-            if tx and (not won or won == IRIS) and not leaveBy(tx, ty) then turnAt(tx, ty, turn) end
+            if tx and (not won or won == IRIS) and not useAltar(tx, ty) then turnAt(tx, ty, turn) end
         end
         tap = nil
     end
@@ -1964,6 +2008,12 @@ local function drawRoom()
         frame = moving
     end
     drawPainting()
+    if level.knock then
+        -- Five scratches, lit one a knock. Nothing stops after the fifth.
+        local x, y = center(level.scratches)
+        drawTally(5, x - 7, y - 4, 1, look.paint)
+        drawTally(math.min(5, knock.count), x - 7, y - 4, 1, WHITE)
+    end
     drawSlots()
     drawFloorAltars()
     local moving = frame
@@ -2008,6 +2058,11 @@ local function drawRoom()
             elseif cause[i] then
                 table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 7, 12 }) -- there is no rune to start from
             end
+        end
+        -- Every arrow that has moved since the last knock waits, whether or not it will change anything: that would be a hint.
+        if knock.on() and dirs[i] ~= knock.dirs[i] then
+            table.insert(pulses, target and { { level.nodes[p.from], p.pos, level.nodes[target] }, 0, 20, 12 }
+                or { { level.nodes[p.from], p.pos }, 0, 7, 12 })
         end
     end
 
@@ -2056,7 +2111,7 @@ local function drawRoom()
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
     local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
-    local color = open == 1 and WHITE or GOLD
+    local color = open == 1 and WHITE or knock.waiting() and ORANGE or GOLD
     for i, altar in ipairs(level.altars) do
         local x, y = center(altar.pos)
         -- Shut, whatever it holds: the switchboard with nowhere to go, and the way to it before there is any.

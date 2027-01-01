@@ -170,7 +170,8 @@ local function restore(b)
     for i in ipairs(dirs) do if dirs[i] ~= before[i] then flash["pivot" .. i] = { t = FLASH } end end
     for name, value in pairs(b.shown) do
         if shown[name] ~= value then
-            flash[name] = { t = FLASH, bits = graph.xor(shown[name], value) }
+            -- Only what is there now, and briefly: players go back and forth to compare.
+            flash[name] = { t = FLASH / 2, bits = value, new = true }
             shown[name] = value
         end
     end
@@ -1131,7 +1132,7 @@ local function drawRune(name, x, y, paired)
     local flashing = f and f.t > 0
     local moving = frame
     if level.nodes[name] and not live[name] then frame = 0 end -- runes that can never change hold still; altars always can
-    if shown[name] == 0 and not flashing then drawRing(x, y, look.grey) end
+    if shown[name] == 0 and (not flashing or f.new) then drawRing(x, y, flashing and WHITE or look.grey) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         if flashing and graph.has(f.bits, layer) then
             GLYPH[layer](x, y, WHITE)

@@ -160,8 +160,8 @@ The plan is four worlds of 15 rooms, three full bundles of tally marks each. 15 
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | After the first room |
-| 3 | Rooms bigger than the screen, diagonal pivots, and the square in ordinary rooms | 3 | When World 2 is cleared |
-| 4 | Eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
+| 3 | Runes that slide and get in the way *(to be tried)*, rooms bigger than the screen, and the square in ordinary rooms | 3 | When World 2 is cleared |
+| 4 | A big idea *(still open)*, with wheels, diagonal and eight-way pivots, and every rune up to the square with a diamond and a dot. Its boss is the first crown | 4 | When World 2 is cleared |
 | Nimbaba | The rules bend | 5, and nothing else | At 7 secrets |
 
 Clearing all four opens the ending. Section 7 has the secrets and the other ending.
@@ -191,7 +191,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 
 **Big rooms** need care, or they feel like work:
 
-* **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test has to be able to try them all.
+* **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test can try twice that in seconds, so the limit is what players can keep in their heads.
 * **The view moves with the player.** Zoom can't do this yet: it only enlarges a room that already fits.
 * **The rim points to altars out of view,** and shows whether each is empty. Never which arrow to turn.
 * **Seen from far off, runes get simpler,** so that the whole web can be read at once. Those that can change still wobble, because that means something.
@@ -293,11 +293,48 @@ To see how clean a puzzle feels in practice:
 
 ### 5. What Later Worlds Bring
 
-The second world brings loops: a ripple can come back round, rest in more than one way, or never rest at all (see The Second World). The two after it bring new pivots, in rooms with space for them:
+**Each world breaks a belief.** World 2 works because its loops show that something players were sure of was never true, and because that came from the rules they already had. New kinds of pivot can't do that: a diagonal one is the same verb at another angle. So they are ingredients, and something else has to carry a world.
 
-* **Diagonal-only pivots, World 3:** these turn in the same way, set at 45°. A new *shape*, with as much choice as before: three ways each, so six make 729 settings. They reach places straight ones can't, and must look different at a glance.
-* **Eight-way pivots, World 4:** these are more *choice*: seven ways each, so five make 16,807 settings. One or two are enough for most rooms, where the question is which of many targets to pick.
+| World | What players believe until then | What breaks it |
+|---|---|---|
+| 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
+| 3 | Runes stay where they are | Sliders |
+| 4 | *Still open* | *Still open* |
+
+**Sliders are provisional.** Nobody has played one. World 2's first rule also sounded good on paper, so they have to pass the steps under "A new rule needs more than a new room" before they get a world. One of the three rough rooms has to slide a rune that isn't a ring.
+
+#### World 3: Sliders
+
+Some runes sit on a short track, and the player slides them along it. An orange arrow already stops at the first rune in its way, so what arrows see needs no new rule.
+
+* **The verb turned round.** A pivot changes what one rune sees. A slider changes what everyone else sees.
+* **One move does several things:** it blocks one arrow, uncovers what was behind it, and steps into the view of a third.
+* **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
+* **Big rooms** give it long lines of sight. But players must always see that something happened, so a room with sliders stays on one screen, or keeps in view everything that a slide changes.
+
+To settle:
+
+* **Order has to matter.** Without loops, only where things end up counts, so players can put each piece right once, in any order. That is what made the first version of World 2 too easy. Sliders that block each other's way would fix it, and so would loops.
+* **What can slide.** A rune with no arrows of its own is always a ring, so rings come first. But every arrow that a ring blocks sees the same thing, which soon runs out of ideas. Any other rune has to bring its arrows along. Those move, so they can't be grey.
+* **Grey must never change.** So no track may cross a grey arrow. Nor the part of an orange one between its rune and its pivot, which never changes either.
+* **When two sliders meet,** or one is sent where a rune already is.
+* **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
+* **How a track looks,** with its stops, and how to slide on a touch screen, where a tap turns a pivot.
+
+#### World 4: Still Open
+
+**What carries it is open.** Wheels were the first idea, but they break no belief: a wheel is several pivots tied together, which is fiddlier and not surprising. So they are an ingredient, like the other pivots here:
+
+* **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°. They must look different at a glance.
+* **Eight-way pivots** are more *choice*: seven ways each, because one of the eight points back at their own rune, so five make 16,807 settings.
+* **Wheels:** the rune is the hub, with two or more arms fixed to it that all turn together. Putting one right spoils another, so players fit a shape and don't aim an arrow. Big runes come naturally, because one wheel can have many arrows out. Each has up to eight ways, so four make 4,096 settings.
 * **The crown ($*8$), World 4's boss:** it takes eight arrows out, and at least nine runes. So it arrives once, as the square did in Knock.
+
+To settle:
+
+* **A wheel with all eight arms looks the same after every turn,** so turning it does nothing. Either the crown's wheel has fewer arms, with grey arrows for the rest, or that is the boss's idea: the one wheel that turning can't help, where everything it sees has to be put right instead. That is the better one, but it breaks two rules, so it may only happen there: orange is what you can use, and every pivot matters.
+* **Evenly spaced arms repeat too.** Two that are opposite give four settings, not eight. The test must count what differs, or such a room seems to have more than one solution.
+* **Whether many arms can be read,** above all on a phone.
 
 **Only in World Nimbaba,** where the rules bend:
 
@@ -305,6 +342,8 @@ The second world brings loops: a ripple can come back round, rest in more than o
 * **Nim-multiplication ($\otimes$) prisms:** two beams passing through a prism fuse non-linearly ($*2 \otimes *2 = *3$, visually turning two `Diamonds` into a `Dot + Diamond`).
 
 **Set aside:** walls and one-way conduits. A wall would be a new rule, and a fixed rune already blocks an arrow's way.
+
+**Ruled out:** arrows that turn by themselves when a ripple passes. They would look spectacular, but the true ending needs an arrow to move by itself once, for the first time (see Two Altars).
 
 Fixed arrows can already run diagonally.
 
@@ -358,7 +397,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 |---|---|
 | 1 | Built: beating Knock puts a K on a key |
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Six of One, leave a diamond with a dot on both altars |
-| 3 | Places: something at the far edge of a big room that only a diagonal arrow reaches |
+| 3 | Places: something at the far edge of a big room, only seen once a slider is out of the way |
 | 4 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 

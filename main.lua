@@ -1794,8 +1794,10 @@ local function growTeeth()
     while x < W do
         i = i + 1
         local width = math.min(W - x, 10 + math.floor(fixed(i) * 9))
+        if level == SWITCHBOARD then width = i % 2 == 0 and 12 or 20 end -- the fangs are all wide ones
         for side = 1, 2 do
             local length = 10 + math.floor(fixed(i + side * 90) * 12)
+            if level == SWITCHBOARD then length = length / 2 end
             for cx = x, x + width do length = math.min(length, math.floor((room[side][cx] or H) - 2)) end
             -- The jaws curve, and close at the corners.
             local out = 6 + math.floor(math.sin((x + width / 2) / W * math.pi) * 16 + fixed(i * side) * 5)
@@ -1807,27 +1809,29 @@ end
 
 -- Drawn twice: on the canvas, which cuts off what is outside it, and around it, where there is space.
 local function drawTeeth(shade)
-    -- On the switchboard, every other upper tooth from the right stands for a secret room, while there are any.
+    -- On the switchboard, every other upper tooth from the right is a fang for a secret room, while there are any.
     local secrets = level == SWITCHBOARD and level.progress[(SWITCHBOARD.picked())].secrets or {}
     for i, t in ipairs(teeth) do
         local x, width, upper, into, out = unpack(t)
         local state = upper and secrets[(#teeth + 1 - i) / 4]
-        local color = state == 2 and GOLD or state == 1 and look.sign or look.teeth or look.paint
+        if state then into = 29 end
         local function bar(row, left, w, color)
             love.graphics.setColor(color[1] * shade, color[2] * shade, color[3] * shade)
             love.graphics.rectangle("fill", left, upper and row or H - 1 - row, w, 1)
         end
         for row = -out - 7, -out - 1 do bar(row, x, width, look.floor) end
-        for row = -out, state == 0 and -out - 1 or into - 1 do
+        for row = -out, into - 1 do
             local w = math.max(1, math.floor((into - row) / (into + out) * width))
-            bar(row, x + math.floor((width - w) / 2), w, color)
+            local left = x + math.floor((width - w) / 2)
+            bar(row, left, w, state == 2 and GOLD or state and look.sign or look.teeth or look.paint)
+            if state == 0 and w > 4 then bar(row, left + 2, w - 4, look.dark) end
         end
     end
 end
 
 -- On the switchboard's wall: a scratch for each room of the world it points to, bright if the player has done it and
--- white for the one picked, whose sign is in the corner. Around it are the teeth of the secret rooms, with a gap for
--- each secret until it is found, a bright tooth then, and a gold one once it is beaten.
+-- white for the one picked, whose sign is in the corner. Around it are the teeth of the secret rooms, with a fang for
+-- each secret: hollow until it is found, and gold once it is beaten.
 function SWITCHBOARD.draw()
     local w, n, open = SWITCHBOARD.picked()
     local mine, moving = level.progress[w], frame

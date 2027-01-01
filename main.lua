@@ -53,6 +53,7 @@ local LOOK = {
     secret = {
         dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.9, 0.58, 0.5 }, paint = { 0.35, 0.1, 0.11 },
         floor = { 0.27, 0.045, 0.06 }, teeth = { 0.42, 0.09, 0.1 },
+        good = { 0.8, 0.77, 0.68 }, dull = { 0.47, 0.4, 0.36 }, -- the teeth in the switchboard's jaw
     },
 }
 
@@ -1827,7 +1828,7 @@ function SWITCHBOARD.jaw(places, seed)
         x = x - wide
         local long = (state == "dull" and 15 or 24) + math.floor(fixed(seed + i) * 6)
         local lean = fixed(seed - i) * 4 - 2
-        local color = ({ { 0.8, 0.77, 0.68 }, GOLD, dull = { 0.47, 0.4, 0.36 } })[state]
+        local color = ({ flesh.good, GOLD, dull = flesh.dull })[state]
         for row = 0, color and long - 1 or -1 do
             local tip = math.max(0, (row / long - 0.45) / 0.55) -- straight sides, then a round end
             local half = math.floor((wide / 2 - 0.5) * math.sqrt(1 - tip ^ 2) + 0.5)

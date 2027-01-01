@@ -424,6 +424,9 @@ Fixed arrows can already run diagonally.
 * **The pulses give nothing away.** They wait on every arrow that has moved, whether or not it will change anything.
 * **The altars turn orange while arrows are waiting,** because orange is what you can use now. Undo never takes back a knock.
 * **Only the first world's rules,** with no loops and no square.
+* **Its altar is in the overworld.** It is open to players who know the rules, until they have solved today's room and left it. Then it shuts until the next one, at midnight on the player's own clock.
+* **Leaving early doesn't shut it.** The room is as it was left, knocks included, so leaving is no way to get them back.
+* **The score and the streak are saved, but never shown in the game.** The save has each day's knocks, and the streak is counted from those. The scratches in the room are the only count a player sees.
 
 **Knocking is on trial.** Everything is in view, so a careful player can open the door on the first knock. If nearly everyone does, there is nothing to compare. Three rough rooms test this, on people who have finished World 1:
 

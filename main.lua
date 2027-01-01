@@ -432,7 +432,7 @@ local function slideTo(i, to)
     for p in ipairs(level.pivots) do cause[p] = graph.target(level, p, dirs[p]) ~= hit[p] end
 end
 
--- Slide the rune under the cursor one stop, or bring the one in this slot here. Returns whether there is a slot.
+-- Slide the rune under the cursor on by one stop, or bring the one in this slot here. Returns whether there is a slot.
 local function slideAtCursor(step)
     local found
     for i, s in ipairs(level.sliders or {}) do
@@ -448,9 +448,17 @@ local function slideAtCursor(step)
     if coming[1] then helpUntil = time + HELP_TIME return true end
     local i, to, far = unpack(found)
     local s, n = level.sliders[i], #level.pivots + i
-    if far == 0 then to = to + step end
-    if not s.stops[to] or not graph.free(level, i, dirs[n], to) then
-        beads[i] = dirs[n] + (to > dirs[n] and 1 or -1) * (s.stops[to] and BUMP or 0.1) -- it lunges, and falls back
+    beads.ways = beads.ways or {}
+    local ways = beads.ways
+    if far == 0 then
+        -- Clicks take it to the end of its slot, and then back.
+        ways[i] = ways[i] or 1
+        if not s.stops[to + step * ways[i]] then ways[i] = -ways[i] end
+        to = to + step * ways[i]
+    end
+    if not graph.free(level, i, dirs[n], to) then
+        beads[i] = dirs[n] + (to > dirs[n] and 1 or -1) * BUMP -- it lunges, and falls back
+        if far == 0 then ways[i] = -ways[i] end -- the next click leads away
         return true
     end
     remember()

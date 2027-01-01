@@ -10,9 +10,9 @@ local TAU = 2 * math.pi
 local VOLUME = {
     drone = 0.09, bus = 0.13, bounce = 0.035, -- bus and bounce: all their voices together
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
-    rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03, live0 = 0.06,
+    rune0 = 0.128, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }
-for _, layer in ipairs({ 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
+for _, layer in ipairs({ 0, 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
 local DRONES, BOUNCES = 6, 3 -- how many drones, and versions of each layer's bounces, there are
 local HOLD, BLEND = { 60, 120 }, 20 -- how long a drone plays before the next, and how slowly that one takes over
 
@@ -21,7 +21,6 @@ local last = "click"
 local ducked, voices = 0, {} -- voices: how many altars hold each layer
 local bag, drone, coming, blend, hold = {}, nil, nil, 0, 0 -- drones left in the shuffle, the one playing, the next one
 local moods = {} -- by layer: when an altar's voice bounces next, and how loud its hum is now and is heading for
-local DEAD = 0.08 -- how long an empty rune cuts the drone
 
 -- Fills a buffer from wave(t). One-shots get a tiny fade at each end so they never pop.
 local function synth(seconds, wave, loop)
@@ -62,6 +61,10 @@ function sound.build()
         -- Soft and round, like a finger on a pipe. Not wood, which would mean a diamond.
         hop = synth(0.22, function(t) return (0.6 * ring(196, 18, t) + 0.3 * ring(392, 30, t)) * math.min(1, t / 0.004) end),
 
+        -- Nothing: a beep from several rooms away. It was silence, drone and all, but that sounded like a fault.
+        rune0 = synth(0.08, function(t)
+            return (0.55 * sin(87.5, t) + 0.35 * sin(175, t) + 0.1 * sin(262.5, t)) * math.min(1, t / 0.012, (0.08 - t) / 0.03)
+        end),
         rune1 = synth(0.02, function(t) return burst(350, t) end),
         rune2 = synth(0.2, function(t) return 0.7 * ring(245, 30, t) + 0.25 * ring(676, 60, t) end),
         rune4 = synth(0.28, function(t)
@@ -136,7 +139,7 @@ function sound.build()
 
     -- A rune that can't change is cut short. One that can also bounces, quieter and quicker each time. The bounces
     -- must stay too far apart to blur into a note.
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+    for _, layer in ipairs({ 0, 1, 2, 4, 8 }) do
         local full = data["rune" .. layer]
         local length = math.min(full:getSampleCount() / RATE, 0.08)
         local function hit(t)
@@ -150,8 +153,6 @@ function sound.build()
         -- Made as loops, which skips the usual fade: fading the start twice would dull the click.
         data["rune" .. layer] = synth(length, hit, true)
         data["live" .. layer] = synth(0.4, function(t) return hit(t) + bounces(t) end, true)
-        -- An empty rune that can change: dead air, then a dot's bounces without the dot.
-        if layer == 1 then data.live0 = synth(0.4, bounces) end
     end
 
     local reversed = {}
@@ -226,17 +227,13 @@ function sound.duck(seconds)
     ducked = math.max(ducked, seconds)
 end
 
--- One texture per layer. Zero is dead air. live: the rune can change, so it bounces.
+-- One texture per layer, and one for zero. live: the rune can change, so it bounces.
 function sound.rune(value, live)
-    sources.live0:stop()
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+    for _, layer in ipairs({ 0, 1, 2, 4, 8 }) do
         sources["rune" .. layer]:stop()
         sources["live" .. layer]:stop()
-        if graph.has(value, layer) then sound.play((live and "live" or "rune") .. layer) end
+        if layer == 0 and value == 0 or layer > 0 and graph.has(value, layer) then sound.play((live and "live" or "rune") .. layer) end
     end
-    if value > 0 then return end
-    sound.duck(DEAD)
-    if live then sources.live0:play() end -- not sound.play: undo should still repeat the last action
 end
 
 -- The bus sounds while any altar still holds layers, with a voice for each. Two altars holding the same one drive

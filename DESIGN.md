@@ -125,7 +125,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **An altar that opens is shown opening,** when the player next comes to the overworld. Pulses run along each new arrow from the runes that are there already, each new rune appears as they land, and the door opens last. Any press skips it. If the game closes first, it is shown next time.
 * **World 3 is off the edge of the screen.** Following the pulse there is how players learn that there is more than they can see, where it costs nothing. World 4 then uses it against them. It takes a little of the surprise from World 4's first room, which is to be watched there.
 * **The view glides to keep the cursor in sight,** and can be dragged. A gold arrowhead at the edge points to each open altar out of view, and leads there. It was nearly all ten on one screen, in two rows, but that looked like a menu and had no room for another.
-* **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
+* **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. In the overworld it also plays all the memories. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 

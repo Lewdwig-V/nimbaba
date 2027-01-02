@@ -1113,7 +1113,10 @@ function love.keypressed(key, _, again)
         level.code = ((level.code or "") .. key):sub(-10)
         if level.code == "zzxxzxzxmm" then
             level.code = nil
-            return enterOverworld(true)
+            local again = level == OVERWORLD
+            enterOverworld(true)
+            if again then OVERWORLD.recall(1, true) end -- from there it shows all the memories too, as phones have no command line
+            return
         end
     end
     if key == "k" and knows() then

@@ -568,7 +568,7 @@ Left out:
 | 2 | Trouble Downstairs | Teach | A good turn up here spoils an altar down there |
 | 3 | Cutting Corners | Teach | Diagonal pivots |
 | 4 | Friend Of A Friend | Teach | What an arrow needs over there may have to be made first |
-| 5 | Spoilt For Choice | Teach | Eight-way pivots: six wrong ways, and the right one goes over the edge |
+| 5 | Spoilt For Choice | Teach | Eight-way pivots. The right way sends a ripple through ten runes, in six directions |
 | 6 | That Was Fine Before | Habit | An arrow that is right stays right |
 | 7 | Crossed Wires | Mix | An open altar breaks from afar. Painting: a diamond |
 | 8 | Look Away Now | Habit | An open altar is finished with. The first loop |

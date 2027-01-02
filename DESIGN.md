@@ -452,6 +452,11 @@ Room 1 can be won by turning things at random, as any room with two pivots can. 
 * **Putting one right spoils another,** so players fit a whole shape.
 * **A wheel has at most eight settings,** however many runes it carries. Four make 4,096, which the test can try.
 
+**It turns both ways that players know already.** The middle is an orange ring, as on a pivot: a tap turns the wheel one place, and the other button turns it back. Or they take a rune on the rim and drag it round, or tap it, as on a slider. A wheel as big as the room needs both, because its middle may be off the screen.
+
+* **Each rune has a short grey stub** on the middle, pointing at it, so the wheel reads as one thing and shows which places are empty. Spokes all the way out would look like arrows, and get in the way of real ones.
+* **Arrows pass over the middle,** as they do over any pivot, unless a rune is there.
+
 **Most rooms are big,** because wheels are cramped on one screen, and World 4 has taught players to find their way by then. Two by two screens is the usual size. Three by three is World Nimbaba's, unless a room here earns it. The extra space is for longer arrows and bigger wheels, not more of them: the settings run out first, at four wheels and a pivot or two.
 
 Ways to be sneaky with them:
@@ -463,7 +468,7 @@ Ways to be sneaky with them:
 * **Wheels can cross.** Where they do, a rune on one blocks the other, as sliders block each other, so the order matters.
 * **A rune in the middle that looks all eight ways** sees everything on a full wheel, however it's turned. Turning only matters to it through what the others see from where they are.
 
-**The crown ($*8$), its boss,** is that last one: the middle of a full wheel, whose eight runes have to show everything from the ring to the square with a diamond and a dot. Turning never changes which runes it sees, only what they show. So it arrives once, as the square did in Knock.
+**The crown ($*8$), its boss,** is that last one, and the only wagon wheel: its spokes are eight real arrows. The orange ring in the middle holds a rune, as a slider's does, and it is the middle of a full wheel, whose eight runes have to show everything from the ring to the square with a diamond and a dot. Turning never changes which runes it sees, only what they show. So it arrives once, as the square did in Knock.
 
 To settle:
 

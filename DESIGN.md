@@ -452,8 +452,12 @@ Room 1 can be won by turning things at random, as any room with two pivots can. 
 * **Putting one right spoils another,** so players fit a whole shape.
 * **A wheel has at most eight settings,** however many runes it carries. Four make 4,096, which the test can try.
 
+**Most rooms are big,** because wheels are cramped on one screen, and World 4 has taught players to find their way by then. Two by two screens is the usual size. Three by three is World Nimbaba's, unless a room here earns it. The extra space is for longer arrows and bigger wheels, not more of them: the settings run out first, at four wheels and a pivot or two.
+
 Ways to be sneaky with them:
 
+* **A wheel can be as big as the room,** with its middle where four screens meet. Each turn carries runes from one screen to the next.
+* **An arrow that points outwards sweeps the room** like a lighthouse, and can land on something screens away.
 * **An empty place is a tool too.** It lets an arrow through, so a wheel can be a shutter.
 * **An arrow can point inwards,** across the wheel. It sees the same rune opposite it for ever or, if that place is empty, out of the far side.
 * **Wheels can cross.** Where they do, a rune on one blocks the other, as sliders block each other, so the order matters.
@@ -465,7 +469,7 @@ To settle:
 
 * **Whether wheels feel new after sliders.** Three rough rooms have to show it: one where a rune and its arrow move together, one that carries a loop, and one where a wheel is a shutter.
 * **Whether one turn changes too much to follow.** Start with two or three runes on a wheel, not eight.
-* **How big a wheel is.** Three tiles across leaves no room for arrows inside. Five does, but not many of those fit on a screen. On tiles, the corners are also further out than the sides, so the ring may have to be a square with its corners cut.
+* **How big a wheel is.** Three tiles across leaves no room for arrows inside, so five is the least. On tiles, the corners are also further out than the sides, so the ring may have to be a square with its corners cut.
 * **Whether wheels can pass runes to each other** where they cross. Then a room is no longer a list of settings but an order of runes, which the rules and the test can't handle yet. It is probably for World Nimbaba, if anywhere.
 * **What the crown costs.** Any crown needs 36 arrows in all, because each smaller rune below it needs its own. That has to be legible.
 * **Wheels can repeat.** If the same runes with the same arrows are evenly spaced, a turn changes nothing, and a room would seem to have more than one solution.

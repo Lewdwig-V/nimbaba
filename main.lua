@@ -433,7 +433,7 @@ end
 
 -- The way to the overworld blinks for a while when it is new. Only the time that it can be seen counts, as the first turn
 -- makes it a reset again.
-function OVERWORLD.beckons() return (OVERWORLD.shone or 0) < 6 and not next(OVERWORLD.seen) and leadsOut() end
+function OVERWORLD.beckons() return (OVERWORLD.shone or 0) < 20 and not next(OVERWORLD.seen) and leadsOut() end
 
 function OVERWORLD.beckon(dt)
     if entered >= TITLE + IRIS_TIME and not won and OVERWORLD.beckons() then OVERWORLD.shone = (OVERWORLD.shone or 0) + dt end
@@ -2446,7 +2446,9 @@ local function drawButtons(buttons)
         love.graphics.scale(math.max(1, math.floor(size * dpi / 18)) / dpi)
         local steps = name == "v" and coming[1] or name == "c" and earlier
         local out = name == "z" and trapped
+        local new = name == "k" and keyed and time - keyed < 20 or name == "r" and level ~= OVERWORLD and OVERWORLD.beckons()
         local full = blink and (out or name == "v" and not trapped)
+            or new and math.sin((time - (name == "k" and keyed or 0)) * 4 * math.pi) > 0
         love.graphics.setColor(held and DIM or full and ORANGE or { 0, 0, 0 })
         love.graphics.rectangle("fill", -8, -8, 17, 17)
         stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, (out or steps and coming[1]) and ORANGE or KEYCAP, 1)
@@ -2461,16 +2463,14 @@ local function drawButtons(buttons)
         elseif name == "v" then
             drawIcon("step", 0, 0, full and not held and { 0, 0, 0 } or steps and step or DIM)
         elseif name == "r" then
-            drawIcon(leadsOut() and "globe" or "reset", 0, 0, (leadsOut() or not OVERWORLD.untouched()) and WHITE or DIM)
+            drawIcon(leadsOut() and "globe" or "reset", 0, 0, full and not held and { 0, 0, 0 } or (leadsOut() or not OVERWORLD.untouched()) and WHITE or DIM)
         elseif name == "m" then
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then
             drawBomb(0, 0)
         else
-            drawLetter("K", -4, -5, 1, 1)
+            drawLetter("K", -4, -5, 1, 1, full and not held and { 0, 0, 0 } or nil)
         end
-        local new = name == "k" and keyed and time - keyed < 6 or name == "r" and level ~= OVERWORLD and OVERWORLD.beckons()
-        if new and math.sin((time - (name == "k" and keyed or 0)) * 4 * math.pi) > 0 then stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, ORANGE, 1) end
         if not touching and name ~= under and not steps and not out and not new then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)

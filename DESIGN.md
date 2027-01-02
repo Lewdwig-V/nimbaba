@@ -129,7 +129,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the sixth room, Relay: the reset button becomes a globe whenever there is nothing to reset, and blinks for a few seconds. Before that it only resets.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the sixth room, Relay: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
 * **The first visit is the first cutscene.** World 1's altar and the switchboard's open on an empty floor. A player who never presses the globe sees both when they beat World 1, just before World 2's.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -514,7 +514,7 @@ Left out:
 
 * **So a secret may be found by accident,** but nobody enters one without choosing to.
 * **It stays found,** in the room it belongs to, and in the save.
-* **K blinks for a few seconds when it comes,** and never again.
+* **K blinks for twenty seconds when it comes,** like the globe, and never again.
 
 **The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: a rune, or five scratches.
 

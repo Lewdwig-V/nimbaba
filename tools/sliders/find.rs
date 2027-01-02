@@ -1406,7 +1406,7 @@ fn ladder(r: &mut Rm, top: usize, g: &mut Rng) -> bool {
     let less = g.b(top);
     let old = std::mem::take(&mut r.e);
     for i in 0..top {
-        let mut add = |a, b| r.e.push(Ar { a, b, k: g.b(5) as u8, v: vec![] });
+        let mut add = |a, b| r.e.push(Ar { a, b, k: g.b(3) as u8, v: vec![] });
         (0..i).for_each(|j| add(low + i, low + j));
         add(one, low + i);
         if i != less {
@@ -1434,7 +1434,13 @@ fn across(r: &mut Rm, g: &mut Rng) {
 }
 fn create(k: &Kind, g: &mut Rng) -> Rm {
     if !k.screens.is_empty() {
-        return join(k, g);
+        // one that can't be drawn at all gives the search nothing to climb, so go on until one can
+        loop {
+            let r = join(k, g);
+            if faults(&r) < 99. {
+                return r;
+            }
+        }
     }
     let mut r = k.base.clone();
     for _ in 0..k.free.0 + g.b(k.free.1 - k.free.0 + 1) {

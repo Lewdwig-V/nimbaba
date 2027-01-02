@@ -176,8 +176,8 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is beaten |
 | 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
 | 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
-| 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | *Still open* | When Worlds 3 and 4 are cleared |
-| Nimbaba | The rules bend | 5, and nothing else | When every secret room before it is beaten |
+| 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | None | When Worlds 3 and 4 are cleared |
+| Nimbaba | The rules bend, in rooms of nine screens that use everything before them | 5, and nothing else | When all ten secret rooms of Worlds 1 to 4 are beaten |
 
 **World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
@@ -190,7 +190,7 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | World 3 | World 4, and the other way round |
 | World 5 | The secrets left over, which lead to World Nimbaba |
 
-Two things could break this. A player who has beaten World 1's secret and is stuck in World 2 only has World 2's own. And World Nimbaba needs World 5's secrets too, so those must not hide behind its hardest rooms.
+One gap is left: a player who has beaten World 1's secret and is stuck in World 2 only has World 2's own.
 
 Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
@@ -529,8 +529,15 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 
 #### What They Open
 
-* **World Nimbaba opens once every secret room in Worlds 1 to 5 is beaten.**
-* **The true ending's number is open again.** It was 11, when World Nimbaba opened at 7 and nobody had to find them all. Now Worlds 1 to 4 alone have 10. It has to be settled along with World 5's secrets.
+* **The secret rooms are a world of their own:** 1, 2, 3 and 4 in the first four worlds and 5 in World Nimbaba, which makes 15. World 5 has none.
+* **World Nimbaba opens once all ten in Worlds 1 to 4 are beaten.** It doesn't wait for World 5, so it is the other way on for a player who is stuck there.
+* **Beating its five rooms leads to the true ending.** They are the real final boss: nine screens each, three by three, mean, and using and subverting everything from Worlds 1 to 5, with Misère inverters and nim-multiplication as well.
+
+**Still open:**
+
+* **World Nimbaba can open before World 5 is done,** but is to use its wheels. Either its first rooms do without them, or it also waits until World 5 is half done, as World 2 does for World 1. The crown is World 5's boss's to show first, and multiplying can make one: a square times a diamond is a crown.
+* **Nine screens are past the limit** of four that World 4 set, which was about what players can keep in their heads. Here that is the point, but the number of settings has to stay where the test can try them all: more wires, not more pivots. The view would have to draw back three times as far, which has to be legible on a phone.
+* **Misère may be the clue to the true ending.** It is the form of Nim where whoever moves last loses, and the True Altar is beaten by not making the last move.
 
 #### Memories *(an idea from a playtester)*
 
@@ -546,7 +553,6 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
 | 3 | Built: a rune standing in the right *place*. Small altars are painted on the floor of a slot, some of them under a ring. In Born In A Barn a dot has to stand one stop past the answer, in Musical Chairs a dot where a ring starts, and in Right Of Way two rings at once |
 | 4 | Chosen, and on trial: the room is the painting. See The paintings in World 4 |
-| 5 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 
 Left out:
@@ -634,7 +640,7 @@ Left out:
 #### Two Altars
 
 * **The False Altar** appears when Worlds 1 to 5 are cleared. It is the normal ending.
-* **The True Altar** appears once enough secrets are beaten (see What They Open). Players win by solving it and *not* going through the door.
+* **The True Altar** appears once all 15 secrets are beaten (see What They Open). Players win by solving it and *not* going through the door.
 
 At the True Altar, players who stay see:
 

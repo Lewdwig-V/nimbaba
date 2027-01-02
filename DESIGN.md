@@ -514,7 +514,7 @@ Left out:
 
 * **So a secret may be found by accident,** but nobody enters one without choosing to.
 * **It stays found,** in the room it belongs to, and in the save.
-* **K blinks for a few seconds when it comes,** like the other buttons, and never again.
+* **K blinks for twenty seconds when it comes,** like the globe, and never again.
 
 **The paintings in World 2** are there from the start, so both secrets can be found the first time through. Each is of an altar standing open, with what opens it inside: a rune, or five scratches.
 

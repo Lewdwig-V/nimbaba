@@ -2446,7 +2446,7 @@ local function drawButtons(buttons)
         love.graphics.scale(math.max(1, math.floor(size * dpi / 18)) / dpi)
         local steps = name == "v" and coming[1] or name == "c" and earlier
         local out = name == "z" and trapped
-        local new = name == "k" and keyed and time - keyed < 6 or name == "r" and level ~= OVERWORLD and OVERWORLD.beckons()
+        local new = name == "k" and keyed and time - keyed < 20 or name == "r" and level ~= OVERWORLD and OVERWORLD.beckons()
         local full = blink and (out or name == "v" and not trapped)
             or new and math.sin((time - (name == "k" and keyed or 0)) * 4 * math.pi) > 0
         love.graphics.setColor(held and DIM or full and ORANGE or { 0, 0, 0 })

@@ -219,7 +219,7 @@ end
 -- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
     { start = "4,4,1", boards = 85, solution = "2,2,2", turns = 3, endless = 0 },
-    { start = "4,1,2", boards = 48, solution = "4,1,2", turns = 4, endless = 0 },
+    { start = "4,1,4", boards = 48, solution = "4,1,4", turns = 4, endless = 0 },
     { start = "2,2,3", boards = 23, solution = "3,4,1", turns = 3, endless = 15 },
     { start = "4,1,4", boards = 21, solution = "2,3,3", turns = 3, endless = 24 },
     { start = "2,2", boards = 11, solution = "1,2", turns = 3, endless = 0 },

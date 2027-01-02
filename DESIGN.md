@@ -494,12 +494,36 @@ Ways to be sneaky with them:
 * **An arrow that points outwards sweeps the room** like a lighthouse, and can land on something screens away.
 * **An empty place is a tool too.** It lets an arrow through, so a wheel can be a shutter.
 * **An arrow can point inwards,** across the wheel. It sees the same rune opposite it for ever or, if that place is empty, out of the far side.
-* **Wheels can cross.** Where they do, a rune on one blocks the other, as sliders block each other, so the order matters.
+* **Wheels can cross.** Where they do, a rune on one blocks the other, as sliders block each other, so the order matters. Each keeps its whole outline there, as slots do.
 * **A rune in the middle that looks all six ways** sees everything on a full wheel, however it's turned. Turning only matters to it through what the others see from where they are.
 
 **The crown ($*8$), its boss,** is that last one, and the only wagon wheel: its spokes are six real arrows, and the orange ring in the middle holds a rune, as a slider's does. Six spokes can only make a square with a diamond, so a crown needs two more arrows, which reach past the wheel. Turning never changes which runes it sees on the wheel, only what they show. So it arrives once, as the square did in Knock.
 
 **Three rough rooms are in `levels/wheels/`:** two wheels whose runes bring arrows (Round The Houses), one that carries a loop, where the right setting only works if the loop remembers the right thing (Carry On Regardless), and one as big as the room, with gaps to look through (Mind The Gap).
+
+**The rooms,** in `levels/fifth.lua`. They aren't in the game yet, and the boss is still to come:
+
+| Room | | What it does |
+|---|---|---|
+| 1. One Good Turn | Teach | A wheel alone, twice. One arrow that never moves waits for the rune with a dot, the other for the empty one |
+| 2. Take It For A Spin | Teach | One rune on each wheel, whose own arrow swings round with it |
+| 3. A Turn For The Worse | Teach | Both at once. Each wheel works on both altars, so putting one right spoils the other |
+| 4. Nothing In It | Teach | One arrow looks through both wheels, and has to get out at the far side |
+| 5. Meet Me Halfway | Teach | A pivot has to find the wheel, and the wheel has to bring it the right rune |
+| 6. Baggage Reclaim | Habit | The wheel carries a loop, so the right setting isn't enough |
+| 7. Been There Done That | Habit | Everything is right from the start but the runes. The wheel has to go all the way round, and it is full, so turning it looks like it changes nothing |
+| 8. Wrong Way Round | Habit | The same place, reached the other way round, leaves other runes in the loop |
+| 9. So Far So Good | Habit | An altar that looks finished has to be broken |
+| 10. The Bigger They Are | Habit | A wheel as big as the room, with its middle near where the four screens meet |
+| 11. Cross Purposes | Mix | Two wheels cross, and each is in the other's way, so the order matters |
+| 12. Round The Bend | Mix | Two wheels, and one carries a loop |
+| 13. Wheels Within Wheels | Mix | A wheel with a loop, inside one as big as the room |
+| 14. The Wheels Came Off | Mix | Three wheels, and one carries a loop. Some ripples never end |
+| 15. Uneasy Lies The Head | Mix | The boss, still to come |
+
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 3: 28, 30, 32, 47, 57, 74, 100, 136, 156, 222, 290, 497, 944 and 1,508. From Baggage Reclaim on, putting each piece where it belongs, once, the shorter way round, never works in any order. The crossing wheels come before the two wheels with a loop because the loop makes those harder.
+
+The first two fit one screen, the next six are two screens wide, and the rest are two by two. No rune goes above a diamond, which leaves the bigger ones to the boss. None of these rooms has been played by a person yet.
 
 To settle, by playing them:
 

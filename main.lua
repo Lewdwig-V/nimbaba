@@ -731,15 +731,21 @@ function wheel.turn(i, step)
     return true
 end
 
--- The wheel that a tile belongs to: its middle, or a place on its rim.
+-- The wheel that a tile belongs to: its middle, or a place on its rim. Where wheels cross, it is the one whose rune is there.
 function wheel.at(x, y)
+    local found
     for i, w in ipairs(level.wheels or {}) do
         if w.pos[1] == x and w.pos[2] == y then return i end
         for k = 1, 6 do
             local pos = graph.rim(w, k)
+            if pos[1] == x and pos[2] == y then found = found or i end
+        end
+        for _, r in ipairs(w.runes) do
+            local pos = level.nodes[r.node]
             if pos[1] == x and pos[2] == y then return i end
         end
     end
+    return found
 end
 
 -- Turn the wheel under the cursor, which stays where it is, so that pressing again turns it on. Returns whether there is one.
@@ -2145,12 +2151,15 @@ function wheel.drawRims()
     for _, w in ipairs(level.wheels or {}) do
         local x, y = center(w.pos)
         love.graphics.setLineWidth(18)
-        love.graphics.setColor(look.grey)
-        love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
-        love.graphics.setLineWidth(14)
         love.graphics.setColor(look.dark)
         love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
-        love.graphics.setColor(look.grey)
+    end
+    -- Each has its whole outline, even where two cross, like the slots of sliders.
+    love.graphics.setColor(look.grey)
+    for _, w in ipairs(level.wheels or {}) do
+        local x, y = center(w.pos)
+        love.graphics.setLineWidth(2)
+        for side = -8, 8, 16 do love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size() + side, 96) end
         for k = 1, wheel.size() == 1 and 6 or 0 do
             local px, py = center(graph.rim(w, k))
             love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)

@@ -119,12 +119,13 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
-**It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's will be a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten. World 2 can, so none of its rooms may ever show one, and the test checks.
+**It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's is a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten. World 2 can, so none of its rooms may ever show one, and the test checks.
 
 * **It grows,** because eleven ways out don't fit on one screen: five worlds, World Nimbaba, the switchboard, the Puzzle of the Day, New Game Plus and two endings. A new part only looks at older ones, so it never changes a rune that players have seen.
 * **What isn't open isn't there.** A grey altar would give away how much is left, and the secrets with it. So no stretch of floor may wait empty for a place that hasn't opened, either. That goes for the switchboard's altar too.
 * **An altar that opens is shown opening,** when the player next comes to the overworld. Pulses run along each new arrow from the runes that are there already, each new rune appears as they land, and the door opens last. Any press skips it. If the game closes first, it is shown next time.
 * **World 3 is off the edge of the screen.** Following the pulse there is how players learn that there is more than they can see, where it costs nothing. World 4 then uses it against them. It takes a little of the surprise from World 4's first room, which is to be watched there.
+* **World 4 is below World 3, and opens right after it.** Its power comes down from World 1's two rings, across a screen that holds nothing else yet but those two wires. It doesn't touch World 3's part, although the two open together, because an older save can have one without the other.
 * **The view glides to keep the cursor in sight,** and can be dragged. A gold arrowhead at the edge points to each open altar out of view, and leads there. It was nearly all ten on one screen, in two rows, but that looked like a menu and had no room for another.
 * **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. In the overworld it also plays all the memories. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
 
@@ -169,14 +170,14 @@ The boss used to be The Real Test, everything at once with seven pivots, and Kno
 
 #### The Five Worlds
 
-The plan is five worlds of up to 15 rooms, three full bundles of tally marks each. The fourth is on trial (see World 4). 15 is a limit to aim under, not a number to fill. Beyond them is World Nimbaba, which has only secret rooms.
+The plan is five worlds of up to 15 rooms, three full bundles of tally marks each. The first four are built. 15 is a limit to aim under, not a number to fill. Beyond them is World Nimbaba, which has only secret rooms.
 
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
 | 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is reached |
 | 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
-| 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
+| 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots | 4 (built: Two Steps Back, Not That Way Either, No Good Deed, Borrowed Time) | When Worlds 1 and 2 are cleared |
 | 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | None | When Worlds 3 and 4 are cleared |
 | Nimbaba | The rules bend, in rooms of nine screens that use everything before them | 5, and nothing else | When all ten secret rooms of Worlds 1 to 4 are beaten, and World 5's eighth room is reached |
 
@@ -202,7 +203,7 @@ Clearing all five opens the ending. Section 7 has the secrets and the other endi
 | World 1, and the overworld | Black | Dots |
 | World 2 | Deep blue | Ripples |
 | World 3 | Violet | Diagonal ticks |
-| World 4 *(planned)* | Moss green | Stars with eight points |
+| World 4 | Moss green | Stars with eight points |
 | World 5 *(planned)* | Old bronze | Tiny wheels: a dot, and one each way an arrow can go |
 | Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
 | World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
@@ -225,9 +226,9 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
 * **A rune in a small, round mouth** is how many of its secret rooms are not yet beaten, so an empty ring means none are left. The teeth are those of the secret rooms, and turn their red for a room where K leads to a secret that the player has found, beaten or not, so that it can be found again. In World 1 that is every room, once Knock is beaten. It was a row of teeth first, but nobody could read that, and runes are already the game's numbers.
-* **That number looks like the number of the world** until a secret is beaten, as Worlds 1, 2 and 3 have one, two and three. So on the next visit the old rune stays for a second, and then the player sees it drop. It also wobbles and sounds like any rune that can change.
+* **That number looks like the number of the world** until a secret is beaten, as Worlds 1 to 4 have one to four. The four is a square, which Knock has shown by then. So on the next visit the old rune stays for a second, and then the player sees it drop. It also wobbles and sounds like any rune that can change.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
-* **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves from its right to a diagonal, and the pivot moves off the second one's row, or its arrow would reach that one's runes while the fourth world is closed. A fifth does not fit. World 4's four secrets would show the square here, which must not come before Knock.
+* **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. All four ways of the first arrow are worlds now, so its rune is at a diagonal. Its pivot is off the second one's row, or the arrow would reach that one's runes while the fourth world is closed. A fifth world does not fit.
 * **A world that isn't open isn't here either.** The first pivot's arrow has nothing to point at there, and the wall is bare.
 
 **World 5 turns the switchboard into a wheel** *(a trial: `lovec . switchboard`)*. Its first pivot can't point to five worlds, but a wheel has six places, and with World Nimbaba there are six worlds.
@@ -237,7 +238,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **Each rune on the rim is a world,** and a grey arrow looks at the one picked. A click brings the next, and no world is more than three away.
 * **The gap is World Nimbaba's.** Until that opens, the arrow sees across it to the world on the other side, World 3, as it would on any wheel. So the gap says nothing, except to those who wonder why there is one.
 * **The other two arrows count as the tally does:** one picks a bundle of five, the other the room in it. They used to count in fours, which never matched.
-* **To settle:** how World Nimbaba looks here, how the change is remembered between visits, and the fourth place for the old one's first arrow, which World 4 needs before any of this.
+* **To settle:** how World Nimbaba looks here, and how the change is remembered between visits.
 
 **Big rooms** need care, or they feel like work:
 
@@ -367,7 +368,7 @@ To see how clean a puzzle feels in practice:
 |---|---|---|
 | 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
 | 3 | Runes stay where they are | Sliders (see World 3: Sliders) |
-| 4 | What they can see is all there is | Rooms bigger than the screen *(a trial)* |
+| 4 | What they can see is all there is | Rooms bigger than the screen (see World 4) |
 | 5 | Things move one at a time, and an arrow without a pivot always points the same way | Wheels *(three rough rooms)* |
 
 **Sliders passed the test.** Three rough rooms came first, and their players saw at once that there was a world in them. Most changes since have been to how they look.
@@ -428,7 +429,7 @@ To settle:
 * **A rune left looking at itself,** because what stood between its pivot and itself has slid away. Pivots skip that direction when they turn, but this one hasn't turned.
 * **Whether the slots read as something to slide in** to somebody new.
 
-#### World 4: Bigger Than the Screen *(a trial)*
+#### World 4: Bigger Than the Screen
 
 **World 4 used to be everything left over:** big rooms, diagonal and eight-way pivots, wheels, and every rune up to the crown. That is too much to teach in 15 rooms. Ten more rooms wouldn't have helped, because nothing held the list together. So it is now two worlds, each with a belief of its own to break.
 
@@ -439,7 +440,7 @@ Its ingredients, in this order, are two pivots that reach further:
 * **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°.
 * **Eight-way pivots** are more *choice*: seven ways each, because one of the eight points back at their own rune, so five make 16,807 settings.
 * **Both have a spike for each way they can point,** so they tell themselves apart, and what they can do, at a glance. An ordinary pivot has none.
-* **Runes go up to the square with a dot,** which waits for the boss: a new rune is a bigger event than a bigger room. The square may come in the rooms before it. Everything above belongs to World 5.
+* **Runes go up to the square with a dot,** which waits for the boss: a new rune is a bigger event than a bigger room. The square comes before it, in Robbing Peter. Everything above belongs to World 5.
 
 **A room is big enough only if its puzzle could not have fit onto one screen.** One screen has held 25 pieces, counting runes, pivots and altars (Staircase), so a room here has more, and only those that an altar could ever rely on count. `tools/sliders/find.rs` finds them: it squeezes small puzzles until each fits on a screen, puts two or four side by side, and ties them together so that an altar on one relies on a pivot on another. Then it tries to squeeze the result onto one screen. It can't prove that a room doesn't fit, only fail to do it.
 
@@ -449,9 +450,46 @@ Its ingredients, in this order, are two pivots that reach further:
 
 **One turn should send a ripple spidering out,** through many runes and over the edge. The chain reaction is the reward, so a room where little happens is a weak one, however clever.
 
-**It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
+**Fifteen rooms,** a third each to teach, to turn an old habit into a mistake, and to mix the two. Clearing Worlds 1 and 2 opens it.
 
-**The rough rooms are in `levels/bigger/`,** and need only ordinary pivots. They test whether looking around is fun, and no more, because every one of them could fit onto one screen. The first three are the trial, and the rest are spares, for use if people understand those:
+| Room | | Idea |
+|---|---|---|
+| 1. Is Anyone There | Teach | An arrow leaves the screen, and each turn does one thing |
+| 2. Trouble Downstairs | Teach | A good turn up here spoils an altar down there |
+| 3. Cutting Corners | Teach | Diagonal pivots, two of them, beside a straight one |
+| 4. Friend Of A Friend | Teach | What an arrow needs over there may have to be made first |
+| 5. Spoilt For Choice | Teach | Eight-way pivots. The right way sends a ripple through ten runes, in six directions |
+| 6. None Of My Business | Habit | The pivot beside an altar is the one that fixes it |
+| 7. That Was Fine Before | Habit | An arrow that is right stays right |
+| 8. Robbing Peter | Mix | The square. Painting: two altars at once |
+| 9. Look Away Now | Habit | An open altar is finished with. The first loop |
+| 10. Pass It On | Habit | Every arrow is right, and the runes are not |
+| 11. Crossed Wires | Mix | An open altar breaks from afar. Painting: a diamond |
+| 12. Round The Houses | Mix | One ripple opens both altars. Painting: five laps |
+| 13. Can You Hear Me | Habit | An arrow that is right has to leave, for a ripple on the other screen |
+| 14. Full Circle | Mix | A loop over both screens, which the player builds and then starts. Painting: a diamond with a dot |
+| 15. The Bigger Picture | Mix | The boss, and the first square with a dot. Two altars pull against each other, and the way out is on the other screen |
+| Two Steps Back *(secret)* | | An altar that is open holds the wrong pair |
+| Not That Way Either *(secret)* | | Both ways round go on for ever |
+| No Good Deed *(secret)* | | Nine turns, and a good many others never stop rippling |
+| Borrowed Time *(secret)* | | Two arrows that are right have to lend each other a ring |
+
+**How hard they are,** in presses for the luckiest simulated player, as in World 3: 17, 16, 32, 20, 24, 39, 52, 81, 152, 220, 214, 272, 357, 390 and 276. The secret rooms need 132, 414, 697 and 2,182. Three things are out of order on purpose:
+
+* **Cutting Corners comes before the two that are easier,** because they need diagonal pivots.
+* **Pass It On comes just before Crossed Wires,** though they are as hard. Look Away Now, Pass It On, Round The Houses, Can You Hear Me and Full Circle share a trick: something that is right has to be spoiled, lend a rune, and come back. It would have been four times in a row.
+* **The boss is easier than the two before it for a player who knows nothing,** because it has no loop, but it has by far the most boards, 3,087. Watch whether it feels like a boss.
+
+**The search found them,** and could not squeeze any onto one screen. Twelve judges and a skeptic picked them from about a hundred. Two were changed since:
+
+* **Cutting Corners had two pivots,** and chance won it 99% of the time. One of its grey arrows became a diagonal pivot, and now it is 68%.
+* **Full Circle got one more grey arrow,** so that one of its altars can hold a diamond with a dot. No other room had a place for the last painting. That also made it a little easier.
+
+**Nobody has tested them.** They have only been solved by a search and played by scripts. Ask whether looking around is fun or feels like work, on a phone too, and whether anyone gets lost for good. Some rooms also have an altar to themselves that one turn solves, which is an errand and not a puzzle.
+
+**Two spare bosses** are in `levels/fourth/`, outside the order: Make Yourself Scarce, with a loop, and In Four Minds, four screens big.
+
+**The rough rooms that came first are in `levels/bigger/`,** and need only ordinary pivots. They test whether looking around is fun, and no more, because every one of them could fit onto one screen:
 
 | Room | What it tries |
 |---|---|
@@ -634,7 +672,7 @@ The bouncy network follows the altar because the game has no traps to warn about
 
 ### 7. The Secrets *(spoilers)*
 
-The first three worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
+The first four worlds' secret rooms are built. The rest is a plan, and what the game is really about waits for a full writing pass once the mechanics and the levels are done. Until then, nothing in the game should confirm it or rule it out.
 
 #### What They Open
 
@@ -654,7 +692,8 @@ Every five rooms, a dead sector of the machine comes back, after the door and be
 
 * **What happens:** on a scope, a noisy trace drifts until it locks onto a grey one. Then two runes crackle out of static, one after the other, and the altars add a line in the script: short, and never quite pleased.
 * **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and the altars mutter each letter at a pitch by its place in the alphabet, as a numbers station reads out numbers, but low and sagging. They are grudging even when they praise. It was a quick tick at first, which sounded cheerful.
-* **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). This is settled, and was of course the plan all along. Worlds 4 and 5 have to use up the six pairs left: 0 and 1, 1 and 3, 2 and 0, 2 and 1, 3 and 2, and 3 and 3. What is there is still open.
+* **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). This is settled, and was of course the plan all along. World 4's are 2 and 0, 3 and 2, and 1 and 3. World 5 has to use up the three left: 0 and 1, 2 and 1, and 3 and 3. What is there is still open.
+* **World 4's lines,** placeholders like the rest: "You seem to have lost your way", "You were better on one screen" and "We can see you from here".
 * **No line may hint at a puzzle, or say what the game is about.** All of them are for the writing pass.
 * **Once each,** the first time that the room is beaten. `love . memories` shows them all.
 
@@ -667,7 +706,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | 1 | Built: beating Knock puts a K on a key |
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
 | 3 | Built: a rune standing in the right *place*. Small altars are painted on the floor of a slot, some of them under a ring. In Born In A Barn a dot has to stand one stop past the answer, in Musical Chairs a dot where a ring starts, and in Right Of Way two rings at once |
-| 4 | Chosen, and on trial: the room is the painting. See The paintings in World 4 |
+| 4 | Built: the room is the painting. In Robbing Peter two altars hold a diamond with a dot and a dot, in Crossed Wires one holds a diamond, in Round The Houses a ripple goes round five times, and in Full Circle an altar holds a diamond with a dot |
 | Nimbaba | The rules of the overworld itself |
 
 Left out:
@@ -699,37 +738,14 @@ Left out:
 * **Gold corners light up around a rune that fits,** so a player with one of two can tell that it counts.
 * **Only once the ring is let go,** as with solving a room. A drag that passes over one does nothing.
 
-**The candidates are in `levels/fourth/`,** one solution each, none of which the search could squeeze onto one screen. Twelve judges and a skeptic picked them from about a hundred. Nobody has played them yet.
-
-| # | Room | Third | What it does |
-|---|---|---|---|
-| 1 | Is Anyone There | Teach | An arrow leaves the screen, and each turn does one thing |
-| 2 | Trouble Downstairs | Teach | A good turn up here spoils an altar down there |
-| 3 | Cutting Corners | Teach | Diagonal pivots |
-| 4 | Friend Of A Friend | Teach | What an arrow needs over there may have to be made first |
-| 5 | Spoilt For Choice | Teach | Eight-way pivots. The right way sends a ripple through ten runes, in six directions |
-| 6 | That Was Fine Before | Habit | An arrow that is right stays right |
-| 7 | Crossed Wires | Mix | An open altar breaks from afar. Painting: a diamond |
-| 8 | Look Away Now | Habit | An open altar is finished with. The first loop |
-| 9 | None Of My Business | Habit | The pivot beside an altar is the one that fixes it |
-| 10 | Can You Hear Me | Habit | An arrow that is right has to leave, for a ripple on the other screen |
-| 11 | Robbing Peter | Mix | The square. Painting: two altars at once |
-| 12 | Round The Houses | Mix | One ripple opens both altars. Painting: five laps |
-| 13 | Pass It On | Habit | Every arrow is right, and the runes are not |
-| 14 | Full Circle | Mix | A loop over both screens, which the player builds and then starts |
-| 15 | The Bigger Picture | Boss | The first square with a dot. Two altars pull against each other, and the way out is on the other screen |
-
-* **Two more bosses to compare:** Make Yourself Scarce, with a loop, and In Four Minds, four screens big. The last painting, the diamond with a dot, only has a place in In Four Minds so far.
-* **Secret, and mean:** Borrowed Time, Not That Way Either, No Good Deed and Two Steps Back.
-* **To watch for:** one trick returns in 8, 10, 12, 13 and 14: something that is right has to be spoiled, lend a rune, and come back. The judges would stop at four. And some rooms have an altar to themselves that one turn solves, which is an errand and not a puzzle.
-
-**The paintings in World 4** *(on trial)* are World 2's again, an altar with what opens it inside, but as big as the room. They lie behind the whole puzzle, so each screen shows a few dim strokes that mean nothing by themselves. A player who looks around finds that they have been inside the painting since the first second. So the belief that this world breaks is broken by something that was in plain sight.
+**The paintings in World 4** are World 2's again, an altar with what opens it inside, but as big as the room. They lie behind the whole puzzle, so each screen shows a few dim strokes that mean nothing by themselves. A player who looks around finds that they have been inside the painting since the first second. So the belief that this world breaks is broken by something that was in plain sight.
 
 * **What they ask for is what World 2 taught,** because World 4 opens along with World 3, and its players may not know that one's paintings.
 * **Four, each a little less honest:** a diamond, with its point on one screen and its foot on the other. Five scratches, two on one screen and two on the next, with the last across them all. Two altars, one to a screen, with a different rune each, both at once. And a diamond that looks just like the first, until the player notices the blot in the middle of the room that makes it a diamond with a dot.
 * **With two altars, each lights alone,** so a player can see that half of it is right.
 * **Always fainter than a grey arrow, even lit,** and it runs where tiles meet, while arrows run through their middles.
 * **Never an empty altar:** that only means something in World 3.
+* **The two altars come before the plain diamond,** because the rooms are in order of difficulty. Watch whether that makes the first painting too hard to read.
 * **A room can only have one if its altars hold those runes on fewer than 1 in 20 boards,** and not at the start.
 * **To watch for:** whether anyone takes it for walls, and whether anyone notices it at all. Ask afterwards what was behind the arrows. If two changes to its shade don't settle it, use the one that came second: a life-size picture of another part of the room, hung out of its sight, with other runes in it.
 * **Ruled out:** an arrow aimed at a small painted altar. A stub means that nothing is there, and that must stay true.

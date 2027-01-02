@@ -1,5 +1,4 @@
--- A candidate for World 4, to teach: an arrow can leave the screen, and each turn does one thing.
--- Found by tools/sliders/find.rs.
+-- To teach: an arrow can leave the screen, and each turn does one thing.
 return {
     name = "Is Anyone There",
     tile = 16, w = 38, h = 12,

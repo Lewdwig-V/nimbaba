@@ -22,7 +22,7 @@ end
 -- Let a ripple run, one step at a time. Returns where it comes to rest, or nil if it goes round for ever.
 -- Keeps the biggest that each rune becomes on the way in moved, if given.
 local function run(options, values, front, moved)
-    local now, met = {}, {}
+    local now, met, steps = {}, {}, 0
     for name, value in pairs(values) do now[name] = value end
     while true do
         local changes = graph.step(options, now, front)
@@ -32,13 +32,16 @@ local function run(options, values, front, moved)
             if moved then moved[change[1]] = math.max(moved[change[1]] or 0, change[2]) end
         end
         front = graph.lookers(options, changes)
-        table.sort(front)
-        local key = { table.concat(front, " ") }
-        for name, value in pairs(now) do key[#key + 1] = name .. value end
-        table.sort(key)
-        key = table.concat(key, " ")
-        if met[key] then return end
-        met[key] = true
+        steps = steps + 1
+        if steps > 12 then -- hardly any ripple is as long, and looking for laps is slow
+            table.sort(front)
+            local key = { table.concat(front, " ") }
+            for name, value in pairs(now) do key[#key + 1] = name .. value end
+            table.sort(key)
+            key = table.concat(key, " ")
+            if met[key] then return end
+            met[key] = true
+        end
     end
 end
 
@@ -411,6 +414,64 @@ for i, want in ipairs(THIRD) do
 end
 for i in ipairs(third.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
+-- The fourth world's rooms. None may fit the screen, and only the bosses may have the square with a dot.
+local fourth = require("levels.fourth")
+local FOURTH = {
+    -- start, boards, solution, fewest turns, turns that lead to an endless ripple
+    { "4,2,3", 27, "2,3,4", 3, 0 },
+    { "1,1,3", 27, "2,4,1", 3, 0 },
+    { "4,7,7", 27, "3,8,8", 3, 0 },
+    { "1,6,8", 27, "3,5,7", 3, 0 },
+    { "4,5", 21, "6,6", 3, 0 },
+    { "2,4,7,5", 189, "2,3,5,6", 3, 0 },
+    { "3,2,6,8", 189, "3,3,5,6", 3, 0 },
+    { "5,7,6,1", 189, "8,5,6,6", 5, 0 },
+    { "6,7,5,7", 189, "7,5,5,5", 6, 104 },
+    { "8,7,5", 112, "8,7,5", 6, 0 },
+    { "6,4,5,8", 441, "1,2,5,7", 6, 0 },
+    { "7,5,2,7", 248, "7,5,4,8", 6, 23 },
+    { "1,7,8", 72, "7,7,8", 6, 24 },
+    { "8,7,6,5", 192, "6,8,6,5", 6, 0 },
+    { "8,6,4,6,5", 3087, "4,6,6,7,3", 8, 0, true },
+    -- the secret ones
+    { "8,4,6,6", 462, "8,2,7,1", 9, 0 },
+    { "7,6,5,6", 213, "7,6,6,6", 7, 83 },
+    { "8,7,2,2", 441, "7,8,1,4", 9, 187 },
+    { "7,7,8,3", 504, "4,5,8,3", 6, 0 },
+    -- two spare bosses, which are in no order
+    { "5,5,3,2", 588, "5,5,2,8", 8, 0, true },
+    { "7,5,7,8,6", 3087, "1,7,2,1,5", 9, 0, true },
+}
+every = { unpack(fourth) }
+for _, level in ipairs(fourth.secrets) do table.insert(every, level) end
+local spare = #every + 1
+for _, name in ipairs({ "boss2", "boss3" }) do table.insert(every, require("levels.fourth." .. name)) end
+assert(#every == #FOURTH, "every room needs a FOURTH entry")
+ways = {}
+for i, want in ipairs(FOURTH) do
+    local level = every[i]
+    checkArrows(level, level.name)
+    assert(level.w > 19 or level.h > 12, level.name .. " fits the screen")
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20 and level.shapes, level.name .. " needs a name made of letters, and shapes")
+    local boards, solutions, turns, endless = explore(level)
+    local list, painted = {}, 0
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    for k, board in ipairs(boards) do
+        local match = level.paint and level.paint.runes ~= nil
+        for j, value in ipairs(match and level.paint.runes or {}) do match = match and graph.altar(level, j, board[2]) == value end
+        assert(not match or k > 1, level.name .. " starts as it is painted")
+        painted = painted + (match and 1 or 0)
+        for _, value in pairs(board[2]) do assert(value < (want[6] and 6 or 5), level.name .. " has too big a rune") end
+    end
+    if level.paint then
+        assert(level.paint.laps and endless > 0 or painted > 0 and painted < #boards / 20, level.name .. "'s painting can't be followed")
+        if i < spare then ways[level.paint.way] = (ways[level.paint.way] or 0) + 1 end
+    end
+    local got = ("%s, %d, %s, %d, %d"):format(table.concat(graph.start(level), ","), #boards, table.concat(list, " "), turns, endless)
+    assert(got == ("%s, %d, %s, %d, %d"):format(unpack(want)), level.name .. ": " .. got)
+end
+for i in ipairs(fourth.secrets) do assert(ways[i] == 1, "one painting has to lead to secret room " .. i) end
+
 -- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
 local pivot = third[2].pivots[1].pos
 for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[2] or nil)) end
@@ -439,11 +500,17 @@ for open = 1, #overworld.parts do
     for _, names in ipairs(overworld.parts[open].grows) do for _, name in ipairs(names) do grows[name] = true end end
     for name in pairs(overworld.parts[open].nodes) do assert(grows[name], name .. " never appears") end
 end
+-- Nobody has to have World 3 to have World 4.
+overworld.grow({ true, true, false, true })
+for _, b in ipairs(overworld.bridges) do assert(overworld.nodes[b[1]] and overworld.nodes[b[2]], "World 4 hangs from World 3") end
 
 -- What opens when. Nobody loses a world that they have been in, or have been shown.
 local function opens(want, seen, last, ...)
     local progress = {}
-    for w, p in ipairs({ ... }) do progress[w] = { done = p[1], reach = math.min(15, p[1] + 1), over = p[1] == 15, met = p[2] } end
+    for w = 1, #overworld.parts do
+        local p = select(w, ...) or { 0 }
+        progress[w] = { done = p[1], reach = math.min(15, p[1] + 1), over = p[1] == 15, met = p[2] }
+    end
     local open, got = overworld.opened(progress, seen, last), ""
     for w = 0, #overworld.parts do got = got .. (open[w] and w or "") end
     assert(got == want, "opens " .. got .. ", not " .. want)
@@ -454,25 +521,27 @@ opens("01", {}, 1, { 6 }, { 0 }, { 0 })
 opens("012", {}, 1, { 7 }, { 0 }, { 0 })
 opens("012", {}, 2, { 14 }, { 15 }, { 0 }) -- the square is Knock's to show first
 opens("012", {}, 1, { 15 }, { 0 }, { 0 })
-opens("0123", {}, 2, { 15 }, { 15 }, { 0 })
+opens("01234", {}, 2, { 15 }, { 15 }, { 0 })
 opens("012", {}, 1, { 3 }, { 4 }, { 0 })
 opens("123", {}, 3, { 0 }, { 0 }, { 0 })
 opens("0123", {}, 1, { 1 }, { 0 }, { 0, true })
 opens("0123", { [0] = true, [2] = true, [3] = true }, 1, { 0 }, { 0 }, { 0 })
+opens("01234", { [0] = true, [2] = true, [3] = true }, 3, { 15 }, { 15 }, { 15 }) -- a save from before there was a fourth
+opens("124", {}, 4, { 0 }, { 0 }, { 0 })
 
--- The switchboard's arrows can be turned to every world and room: three ways for the first, and four for the others.
+-- The switchboard's arrows can be turned to every world and room: four ways each.
 local board = require("levels.switchboard")
-for i, ways in ipairs({ 3, 4, 4 }) do
+for i = 1, 3 do
     local count = 0
     for dir = 1, 4 do
         local target = graph.target(board, i, dir)
         assert(target, "an arrow of the switchboard points at nothing")
         if target ~= board.pivots[i].from then count = count + 1 end
     end
-    assert(count == ways)
+    assert(count == 4)
 end
 -- The first arrow points at nothing where a world isn't open.
-for w, dir in ipairs({ 4, 1, 3 }) do
+for w, dir in ipairs({ 4, 1, 3, 2 }) do
     assert(graph.target(board, 1, dir) == "W" .. w)
     board.nodes["W" .. w] = nil
     assert(not graph.target(board, 1, dir), "the switchboard points past world " .. w)
@@ -563,7 +632,7 @@ local function luck(level)
     end
     return won
 end
-for _, world in ipairs({ rooms, second, third }) do
+for _, world in ipairs({ rooms, second, third, fourth }) do
     for i, level in ipairs(world) do
         local most, chance = i <= 5 and 0.85 or i <= 10 and 0.5 or 0.2, luck(level)
         assert(chance <= most, ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
@@ -610,6 +679,7 @@ end
 for i, level in ipairs(third) do
     assert(#level.name <= 20 and not level.name:match("[^%a ]") and save.unpack(save.pack(level.name), third) == i)
 end
+for i, level in ipairs(fourth) do assert(save.unpack(save.pack(level.name), fourth) == i) end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
     assert(room == 6 and finished == name)
@@ -661,6 +731,8 @@ local p = save.progress(save.pack("Excuse Me", "You Are In My Light"), third)
 assert(p.reach == 15 and p.done == 15 and p.left == 3 and not p.met)
 p = save.progress(save.pack("Two Birds", "Budge Up", "Budge Up,Dont Get Up"), third)
 assert(p.reach == 3 and p.done == 2 and p.left == 2 and p.met)
+p = save.progress(save.pack("The Bigger Picture", "The Bigger Picture,Two Steps Back", "Two Steps Back"), fourth)
+assert(p.over and p.done == 15 and p.left == 3 and p.met)
 p = save.progress("", third)
 assert(p.reach == 1 and p.done == 0 and p.left == 3 and not p.met)
 p = save.progress(save.pack("First Light", "Knock"), rooms)
@@ -686,7 +758,7 @@ for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 -- pair that is never given is two rings.
 local memory = require("memory")
 local given = {}
-assert(#memory.all == 9, "three memories for each world")
+assert(#memory.all == 12, "three memories for each world")
 for n, one in ipairs(memory.all) do
     local pair = table.concat(one.at, ",")
     assert(not given[pair] and pair ~= "0,0" and math.max(unpack(one.at)) < 4, "memory " .. n .. " has the wrong coordinates")
@@ -706,51 +778,6 @@ for _ = 1, 36 do
     before = i
 end
 assert(turns == 12, "only " .. turns .. " drones were heard")
-
--- The candidates for the fourth world. None may fit the screen, and only the bosses may have the square with a dot.
-local FOURTH = {
-    -- boards, solution, fewest turns, turns that lead to an endless ripple
-    ["01"] = { 27, "2,3,4", 3, 0 },
-    ["02"] = { 27, "2,4,1", 3, 0 },
-    ["03"] = { 9, "3,8", 2, 0 },
-    ["04"] = { 27, "3,5,7", 3, 0 },
-    ["05"] = { 21, "6,6", 3, 0 },
-    ["06"] = { 189, "3,3,5,6", 3, 0 },
-    ["07"] = { 441, "1,2,5,7", 6, 0 },
-    ["08"] = { 189, "7,5,5,5", 6, 104 },
-    ["09"] = { 189, "2,3,5,6", 3, 0 },
-    ["10"] = { 72, "7,7,8", 6, 24 },
-    ["11"] = { 189, "8,5,6,6", 5, 0 },
-    ["12"] = { 248, "7,5,4,8", 6, 23 },
-    ["13"] = { 112, "8,7,5", 6, 0 },
-    ["14"] = { 192, "6,8,6,5", 6, 0 },
-    ["15"] = { 3087, "4,6,6,7,3", 8, 0, true },
-    ["boss2"] = { 588, "5,5,2,8", 8, 0, true },
-    ["boss3"] = { 3087, "1,7,2,1,5", 9, 0, true },
-    ["secret1"] = { 504, "4,5,8,3", 6, 0 },
-    ["secret2"] = { 213, "7,6,6,6", 7, 83 },
-    ["secret3"] = { 441, "7,8,1,4", 9, 187 },
-    ["secret4"] = { 462, "8,2,7,1", 9, 0 },
-}
-for name, want in pairs(FOURTH) do
-    local level = require("levels.fourth." .. name)
-    checkArrows(level, level.name)
-    assert(level.w > 19 or level.h > 12, level.name .. " fits the screen")
-    assert(level.name:match("^[%a ]+$") and #level.name <= 20 and level.shapes, name .. " needs a name made of letters, and shapes")
-    local boards, solutions, turns, endless = explore(level)
-    local list, painted = {}, 0
-    for solution in pairs(solutions) do list[#list + 1] = solution end
-    for k, board in ipairs(boards) do
-        local match = level.paint and level.paint.runes ~= nil
-        for j, value in ipairs(match and level.paint.runes or {}) do match = match and graph.altar(level, j, board[2]) == value end
-        assert(not match or k > 1, level.name .. " starts as it is painted")
-        painted = painted + (match and 1 or 0)
-        for _, value in pairs(board[2]) do assert(value < (want[5] and 6 or 5), level.name .. " has too big a rune") end
-    end
-    assert(not level.paint or level.paint.laps and endless > 0 or painted > 0 and painted < #boards / 20, level.name .. "'s painting can't be followed")
-    local got = ("%d, %s, %d, %d"):format(#boards, table.concat(list, " "), turns, endless)
-    assert(got == ("%d, %s, %d, %d"):format(unpack(want)), level.name .. ": " .. got)
-end
 
 -- In any window, buttons stay in the window, clear of the game and each other, and are big enough to hit.
 local touch = require("touch")

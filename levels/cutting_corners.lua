@@ -1,5 +1,4 @@
--- A candidate for World 4, to teach: diagonal pivots.
--- Found by tools/sliders/find.rs.
+-- To teach: diagonal pivots. Two of them, with a straight one to compare.
 return {
     name = "Cutting Corners",
     tile = 16, w = 38, h = 12,
@@ -45,7 +44,6 @@ return {
         { "M", "N", via = { { 7, 5 } } },
         { "N", "L", via = { { 6, 0 } } },
         { "B", "K", via = { { 17, 11 } } },
-        { "D", "P", via = { { 20, 0 } } },
         { "C", "O", via = { { 15, 2 } } },
         { "O", "Q" },
         { "Q", "R", via = { { 8, 2 } } },
@@ -63,5 +61,6 @@ return {
     pivots = {
         { from = "L", pos = { 6, 8 }, dir = 4 },
         { from = "V", pos = { 23, 3 }, dir = 7, reach = "diagonal" },
+        { from = "D", pos = { 16, 2 }, dir = 7, reach = "diagonal" },
     },
 }

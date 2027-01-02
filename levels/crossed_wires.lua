@@ -1,5 +1,4 @@
--- A candidate for World 4, the two mixed: an open altar breaks from afar. The first painting: a diamond.
--- Found by tools/sliders/find.rs.
+-- An open altar breaks from afar. The painting: a diamond, as big as the room.
 return {
     name = "Crossed Wires",
     tile = 16, w = 19, h = 24,
@@ -8,7 +7,7 @@ return {
         { pos = { 16, 5 }, inputs = { "A", "B" } },
         { pos = { 8, 20 }, inputs = { "E", "F", "G" } },
     },
-    paint = { big = true, runes = { 2 }, way = 1 },
+    paint = { big = true, runes = { 2 }, way = 2 },
     nodes = {
         A = { 16, 0 },
         B = { 16, 10 },

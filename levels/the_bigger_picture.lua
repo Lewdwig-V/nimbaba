@@ -1,5 +1,4 @@
--- A candidate for World 4, the boss, and the first square with a dot.
--- Found by tools/sliders/find.rs.
+-- The boss, and the first square with a dot. Two altars pull against each other, and the way out is on the other screen.
 return {
     name = "The Bigger Picture",
     tile = 16, w = 38, h = 12,

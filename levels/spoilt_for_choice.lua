@@ -1,5 +1,4 @@
--- A candidate for World 4, to teach: eight-way pivots. The right turn sends a ripple out in six directions.
--- Found by tools/sliders/find.rs.
+-- To teach: eight-way pivots. The right turn sends a ripple out in six directions.
 return {
     name = "Spoilt For Choice",
     tile = 16, w = 19, h = 24,

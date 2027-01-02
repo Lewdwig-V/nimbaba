@@ -1,5 +1,4 @@
--- A candidate for World 4, a habit that turns into a mistake: the pivot beside an altar is the one that fixes it.
--- Found by tools/sliders/find.rs.
+-- A habit that turns into a mistake: the pivot beside an altar is the one that fixes it.
 return {
     name = "None Of My Business",
     tile = 16, w = 38, h = 12,

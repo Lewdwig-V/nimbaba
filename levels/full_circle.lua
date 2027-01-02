@@ -1,13 +1,14 @@
--- A candidate for World 4, the two mixed: a loop over both screens, that the player builds and starts.
--- Found by tools/sliders/find.rs.
+-- A loop over both screens, that the player builds and starts. The painting: a diamond again, until the blot in the middle
+-- makes it one with a dot. Only the arrow from F to J lets an altar hold that.
 return {
     name = "Full Circle",
     tile = 16, w = 19, h = 24,
     altars = {
+        { pos = { 13, 21 }, inputs = { "E", "F" } },
         { pos = { 14, 4 }, inputs = { "A", "B" } },
         { pos = { 7, 20 }, inputs = { "C", "D" } },
-        { pos = { 13, 21 }, inputs = { "E", "F" } },
     },
+    paint = { big = true, runes = { 3 }, way = 4 },
     nodes = {
         A = { 18, 4 },
         B = { 14, 9 },
@@ -37,6 +38,7 @@ return {
     bridges = {
         { "G", "H", via = { { 11, 0 } } },
         { "K", "M", via = { { 3, 1 } } },
+        { "F", "J", via = { { 12, 17 }, { 12, 5 } } },
         { "F", "O", via = { { 10, 18 } } },
         { "E", "P", via = { { 17, 21 } } },
         { "O", "H", via = { { 9, 13 } } },

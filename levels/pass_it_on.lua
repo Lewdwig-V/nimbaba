@@ -1,5 +1,4 @@
--- A candidate for World 4, a habit that turns into a mistake: every arrow is right, and the runes are not.
--- Found by tools/sliders/find.rs.
+-- A habit that turns into a mistake: every arrow is right, and the runes are not.
 return {
     name = "Pass It On",
     tile = 16, w = 38, h = 12,

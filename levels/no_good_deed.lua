@@ -1,5 +1,4 @@
--- A candidate for World 4, secret.
--- Found by tools/sliders/find.rs.
+-- Secret: nine turns, and many others set off a ripple that never ends.
 return {
     name = "No Good Deed",
     tile = 16, w = 38, h = 12,

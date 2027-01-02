@@ -1,5 +1,4 @@
--- A candidate for World 4, secret: an altar that is open holds the wrong pair.
--- Found by tools/sliders/find.rs.
+-- Secret: an altar that is open holds the wrong pair.
 return {
     name = "Two Steps Back",
     tile = 16, w = 19, h = 24,

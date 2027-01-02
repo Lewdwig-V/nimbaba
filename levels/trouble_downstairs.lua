@@ -1,5 +1,4 @@
--- A candidate for World 4, to teach: a good turn up here spoils an altar down there.
--- Found by tools/sliders/find.rs.
+-- To teach: a good turn up here spoils an altar down there.
 return {
     name = "Trouble Downstairs",
     tile = 16, w = 19, h = 24,

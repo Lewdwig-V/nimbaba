@@ -1,5 +1,4 @@
--- A candidate for World 4, secret: two arrows that are right have to lend each other a ring.
--- Found by tools/sliders/find.rs.
+-- Secret: two arrows that are right have to lend each other a ring.
 return {
     name = "Borrowed Time",
     tile = 16, w = 19, h = 24,

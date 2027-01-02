@@ -529,6 +529,15 @@ local function checkSound(name, d, loop)
 end
 for name, d in pairs(data) do checkSound(name, d, (name:match("^drone") or name:match("^bus")) ~= nil) end
 for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
+-- The drones go back and forth between the two sorts, and every one gets its turn.
+local heard, turns, before = {}, 0, nil
+for _ = 1, 36 do
+    local i = require("sound").draw()
+    assert(data["drone" .. i] and (not before or (i - before) % 2 == 1), "two drones of the same sort in a row")
+    if not heard[i] then heard[i], turns = true, turns + 1 end
+    before = i
+end
+assert(turns == 12, "only " .. turns .. " drones were heard")
 
 -- In any window, buttons stay in the window, clear of the game and each other, and are big enough to hit.
 local touch = require("touch")

@@ -365,12 +365,12 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | 1. Excuse Me | Teach | Slide a ring out of an arrow's way, once up and once sideways. Both were hiding the same dot, and one arrow has to be turned towards it first |
 | 2. Down In Front | Teach | Slide one into view, once from above and once from the side: a ring can help as well as hinder |
 | 3. Two Birds | Teach | One ring, and two altars that could use it |
-| 4. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides. Two do, on slots that cross, and the one on the crossing has to step aside first |
-| 5. Dont Mind Me | Habit | The first slide in a room with a loop. The arrows and the ring are right from the start and the runes aren't. In World 2 a turn did this; here the ring steps out of sight and back |
-| 6. As You Were | Habit | The same with two pivots, and sending arrows away and back is not enough: the ring has to leave too |
-| 7. Hold That Thought | Habit | A ring that is already in the right place has to step aside and come back, to let another rune past |
-| 8. While You Are Up | Teach | The rule in use: one slide changes what three arrows see |
-| 9. If It Aint Broke | Habit | Every pivot is right from the start. Turning one only hides that what slides is wrong |
+| 4. Dont Mind Me | Habit | The first slide in a room with a loop. The arrows and the ring are right from the start and the runes aren't. In World 2 a turn did this; here the ring steps out of sight and back |
+| 5. As You Were | Habit | The same with two pivots, and sending arrows away and back is not enough: the ring has to leave too |
+| 6. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides. Two do, on slots that cross, and the one on the crossing has to step aside first |
+| 7. While You Are Up | Teach | The rule in use: one slide changes what three arrows see |
+| 8. If It Aint Broke | Habit | Every pivot is right from the start. Turning one only hides that what slides is wrong |
+| 9. Hold That Thought | Habit | A ring that is already in the right place has to step aside and come back, to let another rune past |
 | 10. Nothing To See Here | Habit | Everything starts in its place, with no example, around a knot of loops |
 | 11. Born In A Barn | Mix | Three sliders: a ring has to let another rune past, then close the way behind it, or that rune sees too far |
 | 12. Musical Chairs | Mix | Three sliders that all want to get past each other |
@@ -381,7 +381,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | Budge Up *(secret)* | | One altar with three runes, and two rings that bring arrows, all in one knot |
 | No I Insist *(secret)* | | Two altars, six pieces, and a good many turns that never stop rippling |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in Right Of Way half the orders work.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 18, 51, 62, 116, 126, 138, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in View From Here and Right Of Way half the orders work.
 
 Still to come: the square in an ordinary room.
 

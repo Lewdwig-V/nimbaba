@@ -430,8 +430,10 @@ end
 -- shortcut: once each time the game runs, upgrade when World 5 is in it and the save can say that it was seen.
 function SWITCHBOARD.turn()
     if SWITCHBOARD.wheels or not SWITCHBOARD.wheeled() or entered < TITLE + IRIS_TIME + 1.5 or won and won ~= IRIS then return end
+    local w, n = world, roomIndex
+    if history[1] then w, n = SWITCHBOARD.picked() end -- what the player has turned it to since
     SWITCHBOARD.become(SWITCHBOARD.new)
-    SWITCHBOARD.set(world, roomIndex)
+    SWITCHBOARD.set(w or world, math.min(n, 15)) -- the old one counts to 16
     SWITCHBOARD.changed = true
     enterRoom(roomIndex, SWITCHBOARD)
     entered, wheel.born = TITLE + IRIS_TIME, time
@@ -1248,7 +1250,7 @@ function love.keypressed(key, _, again)
     if skipName() then return end
     -- A way for testers to open every altar, with buttons that phones have too and that do no harm here. It works in
     -- the very first room as well, where a new game can't get to the overworld yet.
-    if level == OVERWORLD or level == WORLDS[1].rooms[1] then
+    if level == OVERWORLD or level == WORLDS[1].rooms[1] and not SWITCHBOARD.trial then
         level.code = ((level.code or "") .. key):sub(-10)
         if level.code == "zzxxzxzxmm" then
             level.code = nil
@@ -1588,7 +1590,7 @@ local function pointAt(x, y)
     local door, maw = OVERWORLD.doorAt(x, y), level.maw
     if door then
         x, y = door.pos[1], door.pos[2]
-    elseif maw and x and math.abs(x - maw[1]) <= 1 and math.abs(y - maw[2]) <= 1 then
+    elseif maw and x and math.abs(x - maw[1]) <= (level.six and 2 or 1) and math.abs(y - maw[2]) <= 1 then
         x, y = maw[1], maw[2]
     end
     local tile = x and x .. "," .. y

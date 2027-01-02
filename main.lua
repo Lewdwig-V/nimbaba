@@ -1116,6 +1116,7 @@ function love.keypressed(key, _, again)
         -- shortcut: a keyboard where neither is a key of its own has only the button, upgrade if anyone misses it
         helpUntil = 0
         touch.lore = not touch.lore and touch.known() or nil
+        if touch.lore then zoomOut() end -- to show all of it
         return sound.play("click")
     end
     if not MOVES[key] and not ACTIONS[key] and not (stepping() and (key == "c" or key == "v")) then
@@ -1264,6 +1265,7 @@ end
 -- Zoom by a factor, moving what was at ox, oy to nx, ny.
 local function zoomAt(ox, oy, nx, ny, factor)
     if level.show then return end -- it would follow the cursor, not what is opening
+    touch.lore = nil
     local vx, vy = viewport()
     local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
     zoom = zoom * grown

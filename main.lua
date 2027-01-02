@@ -1063,7 +1063,7 @@ end
 
 -- Playing on moves the controls out of the way, if they cover part of the room.
 local function hideControls()
-    if OY + level.h * TILE > touch.LORE then touch.lore = nil end
+    touch.lore = nil
     if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
@@ -2017,9 +2017,9 @@ local function drawControls()
     end
 end
 
--- How each rune is made: it looks at all the smaller ones. Only for runes that the player has met, and only what World 1's
--- grey examples say, so that the exceptions are still for the player to find.
-touch.LORE = 132 -- where the panel starts
+-- One grey example with every rune that the player has met, each looking at all the smaller ones. A new one joins it, and the
+-- others stay where they were, until the square completes a pentagram. It is one graph and not a list of recipes, as the player is meant to work those out.
+touch.LORE = { [0] = { 60, 0 }, { 117, 41 }, { 95, 108 }, { 25, 108 }, { 3, 41 } }
 function touch.known()
     local most = 1
     for name in pairs(level.nodes) do most = math.max(most, shown[name] or 0) end -- some are made before a room shows them
@@ -2030,31 +2030,29 @@ function touch.known()
 end
 
 function touch.drawLore()
-    local most, moving, wide = touch.lore, frame, 22
+    local most, moving = touch.lore, frame
     if not most or won and won ~= IRIS then return end
     frame = 0 -- these never change
-    love.graphics.setColor(look.dark)
-    love.graphics.rectangle("fill", 8, touch.LORE, 304, 66)
-    stroke({ 8, touch.LORE, 312, touch.LORE, 312, 198, 8, 198, 8, touch.LORE }, look.grey, 1)
-    local function rune(value, x, y)
-        if value == 0 then return drawRing(x, y, look.grey) end
-        for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(value, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
-    end
-    local function tile(x, y) return { (x - OX) / TILE - 0.5, (y - OY) / TILE - 0.5 } end
-    local used = 0
-    for value = 0, most do used = used + math.max(1, value) * wide end
-    local gap = (304 - used) / (most + 2)
-    local left = 8 + gap
+    local x1, y1, x2, y2 = W, H, 0, 0
     for value = 0, most do
-        local across = math.max(1, value) * wide
-        local x = math.floor(left + across / 2)
-        rune(value, x, 146)
+        local x, y = unpack(touch.LORE[value])
+        x1, y1, x2, y2 = math.min(x1, x), math.min(y1, y), math.max(x2, x), math.max(y2, y)
+    end
+    local dx, dy = math.floor((W - x1 - x2) / 2), H - 20 - y2
+    x1, y1, x2, y2 = x1 + dx - 18, y1 + dy - 18, x2 + dx + 18, y2 + dy + 18
+    love.graphics.setColor(look.dark)
+    love.graphics.rectangle("fill", x1, y1, x2 - x1, y2 - y1)
+    stroke({ x1, y1, x2, y1, x2, y2, x1, y2, x1, y1 }, look.grey, 1)
+    local function tile(x, y) return { (x - OX) / TILE - 0.5, (y - OY) / TILE - 0.5 } end
+    for value = 0, most do
+        local x, y = touch.LORE[value][1] + dx, touch.LORE[value][2] + dy
+        if value == 0 then drawRing(x, y, look.grey) end
+        for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(value, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
         for seen = 0, value - 1 do
-            local to = math.floor(left + (seen + 0.5) * wide)
-            drawBridge({ tile(x + (to - x) / 4, 157), tile(to, 186) }, look.grey, 11)
-            rune(seen, to, 186)
+            local ax, ay = touch.LORE[seen][1] + dx, touch.LORE[seen][2] + dy
+            local far = 14 / math.sqrt((ax - x) ^ 2 + (ay - y) ^ 2)
+            drawBridge({ tile(x + (ax - x) * far, y + (ay - y) * far), tile(ax, ay) }, look.grey, 14)
         end
-        left = left + across + gap
     end
     frame = moving
 end

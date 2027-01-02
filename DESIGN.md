@@ -541,7 +541,7 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 
 #### Memories *(placeholders, from a playtester's idea)*
 
-Every five rooms, a dead sector of the machine comes back, after the door and before the next room. It takes under 20 seconds, and any press skips it. The fifth, tenth and last room of a world become places to stop and breathe.
+Every five rooms, a dead sector of the machine comes back, after the door and before the next room. Two seconds of dark and silence come first, and then it takes under 20 seconds. Any press skips it, but not in the dark, when nobody has seen yet what they would skip. The fifth, tenth and last room of a world become places to stop and breathe.
 
 * **What happens:** on a scope, a noisy trace drifts until it locks onto a grey one. Then two runes crackle out of static, one after the other, and the altars add a line in the script: short, and never quite pleased.
 * **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and the altars mutter each letter at a pitch by its place in the alphabet, as a numbers station reads out numbers, but low and sagging. They are grudging even when they praise. It was a quick tick at first, which sounded cheerful.

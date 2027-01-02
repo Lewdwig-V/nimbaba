@@ -563,8 +563,9 @@ for n, one in ipairs(memory.all) do
     assert(not given[pair] and pair ~= "0,0" and math.max(unpack(one.at)) < 4, "memory " .. n .. " has the wrong coordinates")
     given[pair] = true
     assert(one.line:match("^[%a ]+$") and #one.line * 8 <= 300, "memory " .. n .. " needs a line that fits")
-    assert(memory.length(n) >= 10 and memory.length(n) <= 20, "memory " .. n .. " is too long, or too short")
+    assert(memory.length(n) >= 10 and memory.length(n) - memory.DARK <= 20, "memory " .. n .. " is too long, or too short")
     assert(memory.state(n, memory.length(n) - 1).letters == #one.line)
+    assert(memory.state(n, memory.DARK).on == 0 and memory.state(n, memory.DARK + 1).on == 1, "the scope comes on after the dark")
 end
 
 -- The drones go back and forth between the two sorts, and every one gets its turn.

@@ -13,7 +13,7 @@ local WORLDS = {
 }
 
 local W, H = 320, 200
-local TILE -- pixels, set by each room
+local TILE -- pixels, set by each room. touch.tall is how tall one is, which differs with triangles
 local TICK, FLASH = 0.2, 0.5
 -- Win sequence, in seconds after the altar empties: runes cancel, door and pulse, iris, next room. It waits at the iris
 -- until the player leaves by the altar. Until then the room can still be played, and a change shuts the door again.
@@ -108,6 +108,7 @@ local dragging = false -- the mouse is moving a zoomed room about
 local fingers = {}     -- the fingers on the room, in the order they landed: { id, x, y }
 local beads = {}        -- by slider: where its bead is drawn, in stops from the first, while it catches up with the real one
 local carry            -- the bead being dragged: { slider, id of the finger or "mouse", and more: see grab }
+local wheel = {}       -- what turns wheels, and by wheel: how far round it is drawn while it catches up with the real one
 local tap              -- the touch that will turn a pivot if it ends soon and in place: { x, y, time, id }
 
 local function zoomOut()
@@ -118,7 +119,7 @@ end
 -- gliding to, if it is. These go in `touch` because this file has nearly as many locals as Lua allows.
 touch.at, touch.dx, touch.dy = { 0, 0 }, 0, 0
 
-function touch.big() return level.w * TILE > W or level.h * TILE > H end
+function touch.big() return level.w * TILE > W or level.h * touch.tall > H end
 
 -- The nearest the corner can be to x, y without showing what is beyond the room. Rooms that fit stay in the middle.
 function touch.clamp(x, y)
@@ -126,7 +127,7 @@ function touch.clamp(x, y)
         if size <= span then return (span - size) / 2 end
         return math.max(span - edge - size, math.min(edge, at))
     end
-    return { axis(x, level.w * TILE, W, 8), axis(y, level.h * TILE, H, 4) }
+    return { axis(x, level.w * TILE, W, 8), axis(y, level.h * touch.tall, H, 4) }
 end
 
 -- A ripple can run off the screen in several directions at once. So while one does, the view draws back until the whole room
@@ -138,24 +139,24 @@ touch.out, touch.pull, touch.pulled = 0, 1, 0
 function touch.place(at)
     touch.at = at
     OX = math.floor(at[1] + touch.out * (W - level.w * TILE / 2 - at[1]))
-    OY = math.floor(at[2] + touch.out * (H - level.h * TILE / 2 - at[2]))
+    OY = math.floor(at[2] + touch.out * (H - level.h * touch.tall / 2 - at[2]))
 end
 
 -- Whether a tile is off the screen, when the view isn't drawn back.
 function touch.hides(pos)
-    local x, y = touch.at[1] + (pos[1] + 0.5) * TILE, touch.at[2] + (pos[2] + 0.5) * TILE
+    local x, y = touch.at[1] + (pos[1] + 0.5) * TILE, touch.at[2] + (pos[2] + 0.5) * touch.tall
     return x < 0 or x >= W or y < 0 or y >= H
 end
 
 -- Glide to the whole screen that a tile is on.
 function touch.page(pos)
-    touch.goal = touch.clamp(8 - math.floor(pos[1] * TILE / 304) * 304, 4 - math.floor(pos[2] * TILE / 192) * 192)
+    touch.goal = touch.clamp(8 - math.floor(pos[1] * TILE / 304) * 304, 4 - math.floor(pos[2] * touch.tall / 192) * 192)
 end
 
 -- Glide no further than it takes to keep a tile away from the edges.
 function touch.keep(pos)
     if not touch.big() then return end
-    local from, x, y = touch.goal or touch.at, (pos[1] + 0.5) * TILE, (pos[2] + 0.5) * TILE
+    local from, x, y = touch.goal or touch.at, (pos[1] + 0.5) * TILE, (pos[2] + 0.5) * touch.tall
     touch.goal = touch.clamp(math.max(80 - x, math.min(W - 80 - x, from[1])), math.max(44 - y, math.min(H - 44 - y, from[2])))
 end
 
@@ -167,7 +168,7 @@ end
 
 -- Whether the player controls time here. The overworld has a loop too, but nothing to turn.
 local function stepping()
-    return level.shapes and level.pivots[1]
+    return level.shapes and (level.pivots[1] or level.wheels)
 end
 
 -- Whether the runes wait for a knock here, and whether arrows have moved since the last one.
@@ -325,10 +326,11 @@ local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
     look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or world]
     teeth = nil
-    TILE = level.tile or 24
+    TILE = level.six and 8 or level.tile or 24
+    touch.tall = level.six and 14 or TILE -- as near as pixels get to triangles with equal sides
     dirs, history, future, flash, queue = graph.start(level), {}, {}, {}, {}
     graph.place(level, dirs)
-    local first = level.sliders and level.nodes[level.sliders[1].node]
+    local first = level.sliders and level.nodes[level.sliders[1].node] or level.wheels and level.wheels[1].pos
     cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
     touch.page(cursor)
     touch.place(touch.goal)
@@ -339,6 +341,7 @@ local function enterRoom(i, room, resume)
     phase, flow, strain = 0, 0, 0
     keyed = nil
     beads, carry = {}, nil
+    for i in ipairs(level.wheels or {}) do wheel[i] = 1 end
     zoomOut()
     knock.count, knock.dirs, knock.opened = 0, { unpack(dirs) }, false -- shortcut: lost on leaving, upgrade when the day's knocks are saved
     live = graph.live(level)
@@ -631,6 +634,52 @@ local function slideTo(i, to)
     for p in ipairs(level.pivots) do cause[p] = graph.target(level, p, dirs[p]) ~= hit[p] end
 end
 
+-- Where wheel i's setting is.
+function wheel.n(i) return #level.pivots + #(level.sliders or {}) + i end
+
+-- Turn wheel i by one place. Returns whether it could.
+function wheel.turn(i, step)
+    local n = wheel.n(i)
+    if not graph.turns(level, i, dirs[n], step) then
+        wheel[i] = dirs[n] + step * BUMP -- it lunges, and falls back
+        return false
+    end
+    local all, hit = {}, {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    for p in ipairs(level.pivots) do hit[p] = graph.target(level, p, dirs[p]) end
+    dirs[n] = (dirs[n] - 1 + step) % 6 + 1
+    if level.shapes then
+        cause, earlier = {}, nil
+        coming = graph.step(graph.look(level, dirs), shown, all)
+        for p in ipairs(level.pivots) do cause[p] = graph.target(level, p, dirs[p]) ~= hit[p] end
+    else
+        ripple()
+    end
+    sound.play("clack")
+    return true
+end
+
+-- The wheel that a tile belongs to: its middle, or a place on its rim.
+function wheel.at(x, y)
+    for i, w in ipairs(level.wheels or {}) do
+        if w.pos[1] == x and w.pos[2] == y then return i end
+        for k = 1, 6 do
+            local pos = graph.rim(w, k)
+            if pos[1] == x and pos[2] == y then return i end
+        end
+    end
+end
+
+-- Turn the wheel under the cursor, which stays where it is, so that pressing again turns it on. Returns whether there is one.
+function wheel.press(step)
+    local i = wheel.at(cursor[1], cursor[2])
+    if not i then return false end
+    if coming[1] then helpUntil = time + HELP_TIME return true end
+    if graph.turns(level, i, dirs[wheel.n(i)], step) then remember() end
+    wheel.turn(i, step)
+    return true
+end
+
 -- Slide the rune under the cursor on by one stop, or bring the one in this slot here. Returns whether there is a slot.
 local function slideAtCursor(step)
     local found
@@ -643,7 +692,7 @@ local function slideAtCursor(step)
             end
         end
     end
-    if not found then return false end
+    if not found then return wheel.press(step) end
     if coming[1] then helpUntil = time + HELP_TIME return true end
     local i, to, far = unpack(found)
     local s, n = level.sliders[i], #level.pivots + i
@@ -813,6 +862,10 @@ local function settleBeads(dt)
         if not (carry and carry.i == i and carry.slipped) then beads[i] = at + ((beads[i] or at) - at) * math.max(0, 1 - dt * 16) end
     end
     if level.sliders then scooch(math.min(dt, 1 / 30)) end
+    for i in ipairs(level.wheels or {}) do
+        local left = (wheel[i] - dirs[wheel.n(i)] + 3) % 6 - 3 -- the short way round
+        if not (carry and carry.wheel == i and carry.slipped) then wheel[i] = dirs[wheel.n(i)] + left * math.max(0, 1 - dt * 12) end
+    end
     return carry ~= nil
 end
 
@@ -1046,7 +1099,7 @@ local viewport -- defined below
 local function followCursor()
     local vx, vy, scale = viewport()
     local ww, wh = love.graphics.getDimensions()
-    local x, y = vx + (OX + (cursor[1] + 0.5) * TILE) * scale, vy + (OY + (cursor[2] + 0.5) * TILE) * scale
+    local x, y = vx + (OX + (cursor[1] + 0.5) * TILE) * scale, vy + (OY + (cursor[2] + 0.5) * touch.tall) * scale
     panX = panX + math.max(0, ww * 0.25 - x) - math.max(0, x - ww * 0.75)
     panY = panY + math.max(0, wh * 0.25 - y) - math.max(0, y - wh * 0.75)
 end
@@ -1079,12 +1132,12 @@ end
 
 -- Playing on moves the controls out of the way, if they cover part of the room.
 local function hideControls()
-    if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
+    if OY + level.h * touch.tall > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
 -- Let go. A whole drag is one turn to undo, and none if the bead is back where it was.
 local function drop()
-    if carry.saved and dirs[#level.pivots + carry.i] == carry.home then
+    if carry.saved and dirs[carry.n] == carry.home then
         table.remove(history)
         future = carry.future
     end
@@ -1134,6 +1187,8 @@ function love.keypressed(key, _, again)
     hideControls()
     if MOVES[key] then
         local step = graph.STEP[MOVES[key]]
+        -- With triangles, up and down zigzag, to stay in the same column.
+        if level.six then step = step[1] ~= 0 and { step[1] * 2, 0 } or { cursor[2] % 2 == 0 and 1 or -1, step[2] } end
         local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
         local y = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
         if x ~= cursor[1] or y ~= cursor[2] then
@@ -1198,7 +1253,8 @@ local function tileAt(mx, my)
     local vx, vy, scale = viewport()
     local px, py = (mx - vx) / scale, (my - vy) / scale
     if px < 0 or py < 0 or px >= W * (1 + touch.out) or py >= H * (1 + touch.out) then return end -- what is there can't be seen
-    local x, y = math.floor((px - OX) / TILE), math.floor((py - OY) / TILE)
+    local x, y = math.floor((px - OX) / TILE), math.floor((py - OY) / touch.tall)
+    if level.six then x = 2 * math.floor(((px - OX) / TILE - 0.5 - y % 2) / 2 + 0.5) + y % 2 end
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
 end
 
@@ -1253,7 +1309,7 @@ end
 -- Where the edge of the screen points to an open altar out of view, or nil.
 function touch.rim(altar)
     if not touch.big() or altar.shut or level.show or touch.out > 0 then return end
-    local x, y = OX + (altar.pos[1] + 0.5) * TILE, OY + (altar.pos[2] + 0.5) * TILE
+    local x, y = OX + (altar.pos[1] + 0.5) * TILE, OY + (altar.pos[2] + 0.5) * touch.tall
     if x >= 0 and x < W and y >= 0 and y < H then return end
     return math.max(7, math.min(W - 7, x)), math.max(7, math.min(H - 7, y)), x < 0 and 4 or x >= W and 2 or y < 0 and 1 or 3
 end
@@ -1272,7 +1328,7 @@ function touch.toRim(mx, my)
     for _, altar in ipairs(level.altars) do
         local x, y = touch.rim(altar)
         if x and math.max(math.abs(vx + x * scale - mx), math.abs(vy + y * scale - my)) < math.max(10 * scale, touching and touch.NEAR or 0) then
-            local far = math.abs(OX + altar.pos[1] * TILE - x) + math.abs(OY + altar.pos[2] * TILE - y)
+            local far = math.abs(OX + altar.pos[1] * TILE - x) + math.abs(OY + altar.pos[2] * touch.tall - y)
             if far < best then best, found = far, altar end
         end
     end
@@ -1349,21 +1405,60 @@ local function along(s, mx, my)
     return at
 end
 
+-- How far round its middle a window position is, in places from the top.
+function wheel.along(w, mx, my)
+    local vx, vy, scale = viewport()
+    local x, y = (mx - vx) / scale - OX - (w.pos[1] + 0.5) * TILE, (my - vy) / scale - OY - (w.pos[2] + 0.5) * touch.tall
+    return math.atan2(x, -y) / math.pi * 3
+end
+
+-- It turns as the pointer goes round its middle, place by place, until something is in the way or a ripple starts.
+function wheel.drag(mx, my)
+    local i, n = carry.wheel, carry.n
+    local function left() return (wheel.along(level.wheels[i], mx, my) + carry.off - dirs[n] + 3) % 6 - 3 end
+    carry.slipped = true
+    while math.abs(left()) > 0.5 do
+        local step = left() > 0 and 1 or -1
+        if not graph.turns(level, i, dirs[n], step) then break end
+        if not carry.saved then
+            remember()
+            carry.saved = true
+        end
+        wheel.turn(i, step)
+        if coming[1] then return end
+    end
+    wheel[i] = dirs[n] + math.max(graph.turns(level, i, dirs[n], -1) and -1 or -BUMP, math.min(graph.turns(level, i, dirs[n], 1) and 1 or BUMP, left()))
+end
+
 -- Take hold of the bead on a tile, if there is one. It moves once the pointer has, so that a tap is still a tap.
 local function grab(id, x, y, mx, my)
     if coming[1] then return end
     for i, s in ipairs(level.sliders or {}) do
         local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
         if pos[1] == x and pos[2] == y then
-            carry = { i = i, id = id, x = mx, y = my, home = at, off = at - along(s, mx, my), future = future }
+            carry = { i = i, n = #level.pivots + i, pos = pos, id = id, x = mx, y = my, home = at, off = at - along(s, mx, my), future = future }
             return true
+        end
+    end
+    for i, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do
+            local pos, at = level.nodes[r.node], dirs[wheel.n(i)]
+            if pos[1] == x and pos[2] == y then
+                carry = { wheel = i, n = wheel.n(i), pos = pos, id = id, x = mx, y = my, home = at, off = at - wheel.along(w, mx, my), future = future }
+                return true
+            end
         end
     end
 end
 
 -- The bead follows the pointer as far as its way is free, and everything else sees it at the nearest stop.
 local function drag(mx, my)
-    local i, s, n = carry.i, level.sliders[carry.i], #level.pivots + carry.i
+    if carry.wheel then
+        wheel.drag(mx, my)
+        if coming[1] then drop() end
+        return
+    end
+    local i, s, n = carry.i, level.sliders[carry.i], carry.n
     carry.slipped = true
     local low, high = dirs[n], dirs[n]
     while s.stops[low - 1] and graph.free(level, i, low, low - 1) do low = low - 1 end
@@ -1414,6 +1509,9 @@ function love.mousepressed(mx, my, button, istouch)
     for _, p in ipairs(level.pivots) do
         if button <= 2 and p.pos[1] == x and p.pos[2] == y then dragging = false end
     end
+    for _, w in ipairs(level.wheels or {}) do
+        if button <= 2 and w.pos[1] == x and w.pos[2] == y then dragging = false end
+    end
     if carry then drop() end
     if button == 1 and grab("mouse", x, y, mx, my) then
         dragging = false
@@ -1434,7 +1532,7 @@ function love.mousereleased(mx, my, button, istouch)
         if x and not useAltar(x, y) then turnAt(x, y, button == 2 and -1 or 1) end
     end
     if button == 1 and carry and carry.id == "mouse" then
-        local pos, slipped = level.nodes[level.sliders[carry.i].node], carry.slipped
+        local pos, slipped = carry.pos, carry.slipped
         drop()
         if not slipped then turnAt(pos[1], pos[2], 1) end
     end
@@ -1482,7 +1580,7 @@ local function tileNear(mx, my)
     local function try(pos)
         if pos[1] == x and pos[2] == y then best, bx, by = -1, x, y end
         local dx = vx + (OX + (pos[1] + 0.5) * TILE) * scale - mx
-        local dy = vy + (OY + (pos[2] + 0.5) * TILE) * scale - my
+        local dy = vy + (OY + (pos[2] + 0.5) * touch.tall) * scale - my
         local far = math.sqrt(dx * dx + dy * dy)
         if far < best then best, bx, by = far, pos[1], pos[2] end
     end
@@ -1490,6 +1588,10 @@ local function tileNear(mx, my)
     for _, altar in ipairs(level.altars) do try(altar.pos) end
     for _, p in ipairs(level.pivots) do try(p.pos) end
     for _, s in ipairs(level.sliders or {}) do for _, pos in ipairs(s.stops) do try(pos) end end
+    for _, w in ipairs(level.wheels or {}) do
+        try(w.pos)
+        for k = 1, 6 do try(graph.rim(w, k)) end
+    end
     return bx, by
 end
 
@@ -1551,7 +1653,7 @@ function love.resize()
 end
 
 local function center(pos)
-    return OX + pos[1] * TILE + TILE / 2, OY + pos[2] * TILE + TILE / 2
+    return OX + pos[1] * TILE + TILE / 2, OY + pos[2] * touch.tall + touch.tall / 2
 end
 
 -- 0 or 1, fixed for each seed and animation frame. Never the same in all three frames, because holding still
@@ -1826,12 +1928,19 @@ end
 -- An arrow that hits nothing: a stub from `a` to `b` pixels out. Dots lead on to where a rune could slide into view.
 local function drawStub(x, y, a, b, dir, stop, color)
     local dx, dy = unpack(graph.STEP[dir])
-    if dx ~= 0 and dy ~= 0 then a, b = math.floor(a * 0.8), math.floor(b * 0.8) end -- a slanted pixel goes further
+    local ex, ey = center(stop or { 0, 0 })
+    local far = math.max(math.abs(ex - x), math.abs(ey - y))
+    if level.six then
+        far = math.sqrt((ex - x) ^ 2 + (ey - y) ^ 2)
+        local len = math.sqrt((dx * TILE) ^ 2 + (dy * touch.tall) ^ 2)
+        dx, dy = dx * TILE / len, dy * touch.tall / len
+    elseif dx ~= 0 and dy ~= 0 then
+        a, b = math.floor(a * 0.8), math.floor(b * 0.8) -- a slanted pixel goes further
+    end
     stroke({ x + dx * a, y + dy * a, x + dx * b, y + dy * b }, color)
     if not stop then return end
-    local ex, ey = center(stop)
     love.graphics.setColor(color)
-    for at = 0, math.abs(ex - x) + math.abs(ey - y) - b - 4, 6 do -- from the far end, to land on the slot's own dot
+    for at = 0, far - b - 4, 6 do -- from the far end, to land on the slot's own dot
         local px, py = wobble(ex - dx * at, ey - dy * at)
         love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)
     end
@@ -1843,7 +1952,10 @@ local function drawPivot(x, y, color, pivot)
     for _, way in ipairs(pivot and pivot.reach and graph.ways(pivot) or {}) do
         local step = graph.STEP[way]
         local far = step[1] ~= 0 and step[2] ~= 0 and 5 or 7
-        love.graphics.rectangle("fill", x + step[1] * far - 1, y + step[2] * far - 1, 2, 2)
+        if level.six then
+            step, far = { step[1] / 2, step[2] * 0.87 }, 7
+        end
+        love.graphics.rectangle("fill", math.floor(x + step[1] * far - 0.5), math.floor(y + step[2] * far - 0.5), 2, 2)
     end
     love.graphics.circle("fill", x, y, 5)
     love.graphics.setColor(look.dark)
@@ -1858,7 +1970,7 @@ end
 
 -- What a rune slides in: a slot with a dot at each stop, narrower than the ring, to leave room for everything else.
 -- It never changes, so it is grey and holds still.
-local function drawSlots()
+function wheel.drawSlots()
     love.graphics.setLineStyle("rough")
     love.graphics.setLineWidth(2)
     for _, style in ipairs({ "fill", "line" }) do
@@ -1878,8 +1990,58 @@ local function drawSlots()
     end
 end
 
+-- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns.
+function wheel.places()
+    local all = {}
+    for i, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do
+            local at = r.place + wheel[i] - 1
+            local angle = (at - 0.5) * math.pi / 3
+            all[r.node] = { w.pos[1] + math.sin(angle) * w.r * 2, w.pos[2] - math.cos(angle) * w.r * 2 / math.sqrt(3) }
+        end
+    end
+    return all
+end
+
+-- A round slot, like a slider's.
+function wheel.drawRims()
+    love.graphics.setLineStyle("rough")
+    for _, w in ipairs(level.wheels or {}) do
+        local x, y = center(w.pos)
+        love.graphics.setLineWidth(18)
+        love.graphics.setColor(look.grey)
+        love.graphics.circle("line", x, y, w.r * TILE * 2, 96)
+        love.graphics.setLineWidth(14)
+        love.graphics.setColor(look.dark)
+        love.graphics.circle("line", x, y, w.r * TILE * 2, 96)
+        love.graphics.setColor(look.grey)
+        for k = 1, 6 do
+            local px, py = center(graph.rim(w, k))
+            love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)
+        end
+    end
+end
+
+-- The middle, like a pivot, with a stub towards each rune. Lines all the way out would look like arrows.
+function wheel.drawHubs(color)
+    for i, w in ipairs(level.wheels or {}) do
+        local x, y = center(w.pos)
+        love.graphics.setLineStyle("rough")
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(look.grey)
+        for _, r in ipairs(w.runes) do
+            local angle = (r.place + wheel[i] - 1.5) * math.pi / 3
+            love.graphics.line(x + math.sin(angle) * 8, y - math.cos(angle) * 8, x + math.sin(angle) * 14, y - math.cos(angle) * 14)
+        end
+        love.graphics.setColor(color)
+        love.graphics.circle("fill", x, y, 7)
+        love.graphics.setColor(look.dark)
+        love.graphics.circle("fill", x, y, 4)
+    end
+end
+
 -- What holds a rune that slides: an orange ring like a pivot's, big enough for a rune.
-local function drawBead(x, y, color)
+function wheel.drawBead(x, y, color)
     love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 9)
     local points = {}
@@ -1929,7 +2091,7 @@ local function drawKey(letter, x, y, hold)
 end
 
 -- side: -1 lights the left button, 1 the right.
-local function drawMouse(side, x, y)
+function wheel.drawMouse(side, x, y)
     love.graphics.setColor(ORANGE)
     love.graphics.rectangle("fill", side < 0 and x - 4 or x + 1, y - 7, 4, 6)
     stroke({ x - 5, y - 7, x + 5, y - 7, x + 5, y + 7, x - 5, y + 7, x - 5, y - 7 }, KEYCAP, 1)
@@ -2039,11 +2201,11 @@ local function drawControls()
     -- Rooms that can be stepped have more keys to fit in.
     local mid, gap = stepping() and 119 or 137, stepping() and 13 or 15
     drawKey("Q", mid - 14 - 2 * gap, y)
-    drawMouse(1, mid - 14 - gap, y)
+    wheel.drawMouse(1, mid - 14 - gap, y)
     drawIcon("clockwise", mid - 14, y, ORANGE, true)
     drawPivot(mid, y, ORANGE)
     drawIcon("clockwise", mid + 14, y, ORANGE)
-    drawMouse(-1, mid + 14 + gap, y)
+    wheel.drawMouse(-1, mid + 14 + gap, y)
     drawKey("E", mid + 14 + 2 * gap, y)
 
     if stepping() then
@@ -2115,7 +2277,7 @@ function touch.painting()
     local unlit = 0.55 * (1 - touch.out) -- seen whole, it would give itself away
     local function between(a, b, k) return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k } end
     for i, value in ipairs(paint.runes or { 0 }) do
-        local x, y, w, h = OX, OY, level.w * TILE, level.h * TILE
+        local x, y, w, h = OX, OY, level.w * TILE, level.h * touch.tall
         if paint.runes and paint.runes[2] then
             local at = level.altars[i].pos
             x, y, w, h = x + math.floor(at[1] / 19) * 304, y + math.floor(at[2] / 12) * 192, 304, 192
@@ -2341,7 +2503,7 @@ local function drawFloor()
     for gx = 0, level.w - 1 do
         for gy = 0, level.h - 1 do
             local x, y = center({ gx, gy })
-            for i = 1, #look.marks, 2 do
+            for i = 1, level.six and (gx + gy) % 2 == 1 and 0 or #look.marks, 2 do
                 love.graphics.rectangle("fill", x + look.marks[i], y + look.marks[i + 1], 1, 1)
             end
         end
@@ -2404,16 +2566,18 @@ local function drawRoom()
         drawTally(5, x - 7, y - 4, 1, look.paint)
         drawTally(math.min(5, knock.count), x - 7, y - 4, 1, WHITE)
     end
-    drawSlots()
+    wheel.drawSlots()
+    wheel.drawRims()
     drawFloorAltars()
     local moving = frame
     frame = 0 -- grey arrows can never change, so they hold still too
     local pulses = {}
     local hidden = level.hidden or {}
+    local rides = wheel.places()
     for _, b in ipairs(level.bridges) do
-        local tiles, late = { level.nodes[b[1]] }, hidden[b[1]]
+        local tiles, late = { rides[b[1]] or level.nodes[b[1]] }, hidden[b[1]]
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
-        table.insert(tiles, level.nodes[b[2]])
+        table.insert(tiles, rides[b[2]] or level.nodes[b[2]])
         if late ~= true then drawBridge(tiles, tint(look.grey, b[1], b[2]), 13) end
         if changing(b[1]) or tonumber(late) then table.insert(pulses, { tiles, late or phase, 20, 12 }) end
     end
@@ -2477,6 +2641,22 @@ local function drawRoom()
             end
         end
     end
+    for i, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do
+            for _, dir in ipairs(r.dirs or {}) do
+                dir = graph.swing(dir, dirs[wheel.n(i)])
+                local from, target = rides[r.node], graph.beam(level, level.nodes[r.node], dir)
+                if target then
+                    local tiles = { from, rides[target] or level.nodes[target] }
+                    drawBridge(tiles, tint(able, r.node, target), 13)
+                    if changing(r.node) then table.insert(pulses, { tiles, phase, 20, 12 }) end
+                else
+                    local x, y = center(from)
+                    drawStub(x, y, 11, 19, dir, graph.reach(level, level.nodes[r.node], dir, w), able)
+                end
+            end
+        end
+    end
     frame = moving
 
     for _, p in ipairs(pulses) do drawPulse(unpack(p)) end
@@ -2484,9 +2664,9 @@ local function drawRoom()
     local riding = {}
     for i, s in ipairs(level.sliders or {}) do riding[s.node] = i end
     for name, pos in pairs(level.nodes) do
-        local x, y = center(riding[name] and beadAt(riding[name]) or pos)
-        if riding[name] then
-            drawBead(x, y, able)
+        local x, y = center(riding[name] and beadAt(riding[name]) or rides[name] or pos)
+        if riding[name] or rides[name] then
+            wheel.drawBead(x, y, able)
         elseif not hidden[name] then
             love.graphics.setColor(look.dark)
             love.graphics.circle("fill", x, y, 11)
@@ -2499,6 +2679,7 @@ local function drawRoom()
         local x, y = center(p.pos)
         drawPivot(x, y, able, p)
     end
+    wheel.drawHubs(able)
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.
     local open = won and math.max(0, math.min(1, (won - PULSE) * 4)) or 0
@@ -2526,6 +2707,13 @@ local function drawRoom()
         local pos = level.nodes[s.node]
         if pos[1] == cursor[1] and pos[2] == cursor[2] then
             x, y = center(beadAt(i))
+            return drawCursor(x, y, 15, 4)
+        end
+    end
+    for name, pos in pairs(rides) do
+        local at = level.nodes[name]
+        if at[1] == cursor[1] and at[2] == cursor[2] then
+            x, y = center(pos)
             return drawCursor(x, y, 15, 4)
         end
     end
@@ -2639,7 +2827,7 @@ local function drawButtons(buttons)
         love.graphics.rectangle("fill", -8, -8, 17, 17)
         stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, (out or steps and coming[1]) and ORANGE or KEYCAP, 1)
         if name == "turn" then
-            drawIcon("clockwise", 0, 0, (coming[1] or not (level.pivots[1] or level.sliders)) and DIM or ORANGE, turn < 0)
+            drawIcon("clockwise", 0, 0, (coming[1] or not (level.pivots[1] or level.sliders or level.wheels)) and DIM or ORANGE, turn < 0)
         elseif name == "z" then
             drawIcon("undo", 0, 0, full and not held and { 0, 0, 0 } or out and ORANGE or history[1] and WHITE or DIM)
         elseif name == "x" then

@@ -1,9 +1,12 @@
--- Pure puzzle rules, no drawing. `dirs` is the player's state: one direction per pivot, then one stop per slider.
+-- Pure puzzle rules, no drawing. `dirs` is the player's state: one direction per pivot, then one stop per slider, then
+-- for each wheel how far round it is: 1 as it's written, up to 6.
 local graph = {}
 
-graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 } }
+-- In a room with triangles, the runes of every other row are half a tile along. So its tiles count as two wide there, those
+-- where x + y is odd don't exist, and 9 and 10 are right and left.
+graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 }, { 2, 0 }, { -2, 0 } }
 -- The ways that each kind of pivot can point, clockwise. A pivot's `reach` says which, and most have none.
-local WAYS = { straight = { 1, 2, 3, 4 }, diagonal = { 5, 6, 7, 8 }, all = { 1, 5, 2, 6, 3, 7, 4, 8 } }
+local WAYS = { straight = { 1, 2, 3, 4 }, diagonal = { 5, 6, 7, 8 }, all = { 1, 5, 2, 6, 3, 7, 4, 8 }, six = { 5, 9, 6, 7, 10, 8 } }
 
 function graph.ways(pivot)
     return WAYS[pivot.reach or "straight"]
@@ -26,12 +29,28 @@ function graph.start(level)
     local dirs = {}
     for i, p in ipairs(level.pivots) do dirs[i] = p.dir end
     for _, s in ipairs(level.sliders or {}) do dirs[#dirs + 1] = s.at end
+    for _ in ipairs(level.wheels or {}) do dirs[#dirs + 1] = 1 end
     return dirs
+end
+
+-- Where a wheel has its place k, clockwise from the top right. Only triangles have wheels: a sixth of a turn fits them.
+function graph.rim(wheel, k)
+    local step = graph.STEP[WAYS.six[(k - 1) % 6 + 1]]
+    return { wheel.pos[1] + step[1] * wheel.r, wheel.pos[2] + step[2] * wheel.r }
+end
+
+-- Which way an arrow points once its wheel is at `turn`.
+function graph.swing(dir, turn)
+    for k, way in ipairs(WAYS.six) do if way == dir then return WAYS.six[(k + turn - 2) % 6 + 1] end end
 end
 
 -- Put the runes that slide where the settings say.
 function graph.place(level, dirs)
     for i, s in ipairs(level.sliders or {}) do level.nodes[s.node] = s.stops[dirs[#level.pivots + i]] end
+    for i, w in ipairs(level.wheels or {}) do
+        local turn = dirs[#level.pivots + #(level.sliders or {}) + i]
+        for _, r in ipairs(w.runes) do level.nodes[r.node] = graph.rim(w, r.place + turn - 1) end
+    end
 end
 
 -- Whether slider i can get from one stop to another: no two runes can be in the same place.
@@ -40,6 +59,19 @@ function graph.free(level, i, from, to)
     for at = from, to, from < to and 1 or -1 do
         for name, pos in pairs(level.nodes) do
             if name ~= s.node and pos[1] == s.stops[at][1] and pos[2] == s.stops[at][2] then return false end
+        end
+    end
+    return true
+end
+
+-- Whether wheel i can turn by one place, from the setting that is in place now.
+function graph.turns(level, i, turn, step)
+    local w, own = level.wheels[i], {}
+    for _, r in ipairs(w.runes) do own[r.node] = true end
+    for _, r in ipairs(w.runes) do
+        local to = graph.rim(w, r.place + turn - 1 + step)
+        for name, pos in pairs(level.nodes) do
+            if not own[name] and pos[1] == to[1] and pos[2] == to[2] then return false end
         end
     end
     return true
@@ -57,15 +89,20 @@ function graph.beam(level, from, dir)
     end
 end
 
--- The last stop in an arrow's way where a rune could slide into view, or nil. own: the slider that brings the arrow, if any.
+-- The last place in an arrow's way where a rune could slide or ride into view, or nil. own: the slider or wheel that brings
+-- the arrow, if any.
 function graph.reach(level, from, dir, own)
     local step, far, last = graph.STEP[dir], 0, nil
+    local function try(stop)
+        local dx, dy = stop[1] - from[1], stop[2] - from[2]
+        local k = math.max(math.abs(dx), math.abs(dy)) / math.max(math.abs(step[1]), math.abs(step[2]))
+        if k > far and dx == k * step[1] and dy == k * step[2] then far, last = k, stop end
+    end
     for i, s in ipairs(level.sliders or {}) do
-        for _, stop in ipairs(s.stops) do
-            local dx, dy = stop[1] - from[1], stop[2] - from[2]
-            local k = dx * step[1] + dy * step[2]
-            if i ~= own and k > far and dx == k * step[1] and dy == k * step[2] then far, last = k, stop end
-        end
+        for _, stop in ipairs(i ~= own and s.stops or {}) do try(stop) end
+    end
+    for _, w in ipairs(level.wheels or {}) do
+        for k = 1, w ~= own and 6 or 0 do try(graph.rim(w, k)) end
     end
     return last
 end
@@ -94,6 +131,7 @@ function graph.live(level)
     local live = {}
     for _, p in ipairs(level.pivots) do live[p.from] = true end
     for _, s in ipairs(level.sliders or {}) do live[s.node] = true end
+    for _, w in ipairs(level.wheels or {}) do for _, r in ipairs(w.runes) do live[r.node] = true end end
     local grew
     repeat
         grew = false
@@ -124,6 +162,14 @@ function graph.look(level, dirs)
     for _, s in ipairs(level.sliders or {}) do
         local o = options[s.node]
         if s.dir then o[#o + 1] = graph.beam(level, level.nodes[s.node], s.dir) end
+    end
+    -- One that rides a wheel can bring several, and they swing with it.
+    for i, w in ipairs(level.wheels or {}) do
+        local turn = dirs[#level.pivots + #(level.sliders or {}) + i]
+        for _, r in ipairs(w.runes) do
+            local o = options[r.node]
+            for _, dir in ipairs(r.dirs or {}) do o[#o + 1] = graph.beam(level, level.nodes[r.node], graph.swing(dir, turn)) end
+        end
     end
     return options
 end

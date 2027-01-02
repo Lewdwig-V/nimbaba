@@ -197,6 +197,17 @@ local function explore(level)
                     end
                 end
             end
+            for i in ipairs(level.wheels or {}) do
+                for step = -1, 1, 2 do
+                    local e, p = { unpack(d) }, #level.pivots + #(level.sliders or {}) + i
+                    graph.place(level, e)
+                    if graph.turns(level, i, e[p], step) then
+                        e[p] = (e[p] - 1 + step) % 6 + 1
+                        local after = run(graph.look(level, e), v, all, moved)
+                        if after then add(e, after, n + 1) else endless = endless + 1 end
+                    end
+                end
+            end
         end
         at = at + 1
     end
@@ -297,6 +308,39 @@ local function checkArrows(level, name)
         if s.dir then for _, pos in ipairs(s.stops) do check(pos, s.dir) end end
     end
 end
+
+-- The rough rooms with wheels.
+for i, want in ipairs({
+    { boards = 180, solution = "9,4,4", turns = 7, endless = 0 },
+    { boards = 200, solution = "9,6,1", turns = 8, endless = 0 },
+    { boards = 30, solution = "8,4", turns = 4, endless = 0 },
+}) do
+    local level = require("levels.wheels." .. i)
+    local boards, solutions, turns, endless = explore(level)
+    local list = {}
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    local got = ("boards %d, solution %s, turns %s, endless %d"):format(#boards, table.concat(list, " "), tostring(turns), endless)
+    assert(got == ("boards %d, solution %s, turns %d, endless %d"):format(want.boards, want.solution, want.turns, want.endless), level.name .. ": " .. got)
+    assert(level.six and level.name:match("^[%a ]+$") and #level.name <= 20)
+    graph.place(level, graph.start(level))
+    local at, rims = {}, {}
+    for _, pos in pairs(level.nodes) do at[#at + 1] = pos end
+    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = thing.pos end end
+    for a, pos in ipairs(at) do
+        assert((pos[1] + pos[2]) % 2 == 0, level.name .. " has something between the triangles")
+        for b = 1, a - 1 do assert(pos[1] ~= at[b][1] or pos[2] ~= at[b][2], level.name .. " has two things in one place") end
+    end
+    for _, w in ipairs(level.wheels) do for k = 1, 6 do rims[table.concat(graph.rim(w, k), ",")] = w end end
+    for _, w in ipairs(level.wheels) do
+        for _, r in ipairs(w.runes) do
+            local pos, rim = level.nodes[r.node], graph.rim(w, r.place)
+            assert(pos[1] == rim[1] and pos[2] == rim[2], level.name .. " has " .. r.node .. " off its wheel")
+            rims[table.concat(rim, ",")] = nil
+        end
+    end
+    for _, pos in pairs(level.nodes) do assert(not rims[table.concat(pos, ",")], level.name .. " has a rune in a wheel's way") end
+end
+assert(graph.swing(9, 2) == 6 and graph.swing(9, 7) == 9 and graph.swing(5, 4) == 7)
 
 -- The fewest turns that open each room, and how many boards a player can reach up to then.
 local THIRD = {

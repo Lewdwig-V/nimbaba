@@ -132,6 +132,7 @@ function graph.live(level)
     for _, p in ipairs(level.pivots) do live[p.from] = true end
     for _, s in ipairs(level.sliders or {}) do live[s.node] = true end
     for _, w in ipairs(level.wheels or {}) do for _, r in ipairs(w.runes) do live[r.node] = true end end
+    for _, e in ipairs(level.eyes or {}) do live[e.from] = true end
     local grew
     repeat
         grew = false
@@ -162,6 +163,11 @@ function graph.look(level, dirs)
     for _, s in ipairs(level.sliders or {}) do
         local o = options[s.node]
         if s.dir then o[#o + 1] = graph.beam(level, level.nodes[s.node], s.dir) end
+    end
+    -- An eye is an arrow that never moves, and sees whatever comes past.
+    for _, e in ipairs(level.eyes or {}) do
+        local o = options[e.from]
+        o[#o + 1] = graph.beam(level, level.nodes[e.from], e.dir)
     end
     -- One that rides a wheel can bring several, and they swing with it.
     for i, w in ipairs(level.wheels or {}) do

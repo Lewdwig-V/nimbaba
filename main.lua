@@ -333,6 +333,8 @@ local function enterRoom(i, room, resume)
     local first = level.sliders and level.nodes[level.sliders[1].node] or level.wheels and level.wheels[1].pos
     cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
     touch.page(cursor)
+    -- All of a wheel, where there is one.
+    if level.wheels then touch.goal = touch.clamp(W / 2 - (cursor[1] + 0.5) * TILE, H / 2 - (cursor[2] + 0.5) * touch.tall) end
     touch.place(touch.goal)
     touch.goal, touch.click, touch.out, touch.back, touch.stay, touch.close, touch.wide = nil, nil, 0, 0, nil, nil, nil
     touch.place(touch.at)
@@ -1325,6 +1327,10 @@ end
 function touch.toRim(mx, my)
     local vx, vy, scale = viewport()
     local best, found = math.huge, nil
+    -- What turns under the pointer goes first.
+    local tx, ty = tileAt(mx, my)
+    if wheel.at(tx, ty) then return false end
+    for _, p in ipairs(level.pivots) do if p.pos[1] == tx and p.pos[2] == ty then return false end end
     for _, altar in ipairs(level.altars) do
         local x, y = touch.rim(altar)
         if x and math.max(math.abs(vx + x * scale - mx), math.abs(vy + y * scale - my)) < math.max(10 * scale, touching and touch.NEAR or 0) then
@@ -2580,6 +2586,17 @@ local function drawRoom()
         table.insert(tiles, rides[b[2]] or level.nodes[b[2]])
         if late ~= true then drawBridge(tiles, tint(look.grey, b[1], b[2]), 13) end
         if changing(b[1]) or tonumber(late) then table.insert(pulses, { tiles, late or phase, 20, 12 }) end
+    end
+    for _, e in ipairs(level.eyes or {}) do
+        local pos, target = level.nodes[e.from], graph.beam(level, level.nodes[e.from], e.dir)
+        if target then
+            local tiles = { pos, rides[target] or level.nodes[target] }
+            drawBridge(tiles, tint(look.grey, e.from, target), 13)
+            if changing(e.from) then table.insert(pulses, { tiles, phase, 20, 12 }) end
+        else
+            local x, y = center(pos)
+            drawStub(x, y, 9, 17, e.dir, graph.reach(level, pos, e.dir), look.grey)
+        end
     end
     frame = moving
     for i, altar in ipairs(level.altars) do

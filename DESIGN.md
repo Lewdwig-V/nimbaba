@@ -141,11 +141,11 @@ Eight rooms introduce the rules. The rest add no new ones: they reinforce what p
 
 | Room | Idea |
 |---|---|
-| 1. First Light | Turn a pivot; matching runes cancel |
-| 2. Second Light | Ring and dot make a diamond |
-| 3. Two Doors | Every altar must be emptied, and the unfinished side can be the left one. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
-| 4. Twin Echoes | All three make a diamond with a dot |
-| 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
+| 1. First Light | Turn a pivot; matching runes cancel. Twice, mirrored, so that one lucky click is not enough |
+| 2. Second Light | Ring and dot make a diamond. Twice as well |
+| 3. Two Doors | The unfinished side can be the left one, and two altars can want different things: a dot, which is rings and nothing else, and a diamond. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
+| 4. Twin Echoes | All three make a diamond with a dot, and the diamond has to be made first. The first room that chance won't open: one altar, which stays shut until all four pivots are right |
+| 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A short chain, before Relay's long one |
 | 6. Relay | Build one rune to make another, through a longer chain |
 | 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
 | 8. Loose End | Aiming at nothing is useful |
@@ -293,6 +293,8 @@ Every new room answers these before it goes in:
 | Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
+
+**Show an idea where it can't be missed, then ask for it where chance won't do.** A tester won the first rooms of World 1 by clicking at random and learned nothing, and then Relay asked for everything at once. With one or two pivots chance always wins, so the first rooms show each idea twice, and Rooms 4 and 5 have four pivots and a single altar. Two altars resist less than they seem to: each can be solved on its own.
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
 

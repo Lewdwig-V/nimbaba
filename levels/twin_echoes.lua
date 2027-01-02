@@ -1,30 +1,34 @@
--- Positions are {column, row} from 0. Bridges run from a node to one of its options.
+-- Teaches that a ring, a dot and a diamond make a diamond with a dot. The first room that clicking at random won't open:
+-- there is one altar, and it stays shut until all four pivots are right. T has to be made a diamond first, as in
+-- Second Light. One solution in 81 states.
 -- The locked left graph mirrors the solved right graph.
 return {
     name = "Twin Echoes",
-    w = 13,
-    h = 8,
-    sign = { 3, 3 },
-    altars = { { pos = { 6, 2 }, inputs = { "L3", "R3" } } },
+    tile = 16,
+    w = 19,
+    h = 12,
+    altars = { { pos = { 6, 4 }, inputs = { "L3", "R3" } } },
     nodes = {
-        L3 = { 3, 2 }, L2 = { 1, 4 }, L1 = { 3, 6 }, L0 = { 5, 4 },
-        R3 = { 9, 2 }, R2 = { 11, 4 }, R1 = { 9, 6 }, R0 = { 7, 4 },
+        L3 = { 3, 4 }, L2 = { 1, 6 }, L1 = { 3, 8 }, L0 = { 5, 6 },
+        R3 = { 9, 4 }, A = { 5, 1 }, B = { 12, 2 }, C = { 12, 8 }, D = { 7, 8 }, E = { 9, 10 },
+        T = { 16, 4 }, T0 = { 16, 2 }, U = { 18, 7 }, V = { 16, 10 },
     },
     bridges = {
         { "L3", "L0" },
         { "L3", "L1" },
-        { "L3", "L2", via = { { 1, 2 } } },
+        { "L3", "L2", via = { { 1, 4 } } },
         { "L2", "L1" },
-        { "L2", "L0", via = { { 1, 7 }, { 5, 7 } } },
+        { "L2", "L0", via = { { 1, 10 }, { 5, 10 } } },
         { "L1", "L0" },
-        { "R3", "R0" },
-        { "R2", "R1" },
-        { "R2", "R0", via = { { 11, 7 }, { 7, 7 } } },
-        { "R1", "R0" },
+        { "E", "D", via = { { 7, 10 } } },
+        { "T", "T0" },
+        { "V", "U", via = { { 18, 10 } } },
     },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "R3", pos = { 9, 4 }, dir = 4 },
-        { from = "R3", pos = { 11, 2 }, dir = 1 },
+        { from = "R3", pos = { 12, 4 }, dir = 1 },
+        { from = "R3", pos = { 9, 8 }, dir = 4 },
+        { from = "R3", pos = { 9, 1 }, dir = 1 },
+        { from = "T", pos = { 16, 7 }, dir = 2 },
     },
 }

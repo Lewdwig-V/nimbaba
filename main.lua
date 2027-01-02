@@ -49,6 +49,10 @@ local LOOK = {
         dark = { 0.05, 0.02, 0.085 }, grey = { 0.38, 0.32, 0.5 }, sign = { 0.66, 0.58, 0.78 }, paint = { 0.23, 0.16, 0.34 },
         floor = { 0.19, 0.12, 0.29 }, marks = { -1, 1, 0, 0, 1, -1 }, -- a tick
     },
+    [5] = {
+        dark = { 0.06, 0.036, 0.01 }, grey = { 0.43, 0.37, 0.29 }, sign = { 0.76, 0.64, 0.46 }, paint = { 0.3, 0.21, 0.1 },
+        floor = { 0.25, 0.17, 0.08 }, marks = { 0, 0, -2, 0, 2, 0, -1, -2, 1, -2, -1, 2, 1, 2 }, -- a wheel
+    },
     -- The secret rooms, which have cracks and teeth instead of marks.
     secret = {
         dark = { 0.075, 0, 0.015 }, grey = { 0.49, 0.32, 0.32 }, sign = { 0.9, 0.58, 0.5 }, paint = { 0.35, 0.1, 0.11 },
@@ -324,7 +328,7 @@ end
 -- resume: go back to the room as it was left.
 local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
-    look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or world]
+    look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or level.six and 5 or world]
     teeth = nil
     TILE = level.six and 8 or level.tile or 24
     touch.tall = level.six and 14 or TILE -- as near as pixels get to triangles with equal sides

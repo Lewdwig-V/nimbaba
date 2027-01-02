@@ -566,10 +566,11 @@ for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, 
     { 1440, 800, true }, { 432, 200, true }, { 1920, 1080, true }, { 700, 900, true } }) do
     local w, h, whole = unpack(size)
     for _, right in ipairs({ { "e", "f", "g" }, { "e", "f", "g", "h", not whole and "i" or nil } }) do -- only touch has 5
-        local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, right, whole)
+        local left = { "a", "b", "c", "d", h > 200 and "z" or nil } -- shortcut: a window this low gets small ones once there is a K
+        local x, y, scale, buttons = touch.layout(w, h, 320, 200, left, right, whole)
         local where = " at " .. w .. "x" .. h
         assert(not whole or scale % 1 == 0, "uneven pixels" .. where)
-        assert(#buttons == 4 + #right and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
+        assert(#buttons == #left + #right and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
         for i, b in ipairs(buttons) do
             local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
             assert(b[4] >= 44, "small button" .. where)

@@ -319,7 +319,7 @@ local function enterRoom(i, room, resume)
     cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
     touch.page(cursor)
     touch.place(touch.goal)
-    touch.goal, touch.click = nil, nil
+    touch.goal, touch.click, touch.lore = nil, nil, nil
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
@@ -1063,6 +1063,7 @@ end
 
 -- Playing on moves the controls out of the way, if they cover part of the room.
 local function hideControls()
+    if OY + level.h * TILE > touch.LORE then touch.lore = nil end
     if OY + level.h * TILE > CONTROLS_Y - 17 then helpUntil = math.min(helpUntil, time) end
 end
 
@@ -1110,6 +1111,12 @@ function love.keypressed(key, _, again)
         if secret() then return enterRoom(roomIndex, nil, true) end
         kept[world] = { board(), history, future, roomIndex }
         return enterRoom(roomIndex, rooms.secret or rooms.secrets[level.paint.way])
+    end
+    if key == "/" or key == "?" then
+        -- shortcut: a keyboard where neither is a key of its own has only the button, upgrade if anyone misses it
+        helpUntil = 0
+        touch.lore = not touch.lore and touch.known() or nil
+        return sound.play("click")
     end
     if not MOVES[key] and not ACTIONS[key] and not (stepping() and (key == "c" or key == "v")) then
         if not isSystemKey(key) then helpUntil = time + HELP_TIME end
@@ -1168,7 +1175,7 @@ function viewport()
         table.insert(right, 1, "c")
         table.insert(right, 2, "v")
     end
-    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", (finished or next(unlocked) or knows()) and "k" or nil }, right, not fill)
+    local x, y, scale, buttons = touch.layout(ww, wh, W, H, { "z", "x", "r", "/", (finished or next(unlocked) or knows()) and "k" or nil }, right, not fill)
     -- Its place stays empty where K does nothing, so that the others don't move from under a finger.
     for i, b in ipairs(buttons) do if b[1] == "k" and not knows() then table.remove(buttons, i) break end end
     -- Zoomed in, the game still covers all the space it had.
@@ -1576,6 +1583,17 @@ end
 
 -- Small shapes are fixed bitmaps, because the wobble would make them unreadable.
 local ICON = {
+    lore = { -- a rune, looking at two others
+        "...###...",
+        "...###...",
+        "...###...",
+        "...#.#...",
+        "..#...#..",
+        ".#.....#.",
+        "###...###",
+        "#.#...#.#",
+        "###...###",
+    },
     Q = { ".###.", "#...#", "#.#.#", "#..#.", ".##.#" },
     E = { "#####", "#....", "####.", "#....", "#####" },
     Z = { "#####", "...#.", "..#..", ".#...", "#####" },
@@ -1997,6 +2015,48 @@ local function drawControls()
         drawKey(nil, 281, y + 6)
         drawLetter("K", 277, y + 1, 1, 1)
     end
+end
+
+-- How each rune is made: it looks at all the smaller ones. Only for runes that the player has met, and only what World 1's
+-- grey examples say, so that the exceptions are still for the player to find.
+touch.LORE = 132 -- where the panel starts
+function touch.known()
+    local most = 1
+    for name in pairs(level.nodes) do most = math.max(most, shown[name] or 0) end -- some are made before a room shows them
+    for i = 1, math.max(SWITCHBOARD.count()[1].reach, world == 1 and roomIndex or 1) do
+        for _, value in pairs((graph.evaluate(WORLDS[1].rooms[i], graph.start(WORLDS[1].rooms[i])))) do most = math.max(most, value) end
+    end
+    return math.min(most, 4) -- shortcut: no room for the crown, upgrade with World 5's boss
+end
+
+function touch.drawLore()
+    local most, moving, wide = touch.lore, frame, 22
+    if not most or won and won ~= IRIS then return end
+    frame = 0 -- these never change
+    love.graphics.setColor(look.dark)
+    love.graphics.rectangle("fill", 8, touch.LORE, 304, 66)
+    stroke({ 8, touch.LORE, 312, touch.LORE, 312, 198, 8, 198, 8, touch.LORE }, look.grey, 1)
+    local function rune(value, x, y)
+        if value == 0 then return drawRing(x, y, look.grey) end
+        for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(value, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+    end
+    local function tile(x, y) return { (x - OX) / TILE - 0.5, (y - OY) / TILE - 0.5 } end
+    local used = 0
+    for value = 0, most do used = used + math.max(1, value) * wide end
+    local gap = (304 - used) / (most + 2)
+    local left = 8 + gap
+    for value = 0, most do
+        local across = math.max(1, value) * wide
+        local x = math.floor(left + across / 2)
+        rune(value, x, 146)
+        for seen = 0, value - 1 do
+            local to = math.floor(left + (seen + 0.5) * wide)
+            drawBridge({ tile(x + (to - x) / 4, 157), tile(to, 186) }, look.grey, 11)
+            rune(seen, to, 186)
+        end
+        left = left + across + gap
+    end
+    frame = moving
 end
 
 local function drawFrame(x, y, slide, color)
@@ -2537,6 +2597,8 @@ local function drawButtons(buttons)
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then
             drawBomb(0, 0)
+        elseif name == "/" then
+            drawIcon("lore", 0, 0, WHITE)
         else
             drawLetter("K", -4, -5, 1, 1, full and not held and { 0, 0, 0 } or nil)
         end
@@ -2613,6 +2675,7 @@ function love.draw()
         touch.dx, touch.dy = 0, 0
         touch.drawRim()
         drawControls()
+        touch.drawLore()
         drawIris()
         drawTitle()
         drawHold()

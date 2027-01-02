@@ -1038,7 +1038,8 @@ end
 -- Any key or click skips a name, or altars opening, and does nothing else.
 local function skipName()
     if OVERWORLD.recalling then
-        if OVERWORLD.recalling.at > 0.5 then OVERWORLD.forget() end -- the press that left the last room can come twice
+        -- Not while it is dark: the press that left the last room can come twice, and nobody has seen what they would skip.
+        if OVERWORLD.recalling.at > OVERWORLD.memory.DARK then OVERWORLD.forget() end
         return true
     end
     if entered >= TITLE then
@@ -2553,8 +2554,9 @@ function OVERWORLD.drawMemory()
     local r, memory = OVERWORLD.recalling, OVERWORLD.memory
     local s, one, shade = memory.state(r.n, r.at), memory.all[r.n], LOOK[math.ceil(r.n / 3)]
     local left, wide, mid, moving = 40, 240, 62, frame
-    frame = 0
     love.graphics.clear(0, 0, 0)
+    if s.on == 0 then return end
+    frame = 0
     love.graphics.setColor(shade.paint)
     for x = 0, wide, 20 do
         for y = -40, 40, 20 do

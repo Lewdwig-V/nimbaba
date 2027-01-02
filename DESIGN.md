@@ -637,7 +637,7 @@ If all five are in, something has to choose between them. What the player does s
 * **Left undone only within a room, never over a whole game.** An ending that is lost for good because of something in World 2 is mean to a player who never asked for it.
 * **Your Move comes first.** The Coronation's painting appears only once the player has seen it, so that nobody meets the joke before what it is about.
 * **Every ending can be seen again,** and seeing one never shuts out another. The save keeps which have been seen.
-* **The Coronation and Something There bring a K first,** like other secrets, so that nobody mistakes them for a win.
+* **The Coronation brings a K first,** like other secrets, so that nobody mistakes it for a win. At the True Altar, waiting is the choice, so there is no K.
 * **Both altars' rooms have to allow it.** The False Altar needs a board that leaves just a crown, and the True Altar one with every loose arrow on the same tile. Each room still has one solution.
 
 **To decide:** whether all five are worth building, as each needs its own finale, and whether the game shows that an ending is still to be found.

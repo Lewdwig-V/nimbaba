@@ -14,7 +14,8 @@
 // In a room with loops, a slide stops where it starts a ripple, as in the game.
 //
 // The kinds that start with "join" put such screens side by side, from the folder that SCREENS names, and tie them together.
-// That is how to get rooms that could not have fit onto one. The kinds that start with "far" grow from nothing, and are bigger
+// That is how to get rooms that could not have fit onto one. Rooms with loops come out too small, so let those grow: with GROW,
+// a folder of such rooms, the search starts from them. The kinds that start with "far" grow from nothing, and are bigger
 // than the screen, for World 4, but with few pieces. Neither has sliders. See also tools/big/find.rs.
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write;
@@ -428,15 +429,16 @@ fn goals(dy: &Dy) -> Vec<D> {
 }
 // Brings one piece where it belongs, going on after every ripple that stops it.
 fn bring(dy: &Dy, np: usize, mut s: usize, p: usize, to: u8) -> Option<usize> {
+    // the shorter way round, and no turning back, or an endless ripple on that side would have it go to and fro for ever
+    let on = p < np && round(dy.st[s].d[p], to) <= 4;
     while dy.st[s].d[p] != to && !dy.win[s] {
         let at = dy.st[s].d[p] as i32;
         let m = dy.tr[s].iter().filter(|m| m.p as usize == p && m.b >= 0);
         let m = if p < np && dy.tr[s].iter().any(|m| m.p as usize == p && m.to == to) {
             m.filter(|m| m.to == to).next()
         } else if p < np {
-            // the shorter way round
-            let (from, go) = (at as u8, round(at as u8, to) <= 4);
-            m.min_by_key(|m| if go { round(from, m.to) } else { round(m.to, from) })
+            let far = |a: u8, b: u8| if on { round(a, b) } else { round(b, a) };
+            m.filter(|m| far(at as u8, m.to) <= far(at as u8, to)).min_by_key(|m| far(at as u8, m.to))
         } else {
             m.filter(|m| (m.to as i32 - at).signum() == (to as i32 - at).signum() && (m.to as i32 - at).abs() <= (to as i32 - at).abs())
                 .max_by_key(|m| (m.to as i32 - at).abs())
@@ -712,6 +714,7 @@ struct Kind {
     cap: usize,
     big: Option<Far>,
     screens: Arc<Vec<(Rm, D)>>, // to join up, each with its solution
+    grow: Arc<Vec<(Rm, D)>>,    // or rooms to start from instead
 }
 // What a room bigger than the screen should be like.
 #[derive(Clone)]
@@ -784,7 +787,7 @@ fn kind(k: &str) -> Kind {
     let mk = |f: &str, loops, free, np, sl: &[(bool, usize, usize)], far, luck| {
         let mut base = frame(f);
         base.loops = loops;
-        Kind { base, reach: vec![], free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000, big: None, screens: Default::default() }
+        Kind { base, reach: vec![], free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000, big: None, screens: Default::default(), grow: Default::default() }
     };
     let far = |f: &str, loops, free, np, turns, luck, hush, knot, trips| {
         Kind { big: Some(Far { pieces: 0, hush, knot, rune: 0, trips }), once: if loops { 0. } else { 1. }, ..mk(f, loops, free, np, &[], turns, luck) }
@@ -798,10 +801,16 @@ fn kind(k: &str) -> Kind {
         k.cap = 6000;
         k.far += reach.iter().filter(|&&r| r == 2).count() as i32; // those take more presses
         k.free = (8, if f == "joinfour" { 48 } else { 42 });
-        let from = std::env::var("SCREENS").expect("SCREENS has to name a folder of screens");
-        let mut files: Vec<_> = std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path().to_str().unwrap().to_string()).collect();
-        files.sort();
-        k.screens = Arc::new(files.iter().filter_map(|f| screen(f)).filter(|s| loops || !s.0.loops).collect());
+        let all = |from: String| {
+            let mut files: Vec<_> = std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path().to_str().unwrap().to_string()).collect();
+            files.sort();
+            files.iter().filter_map(|f| screen(f)).filter(|s| loops || !s.0.loops).collect::<Vec<_>>()
+        };
+        k.screens = Arc::new(all(std::env::var("SCREENS").expect("SCREENS has to name a folder of screens")));
+        if let Ok(from) = std::env::var("GROW") {
+            let like = |r: &Rm| (r.w, r.h, r.loops, r.p.len()) == (k.base.w, k.base.h, loops, k.np);
+            k.grow = Arc::new(all(from).into_iter().filter(|s| like(&s.0)).collect());
+        }
         k
     };
     let hush = |mut k: Kind| {
@@ -1451,6 +1460,9 @@ fn across(r: &mut Rm, g: &mut Rng) {
     }
 }
 fn create(k: &Kind, g: &mut Rng) -> Rm {
+    if !k.grow.is_empty() {
+        return k.grow[g.b(k.grow.len())].0.clone();
+    }
     if !k.screens.is_empty() {
         // one that can't be drawn at all gives the search nothing to climb, so go on until one can
         loop {
@@ -1563,7 +1575,15 @@ fn mutate(r0: &Rm, k: &Kind, g: &mut Rng) -> Rm {
                     }
                 }
             }
-            18 if still - r.lock < k.free.1 && still < N - 1 => add_node(&mut r, g),
+            18 if still - r.lock < k.free.1 && still < N - 1 => {
+                add_node(&mut r, g);
+                // one that nothing looks at is no use to a room that has to get bigger
+                if !k.screens.is_empty() && g.b(3) > 0 {
+                    let (i, a, b) = (r.still() - 1, owner(&r, g), g.b(r.still()));
+                    if a != i { r.e.push(Ar { a, b: i, k: g.b(5) as u8, v: vec![] }) }
+                    if b != i && g.b(2) > 0 { r.e.push(Ar { a: i, b, k: g.b(5) as u8, v: vec![] }) }
+                }
+            }
             19 if still - r.lock > k.free.0 => {
                 let i = r.lock + g.b(still - r.lock);
                 if !r.e[..r.elock].iter().any(|e| e.a == i || e.b == i) {
@@ -1654,7 +1674,7 @@ fn search(k: &Kind, seed: u64, secs: f64, shared: &Mutex<Vec<(f64, Rm)>>) -> (f6
         } else {
             None
         };
-        let (mut t, tries) = if old.is_some() { (2., 5000) } else if k.big.is_some() { (if k.screens.is_empty() { 4. } else { 2.5 }, 8000) } else { (4., 25000) };
+        let (mut t, tries) = if old.is_some() { (2., 5000) } else if k.big.is_some() { (if !k.grow.is_empty() { 1. } else if k.screens.is_empty() { 4. } else { 2.5 }, 8000) } else { (4., 25000) };
         let mut r = old.unwrap_or_else(|| create(k, &mut g));
         let (mut c, _) = judge(&r, k, &mut g, 0.);
         let mut here: (f64, Option<Rm>) = (1e9, None);

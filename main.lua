@@ -378,6 +378,15 @@ function SWITCHBOARD.picked()
     return w, n, n <= SWITCHBOARD.progress[w].reach
 end
 
+-- Whether K works in that room, for a secret that the player has found there. In the first world it works in every room.
+function SWITCHBOARD.bites(w, n)
+    local all = WORLDS[w].rooms
+    local room = all[n]
+    if all.secret then return room and finished end
+    local found = room and room.paint and all.secrets and all.secrets[room.paint.way]
+    return found and (named(unlocked[w], found) or named(beaten[w], found))
+end
+
 function SWITCHBOARD.enter()
     SWITCHBOARD.progress = SWITCHBOARD.count()
     -- There is nothing to point at for a world that isn't open, or the switchboard would give it away.
@@ -1929,7 +1938,7 @@ local function drawControls()
     drawIcon("undo", undo + 14, y + 6, WHITE, true)
 
     drawKey("R", 243, y - 7)
-    drawIcon(leadsOut() and "globe" or "reset", 257, y - 7, WHITE)
+    OVERWORLD.drawWay(257, y - 7, WHITE, true)
     drawKey("M", 243, y + 6)
     drawIcon("speaker", 257, y + 6, WHITE)
 
@@ -2109,13 +2118,14 @@ end
 
 -- A round mouth, with teeth like those of the secret rooms, around a number.
 -- shortcut: 8 would show the crown before its time, upgrade if a world ever has that many secrets
-function SWITCHBOARD.drawMaw(x, y, met)
+-- red: whether the teeth are.
+function SWITCHBOARD.drawMaw(x, y, red)
     for dx = -22, 22 do
         for dy = -22, 22 do
             local far, turn = math.sqrt(dx * dx + dy * dy), (math.atan2(dy, dx) / math.pi / 2 + 0.52) * 11
             local long = (5 + fixed(math.floor(turn) % 11 + 3) * 3.5) * (1 - math.abs(turn % 1 * 2 - 1))
             if far < 22.5 and far > 19 - long then
-                love.graphics.setColor(far > 19 and look.paint or met and LOOK.secret.teeth or look.grey)
+                love.graphics.setColor(far > 19 and look.paint or red and LOOK.secret.teeth or look.grey)
                 love.graphics.rectangle("fill", x + dx, y + dy, 1, 1)
             end
         end
@@ -2138,7 +2148,7 @@ function SWITCHBOARD.draw()
     drawTally(#WORLDS[w].rooms, 109, 8, 2, nil, function(i) return i == n and WHITE or i <= mine.done and look.sign or look.grey end)
     frame = moving -- the number can change, and wobbles like a rune that can
     local x, y = center(level.maw)
-    SWITCHBOARD.drawMaw(x, y, mine.met)
+    SWITCHBOARD.drawMaw(x, y, SWITCHBOARD.bites(w, n))
     frame = 0
     if n <= #WORLDS[w].rooms then
         local color = time - level.since < 0.3 and WHITE or look.sign
@@ -2426,6 +2436,17 @@ local function drawHold()
     love.graphics.arc("fill", x, y, 10, top, top + 2 * math.pi * escHeld / RESET_TIME, 32)
 end
 
+-- What R does. Back from the overworld, it has the rune and the shade of the world it goes to, as on that world's altar.
+-- shortcut: a square would fill the whole button, upgrade for World 4
+function OVERWORLD.drawWay(x, y, color, plain)
+    if level ~= OVERWORLD then return drawIcon(leadsOut() and "globe" or "reset", x, y, color) end
+    if not plain then
+        love.graphics.setColor(LOOK[world].paint)
+        love.graphics.rectangle("fill", x - 7, y - 7, 15, 15)
+    end
+    for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(world, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+end
+
 -- Buttons for fingers and mice, in the margins and never in the game's own picture.
 local function drawButtons(buttons)
     local dpi = love.graphics.getDPIScale()
@@ -2463,7 +2484,7 @@ local function drawButtons(buttons)
         elseif name == "v" then
             drawIcon("step", 0, 0, full and not held and { 0, 0, 0 } or steps and step or DIM)
         elseif name == "r" then
-            drawIcon(leadsOut() and "globe" or "reset", 0, 0, full and not held and { 0, 0, 0 } or (leadsOut() or not OVERWORLD.untouched()) and WHITE or DIM)
+            OVERWORLD.drawWay(0, 0, full and not held and { 0, 0, 0 } or (leadsOut() or not OVERWORLD.untouched()) and WHITE or DIM, held)
         elseif name == "m" then
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then

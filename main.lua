@@ -410,10 +410,8 @@ local function enterWorld(w, n)
     if w == 1 and roomIndex == 1 and not finished then helpUntil = time + CONTROLS_TIME end -- its pivot is a player's first
 end
 
--- Whether R leads to the overworld, or back from it. It does where there is nothing to reset.
-local function leadsOut()
-    if level == OVERWORLD or level == SWITCHBOARD then return true end
-    if not saving or level == rooms.secret then return false end
+-- Whether there is nothing to reset.
+function OVERWORLD.untouched()
     if coming[1] then return false end
     for i, at in ipairs(graph.start(level)) do if dirs[i] ~= at then return false end end
     -- A loop can rest in other shapes than it started with, although every arrow is back.
@@ -421,6 +419,24 @@ local function leadsOut()
         for name in pairs(level.nodes) do if shown[name] ~= home.shown[name] then return false end end
     end
     return true
+end
+
+-- Whether R leads to the overworld, or back from it. It does where there is nothing to reset, once the player has got far
+-- enough in the first world.
+-- early: an older save can have been in later worlds without having got that far.
+local function leadsOut()
+    if level == OVERWORLD or level == SWITCHBOARD then return true end
+    if not saving or level == rooms.secret then return false end
+    if world == 1 and roomIndex < OVERWORLD.from and not OVERWORLD.early and not next(OVERWORLD.seen) then return false end
+    return OVERWORLD.untouched()
+end
+
+-- The way to the overworld blinks for a while when it is new. Only the time that it can be seen counts, as the first turn
+-- makes it a reset again.
+function OVERWORLD.beckons() return (OVERWORLD.shone or 0) < 6 and not next(OVERWORLD.seen) and leadsOut() end
+
+function OVERWORLD.beckon(dt)
+    if entered >= TITLE + IRIS_TIME and not won and OVERWORLD.beckons() then OVERWORLD.shone = (OVERWORLD.shone or 0) + dt end
 end
 
 -- Whether K does something here: in the whole first world once it is beaten, and later in the room where a secret was
@@ -446,18 +462,18 @@ OVERWORLD.seen = {}
 
 function OVERWORLD.save() love.filesystem.write("world", save.packWhere(OVERWORLD.last, OVERWORLD.seen)) end
 
--- Altars that have opened since the player was last here open in front of them, one after the other. First the runes of a
+-- Altars that have opened since the player was last here open in front of them, one after the other: the first world's,
+-- the switchboard's, then those of later worlds. First the runes of a
 -- new part appear, each as the pulses on its arrows reach it.
 -- show: the steps to come. hidden: by rune, true until its step comes, and then how far its pulses have got.
 function OVERWORLD.prepare()
     local show = {}
     OVERWORLD.hidden = {}
-    for i = 0, #OVERWORLD.altars - 1 do
-        local altar = OVERWORLD.altars[i == 0 and #OVERWORLD.altars or i]
+    for i = 1, #OVERWORLD.altars do
+        local altar = OVERWORLD.altars[i == 1 and 1 or i == 2 and #OVERWORLD.altars or i - 1]
         local part = OVERWORLD.parts[altar.world] or { grows = {}, bridges = {} }
-        -- The first world has nothing to grow: it was always there.
-        if not altar.shut and not OVERWORLD.seen[altar.world or 0] and (part.grows[1] or not altar.world) then
-            altar.shut, altar.hidden = true, altar.world
+        if not altar.shut and not OVERWORLD.seen[altar.world or 0] then
+            altar.shut, altar.hidden = true, true
             for _, names in ipairs(part.grows) do
                 local far = 0
                 for _, name in ipairs(names) do
@@ -628,7 +644,7 @@ local function slideAtCursor(step)
     return true
 end
 
--- Open the game at a room, or without one in the overworld. The game's name comes first.
+-- Open the game at a room, or without one in the overworld, once the first world is beaten. The game's name comes first.
 local function start(i)
     if i then
         enterRoom(i)
@@ -642,14 +658,14 @@ end
 
 local function eraseSave()
     finished, beaten, unlocked, SWITCHBOARD.owed = nil, {}, {}, {}
-    OVERWORLD.seen, OVERWORLD.last = {}, nil
+    OVERWORLD.seen, OVERWORLD.last, OVERWORLD.early, OVERWORLD.shone = {}, nil, nil, nil
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
         for _, w in ipairs(WORLDS) do love.filesystem.write(w.file, save.pack(w.rooms[1].name)) end
         love.filesystem.write("world", "")
     end
-    start(not saving and 1 or nil)
+    start(1)
 end
 
 -- Fill the screen with a borderless window, or go back to an ordinary one. On Windows, LÖVE's own is exactly as big as
@@ -708,7 +724,7 @@ function love.load(args)
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
     love.keyboard.setKeyRepeat(true) -- a big room takes many steps to cross
-    local first, _ = not saving and 1 or nil
+    local first, _ = 1
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
@@ -720,10 +736,12 @@ function love.load(args)
         local last
         last, OVERWORLD.seen = save.unpackWhere(love.filesystem.read("world"))
         OVERWORLD.last = WORLDS[last or 0] and last
-        if WORLDS[last or 0] then
-            world, rooms = last, WORLDS[last].rooms
-            first = place(last)
-        end
+        -- The first world's altar was there from the start once, so older saves don't say that it has been seen.
+        if next(OVERWORLD.seen) then OVERWORLD.seen[1] = true end
+        for w = 2, #WORLDS do OVERWORLD.early = OVERWORLD.early or place(w) > 1 end
+        world = OVERWORLD.last or 1
+        rooms = WORLDS[world].rooms
+        first = place(world)
     end
     start(first)
 end
@@ -1021,8 +1039,9 @@ function love.keypressed(key, _, again)
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
     if won and won ~= IRIS and not (won < IRIS and (key == "z" or key == "c")) then return end
     if skipName() then return end
-    -- A way for testers to open every altar, with buttons that phones have too and that do nothing else here.
-    if level == OVERWORLD then
+    -- A way for testers to open every altar, with buttons that phones have too and that do no harm here. It works in
+    -- the very first room as well, where a new game can't get to the overworld yet.
+    if level == OVERWORLD or level == WORLDS[1].rooms[1] then
         level.code = ((level.code or "") .. key):sub(-10)
         if level.code == "zzxxzxzxmm" then
             level.code = nil
@@ -1076,7 +1095,7 @@ function love.keypressed(key, _, again)
         if level == OVERWORLD then return enterWorld(world) end
         if not secret() and level ~= SWITCHBOARD then kept[world] = { board(), history, future, roomIndex } end
         enterOverworld()
-    elseif key == "r" then
+    elseif key == "r" and not OVERWORLD.untouched() then
         remember()
         sound.play("clack")
         restore(home)
@@ -1122,6 +1141,7 @@ function touch.drag(dx, dy)
 end
 
 function touch.follow(dt)
+    OVERWORLD.beckon(dt)
     local goal = touch.goal
     if not goal then return end
     local left, at = math.exp(-dt * 5), touch.at
@@ -2441,7 +2461,7 @@ local function drawButtons(buttons)
         elseif name == "v" then
             drawIcon("step", 0, 0, full and not held and { 0, 0, 0 } or steps and step or DIM)
         elseif name == "r" then
-            drawIcon(leadsOut() and "globe" or "reset", 0, 0, WHITE)
+            drawIcon(leadsOut() and "globe" or "reset", 0, 0, (leadsOut() or not OVERWORLD.untouched()) and WHITE or DIM)
         elseif name == "m" then
             drawIcon(love.audio.getVolume() > 0 and "speaker" or "muted", 0, 0, WHITE)
         elseif name == "escape" then
@@ -2449,8 +2469,8 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1)
         end
-        local new = name == "k" and keyed and time - keyed < 6
-        if new and math.sin((time - keyed) * 4 * math.pi) > 0 then stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, ORANGE, 1) end
+        local new = name == "k" and keyed and time - keyed < 6 or name == "r" and level ~= OVERWORLD and OVERWORLD.beckons()
+        if new and math.sin((time - (name == "k" and keyed or 0)) * 4 * math.pi) > 0 then stroke({ -8, -8, 8, -8, 8, 8, -8, 8, -8, -8 }, ORANGE, 1) end
         if not touching and name ~= under and not steps and not out and not new then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)

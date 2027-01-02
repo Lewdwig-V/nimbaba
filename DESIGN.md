@@ -90,7 +90,7 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 
 Anything added later has to fit one of these views or replace it, not draw over it.
 
-**Loose arrows.** An arrow that hits nothing isn't counted at all, which is not the same as pointing at a $*0$. So it is a stub with no head, and it stays orange when its rune is pointed at. Drawn as a short arrow, it had its own designer thinking it pointed at a $*0$. That it can be *useful* is still for Loose End to teach.
+**Loose arrows.** An arrow that hits nothing isn't counted at all, which is not the same as pointing at a $*0$. So it is a stub with no head, and it stays orange when its rune is pointed at. Drawn as a short arrow, it had its own designer thinking it pointed at a $*0$. That it can be *useful* is still for Breather to teach.
 
 A short stub means that nothing is there and nothing can be. Where a slot crosses its way, dots lead on from the stub to the last stop in line, because a rune could slide into view there. There is still no head, since nothing counts yet. Watch for players who take the dots for a $*0$, which is a dotted ring.
 
@@ -130,7 +130,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Loose End, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Tug of War, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
 * **The first visit is the first cutscene.** World 1's altar, the switchboard's and then World 2's open on an empty floor. A player who never presses the globe sees all three when they beat World 1.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -149,9 +149,9 @@ Eight rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A short chain, before Relay's long one |
 | 6. Relay | Build one rune to make another, through a longer chain |
 | 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
-| 8. Loose End | Aiming at nothing is useful |
-| 9. Tug of War | Two altars share runes, so fixing one can break the other |
-| 10. Breather | A simpler chain, set off by aiming at nothing |
+| 8. Tug of War | Two altars share runes, so fixing one can break the other |
+| 9. Breather | Aiming at nothing is useful: here it sets off a simple chain |
+| 10. Loose End | The same in a longer chain. It came first, but playerbots found it three times as hard as Breather |
 | 11. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
 | 12. Tangle | Crossing lines, with one rune feeding both parts of the answer |
 | 13. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |

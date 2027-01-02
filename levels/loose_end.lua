@@ -1,4 +1,4 @@
--- Teaches that aiming at nothing is useful: A must stay a ring, and its arrow has to miss everything.
+-- Aiming at nothing again, as in Breather, but in a longer chain: A must stay a ring, and its arrow has to miss everything.
 -- B turns A's ring into a dot, E turns both into a diamond, and R also needs the ring at the far left.
 -- Found by tools/search.mjs: one solution in 729 states.
 return {

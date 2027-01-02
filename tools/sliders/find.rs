@@ -724,6 +724,7 @@ struct Far {
     knot: bool,   // a loop runs from one screen to another
     rune: u8,     // the biggest that an altar needs at the end, or 0 for any small one
     trips: usize, // pivots that an altar on another screen relies on, at the end
+    spider: bool, // the turn that wins is an eight-way pivot's, and its ripple runs out in many directions
 }
 // The runes and altars that are given. The live ones come last, and have no arrows yet.
 fn frame(name: &str) -> Rm {
@@ -790,7 +791,7 @@ fn kind(k: &str) -> Kind {
         Kind { base, reach: vec![], free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000, big: None, screens: Default::default(), grow: Default::default() }
     };
     let far = |f: &str, loops, free, np, turns, luck, hush, knot, trips| {
-        Kind { big: Some(Far { pieces: 0, hush, knot, rune: 0, trips }), once: if loops { 0. } else { 1. }, ..mk(f, loops, free, np, &[], turns, luck) }
+        Kind { big: Some(Far { pieces: 0, hush, knot, rune: 0, trips, spider: false }), once: if loops { 0. } else { 1. }, ..mk(f, loops, free, np, &[], turns, luck) }
     };
     let ring = (false, 2, 5);
     let rider = (true, 2, 5);
@@ -811,6 +812,10 @@ fn kind(k: &str) -> Kind {
             let like = |r: &Rm| (r.w, r.h, r.loops, r.p.len()) == (k.base.w, k.base.h, loops, k.np);
             k.grow = Arc::new(all(from).into_iter().filter(|s| like(&s.0)).collect());
         }
+        k
+    };
+    let spider = |mut k: Kind| {
+        k.big.as_mut().unwrap().spider = true;
         k
     };
     let hush = |mut k: Kind| {
@@ -858,6 +863,8 @@ fn kind(k: &str) -> Kind {
         "joineight" => join("joinwide", false, &[2, 1], 2, (14., 60.), 1),
         "joineighttall" => join("jointall", false, &[2, 1], 2, (14., 60.), 1),
         // a habit, and a mistake
+        "joinspider" => spider(join("joinwide", false, &[2, 1], 2, (14., 60.), 1)),
+        "joinspidertall" => spider(join("jointall", false, &[2, 1], 2, (14., 60.), 1)),
         "joinhush" => hush(join("joinwide", false, &[1, 1, 2, 0], 2, (80., 250.), 2)),
         "joinhushtall" => hush(join("jointall", false, &[1, 1, 2, 0], 2, (80., 250.), 2)),
         "joinsame" => Kind { same: true, ..join("joinwide", true, &[1, 1, 2], 4, (80., 300.), 1) },
@@ -1018,6 +1025,19 @@ fn farther(r: &Rm, big: &Far, sim: &Sim, dy: &Dy, g: &Brd, b: &Brd) -> f64 {
         }
         cost += 0.7 * (3 + big.trips).saturating_sub(most) as f64;
         cost += 1.5 * (if r.al.len() > 3 { 3usize } else { 2 }).saturating_sub(wide) as f64
+    }
+    if big.spider {
+        cost += dy.tr.iter().flatten().filter(|m| m.b >= 0 && dy.win[m.b as usize] && (m.p as usize) < np && r.p[m.p as usize].2 == 2).map(|m| {
+            let (from, mut ways, mut pages) = (r.n[r.p[m.p as usize].0], vec![], vec![]);
+            let ran: Vec<usize> = (0..n).filter(|&i| m.moved >> i & 1 > 0).collect();
+            for &i in &ran {
+                let d = (r.n[i].0 - from.0, r.n[i].1 - from.1);
+                if d != (0, 0) { ways.push((((d.1 as f64).atan2(d.0 as f64) / std::f64::consts::FRAC_PI_4).round() as i32).rem_euclid(8)) }
+                pages.push(on(i))
+            }
+            ways.sort(); ways.dedup(); pages.sort(); pages.dedup();
+            1.5 * 8usize.saturating_sub(ran.len()) as f64 + 2. * 4usize.saturating_sub(ways.len()) as f64 + 3. * 2usize.saturating_sub(pages.len()) as f64
+        }).fold(20., f64::min)
     }
     // what each altar relies on, at the end
     let (o, _) = looks(r, sim, &g.d);

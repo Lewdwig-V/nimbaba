@@ -405,6 +405,8 @@ Its ingredients, in this order, are two pivots that reach further:
 
 **It should feel like a Rube Goldberg machine.** World 4 teaches few new rules. What confuses players at first is losing their bearings: they have to keep a bigger picture in their head than the screen can show. So its teaching rooms teach where things are, not what they do.
 
+**When a ripple leaves the screen, the view draws back** until the whole room is in sight, and comes back a moment after it ends. It can't follow, because a ripple can leave in opposite directions at once. Players can't draw back by themselves: keeping the room in their head is the puzzle, and watching the machine run is the reward for it. Zooming in brings the view back early. The giant paintings fade meanwhile, or they would be seen whole, but what the player has lit stays.
+
 **One turn should send a ripple spidering out,** through many runes and over the edge. The chain reaction is the reward, so a room where little happens is a weak one, however clever.
 
 **It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
@@ -581,7 +583,6 @@ Left out:
 * **Two more bosses to compare:** Make Yourself Scarce, with a loop, and In Four Minds, four screens big. The last painting, the diamond with a dot, only has a place in In Four Minds so far.
 * **Secret, and mean:** Borrowed Time, Not That Way Either, No Good Deed and Two Steps Back.
 * **To watch for:** one trick returns in 8, 10, 12, 13 and 14: something that is right has to be spoiled, lend a rune, and come back. The judges would stop at four. And some rooms have an altar to themselves that one turn solves, which is an errand and not a puzzle.
-* **Not built:** in a room with loops, the view doesn't follow a ripple that leaves the screen.
 
 **The paintings in World 4** *(on trial)* are World 2's again, an altar with what opens it inside, but as big as the room. They lie behind the whole puzzle, so each screen shows a few dim strokes that mean nothing by themselves. A player who looks around finds that they have been inside the painting since the first second. So the belief that this world breaks is broken by something that was in plain sight.
 

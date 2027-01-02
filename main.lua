@@ -129,9 +129,21 @@ function touch.clamp(x, y)
     return { axis(x, level.w * TILE, W, 8), axis(y, level.h * TILE, H, 4) }
 end
 
+-- A ripple can run off the screen in several directions at once. So while one does, the view draws back until the whole room
+-- is in sight. touch.out is how far back it is, from 0 to 1, where it shows twice as much each way.
+-- shortcut: twice as much is the biggest room there is, four screens, upgrade if one is ever bigger
+touch.out = 0
+
 function touch.place(at)
     touch.at = at
-    OX, OY = math.floor(at[1]), math.floor(at[2])
+    OX = math.floor(at[1] + touch.out * (W - level.w * TILE / 2 - at[1]))
+    OY = math.floor(at[2] + touch.out * (H - level.h * TILE / 2 - at[2]))
+end
+
+-- Whether a tile is off the screen, when the view isn't drawn back.
+function touch.hides(pos)
+    local x, y = touch.at[1] + (pos[1] + 0.5) * TILE, touch.at[2] + (pos[2] + 0.5) * TILE
+    return x < 0 or x >= W or y < 0 or y >= H
 end
 
 -- Glide to the whole screen that a tile is on.
@@ -319,7 +331,8 @@ local function enterRoom(i, room, resume)
     cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
     touch.page(cursor)
     touch.place(touch.goal)
-    touch.goal, touch.click = nil, nil
+    touch.goal, touch.click, touch.out, touch.back, touch.stay, touch.close = nil, nil, 0, 0, nil, nil
+    touch.place(touch.at)
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
     phase, flow, strain = 0, 0, 0
@@ -884,6 +897,7 @@ function love.update(dt)
     end
 
     touch.follow(dt)
+    touch.drawBack(dt)
     wait = wait - dt
     if queue[1] and wait <= 0 then
         local cancelled = false
@@ -1118,20 +1132,21 @@ function viewport()
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
-    return math.floor((x + panX) * dpi) / dpi, math.floor((y + panY) * dpi) / dpi, scale * zoom, buttons
+    return math.floor((x + panX) * dpi) / dpi, math.floor((y + panY) * dpi) / dpi, scale * zoom / (1 + touch.out), buttons
 end
 
 -- The room tile under a window position, or nil outside the room.
 local function tileAt(mx, my)
     local vx, vy, scale = viewport()
     local px, py = (mx - vx) / scale, (my - vy) / scale
-    if px < 0 or py < 0 or px >= W or py >= H then return end -- what is there can't be seen
+    if px < 0 or py < 0 or px >= W * (1 + touch.out) or py >= H * (1 + touch.out) then return end -- what is there can't be seen
     local x, y = math.floor((px - OX) / TILE), math.floor((py - OY) / TILE)
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
 end
 
 -- Move the room with the pointer, by window units. Zoomed in, first the picture moves as far as it can.
 function touch.drag(dx, dy)
+    if touch.out > 0 then return end
     local _, _, scale = viewport()
     local x, y = panX, panY
     panX, panY = panX + dx, panY + dy
@@ -1152,9 +1167,33 @@ function touch.follow(dt)
     if zoom > 1 then followCursor() end
 end
 
+-- From when a ripple gets to something out of view until a moment after it ends, or after the altars have opened.
+-- A ripple can wait for ever, so zooming in brings the view back (touch.close) until the next one.
+function touch.drawBack(dt)
+    if not touch.big() or not level.pivots[1] then return end
+    local far = touch.stay
+    for _, change in ipairs(coming[1] and coming or { queue[1] }) do
+        far = far or touch.hides(level.altars[change[1]] and level.altars[change[1]].pos or level.nodes[change[1]])
+    end
+    if not coming[1] and not queue[1] then touch.close = nil end
+    if touch.close then far, touch.stay = nil, nil end
+    if far and (coming[1] or queue[1] or won and won < IRIS) then touch.stay = time + 1 end
+    if touch.stay and time > touch.stay then touch.stay = nil end
+    if touch.stay and zoom > 1 then
+        local left = math.max(0, 1 - dt * 8)
+        zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+    end
+    touch.back = math.max(0, math.min(1, touch.back + (touch.stay and dt or -dt) * 2.5))
+    local out = touch.back * touch.back * (3 - 2 * touch.back)
+    if out ~= touch.out then
+        touch.out = out
+        touch.place(touch.at)
+    end
+end
+
 -- Where the edge of the screen points to an open altar out of view, or nil.
 function touch.rim(altar)
-    if not touch.big() or altar.shut or level.show then return end
+    if not touch.big() or altar.shut or level.show or touch.out > 0 then return end
     local x, y = OX + (altar.pos[1] + 0.5) * TILE, OY + (altar.pos[2] + 0.5) * TILE
     if x >= 0 and x < W and y >= 0 and y < H then return end
     return math.max(7, math.min(W - 7, x)), math.max(7, math.min(H - 7, y)), x < 0 and 4 or x >= W and 2 or y < 0 and 1 or 3
@@ -1163,7 +1202,7 @@ end
 -- A win has to be seen, but the last turn can be far from any altar.
 function touch.toWin()
     if level == OVERWORLD then return end
-    for _, altar in ipairs(level.altars) do if not touch.rim(altar) then return end end
+    for _, altar in ipairs(level.altars) do if not touch.hides(altar.pos) then return end end
     touch.page(level.altars[1].pos)
 end
 
@@ -1208,6 +1247,11 @@ end
 -- Zoom by a factor, moving what was at ox, oy to nx, ny.
 local function zoomAt(ox, oy, nx, ny, factor)
     if level.show then return end -- it would follow the cursor, not what is opening
+    if touch.stay then
+        touch.close = factor > 1
+        return
+    end
+    if touch.close and zoom == 1 and factor < 1 then touch.close = nil end
     local vx, vy = viewport()
     local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
     zoom = zoom * grown
@@ -1997,6 +2041,7 @@ end
 -- sense together. If it's of several altars, each fills the screen that the real one is on.
 function touch.painting()
     local paint, room = level.paint, rooms.secrets and rooms.secrets[level.paint.way]
+    local unlit = 0.55 * (1 - touch.out) -- seen whole, it would give itself away
     local function between(a, b, k) return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k } end
     for i, value in ipairs(paint.runes or { 0 }) do
         local x, y, w, h = OX, OY, level.w * TILE, level.h * TILE
@@ -2005,7 +2050,7 @@ function touch.painting()
             x, y, w, h = x + math.floor(at[1] / 19) * 304, y + math.floor(at[2] / 12) * 192, 304, 192
         end
         local lit = room and hasUnlocked(room) or not paint.laps and not coming[1] and shown[i] == value
-        local color = between(look.dark, look.paint, lit and 1 or 0.55) -- always fainter than an arrow
+        local color = between(look.dark, look.paint, lit and 1 or unlit) -- always fainter than an arrow
         -- the lines run where tiles meet, because arrows run through the middle of them
         local l, t, r, b, cx, cy = x + 16, y + 16, x + w - 16, y + h - 16, x + w / 2, y + h / 2
         for _, d in ipairs({ { l, t, 1, 1 }, { r, t, -1, 1 }, { r, b, -1, -1 }, { l, b, 1, -1 } }) do
@@ -2020,7 +2065,7 @@ function touch.painting()
         for k = 1, paint.laps or 0 do
             local done = room and hasUnlocked(room) or laps() >= k
             local at = l + math.floor((r - l) / 80 + 0.5) * 16 * k
-            stroke(k < 5 and { at, t + 32, at, b - 32 } or { l + 16, b - 48, r - 16, t + 48 }, between(look.dark, look.paint, done and 1 or 0.55), 6)
+            stroke(k < 5 and { at, t + 32, at, b - 32 } or { l + 16, b - 48, r - 16, t + 48 }, between(look.dark, look.paint, done and 1 or unlit), 6)
         end
     end
 end
@@ -2535,13 +2580,26 @@ local function drawButtons(buttons)
 end
 
 function love.draw()
-    love.graphics.setCanvas(canvas)
+    -- Drawn back, the room has a canvas of its own, and the other, clear, is for what lies over it.
+    local wide = touch.out > 0
+    if wide and not touch.canvas then
+        touch.canvas = love.graphics.newCanvas(W * 2, H * 2, { dpiscale = 1 })
+        touch.canvas:setFilter("linear", "nearest") -- on a small phone it is less than life size
+    end
+    love.graphics.setCanvas(wide and touch.canvas or canvas)
     love.graphics.clear(look.dark)
     touch.dx, touch.dy = OX, OY
     drawFloor()
+    love.graphics.push()
+    love.graphics.translate(0, math.floor(H * touch.out)) -- the name stays in the corner
     drawSign()
+    love.graphics.pop()
     drawRoom()
     touch.dx, touch.dy = 0, 0
+    if wide then
+        love.graphics.setCanvas(canvas)
+        love.graphics.clear(0, 0, 0, 0)
+    end
     touch.drawRim()
     drawControls()
     drawIris()
@@ -2563,6 +2621,11 @@ function love.draw()
         drawTeeth(open)
         love.graphics.pop()
         love.graphics.setColor(1, 1, 1)
+    end
+    if wide then
+        local shows = 1 + touch.out
+        love.graphics.draw(touch.canvas, love.graphics.newQuad(0, 0, W * shows, H * shows, W * 2, H * 2), vx, vy, 0, scale, scale)
+        scale = scale * shows
     end
     love.graphics.draw(canvas, vx, vy, 0, scale, scale)
     drawButtons(buttons)

@@ -177,7 +177,7 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
 | 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
 | 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | None | When Worlds 3 and 4 are cleared |
-| Nimbaba | The rules bend, in rooms of nine screens that use everything before them | 5, and nothing else | When all ten secret rooms of Worlds 1 to 4 are beaten |
+| Nimbaba | The rules bend, in rooms of nine screens that use everything before them | 5, and nothing else | When all ten secret rooms of Worlds 1 to 4 are beaten, and World 5's eighth room is reached |
 
 **World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
@@ -188,9 +188,9 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | The rest of World 1 | World 2, and the other way round |
 | World 2, with World 1 beaten | World 1's secret |
 | World 3 | World 4, and the other way round |
-| World 5 | The secrets left over, which lead to World Nimbaba |
+| World 5 | The secrets left over and, from its eighth room, World Nimbaba |
 
-One gap is left: a player who has beaten World 1's secret and is stuck in World 2 only has World 2's own.
+Two gaps are left. A player who has beaten World 1's secret and is stuck in World 2 only has World 2's own. And one who has beaten all ten secrets has nowhere else to go in World 5's first seven rooms, so those must be gentle.
 
 Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
@@ -530,12 +530,12 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 #### What They Open
 
 * **The secret rooms are a world of their own:** 1, 2, 3 and 4 in the first four worlds and 5 in World Nimbaba, which makes 15. World 5 has none.
-* **World Nimbaba opens once all ten in Worlds 1 to 4 are beaten.** It doesn't wait for World 5, so it is the other way on for a player who is stuck there.
+* **World Nimbaba opens once all ten in Worlds 1 to 4 are beaten and the player has reached World 5's eighth room.** So its rooms can use wheels, which World 5 has to teach in its first seven, and it is still the other way on for a player who is stuck later in World 5.
 * **Beating its five rooms leads to the true ending.** They are the real final boss: nine screens each, three by three, mean, and using and subverting everything from Worlds 1 to 5, with Misère inverters and nim-multiplication as well.
 
 **Still open:**
 
-* **World Nimbaba can open before World 5 is done,** but is to use its wheels. Either its first rooms do without them, or it also waits until World 5 is half done, as World 2 does for World 1. The crown is World 5's boss's to show first, and multiplying can make one: a square times a diamond is a crown.
+* **The crown is World 5's boss's to show first,** but a player can be in World Nimbaba before that, and multiplying can make one: a square times a diamond is a crown.
 * **Nine screens are past the limit** of four that World 4 set, which was about what players can keep in their heads. Here that is the point, but the number of settings has to stay where the test can try them all: more wires, not more pivots. The view would have to draw back three times as far, which has to be legible on a phone.
 * **Misère may be the clue to the true ending.** It is the form of Nim where whoever moves last loses, and the True Altar is beaten by not making the last move.
 

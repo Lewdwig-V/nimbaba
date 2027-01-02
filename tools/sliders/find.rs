@@ -716,7 +716,7 @@ struct Kind {
 // What a room bigger than the screen should be like.
 #[derive(Clone)]
 struct Far {
-    pieces: usize, // at least, counting runes, pivots and altars: one screen has held 25
+    pieces: usize, // at least, counting runes, pivots and altars: one screen has held 30
     hush: bool,   // every pivot on the first screen starts right
     knot: bool,   // a loop runs from one screen to another
     rune: u8,     // the biggest that an altar needs at the end, or 0 for any small one
@@ -793,11 +793,11 @@ fn kind(k: &str) -> Kind {
     let rider = (true, 2, 5);
     let join = |f: &str, loops, reach: &[u8], turns, luck, trips| {
         let mut k = far(f, loops, (0, 0), reach.len(), turns, luck, false, loops, trips);
-        k.big.as_mut().unwrap().pieces = if f == "joinfour" { 44 } else { 30 };
+        k.big.as_mut().unwrap().pieces = if f == "joinfour" { 44 } else { 36 };
         k.reach = reach.to_vec();
         k.cap = 6000;
         k.far += reach.iter().filter(|&&r| r == 2).count() as i32; // those take more presses
-        k.free = (8, if f == "joinfour" { 48 } else { 30 });
+        k.free = (8, if f == "joinfour" { 48 } else { 42 });
         let from = std::env::var("SCREENS").expect("SCREENS has to name a folder of screens");
         let mut files: Vec<_> = std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path().to_str().unwrap().to_string()).collect();
         files.sort();
@@ -963,12 +963,18 @@ fn spread(r: &Rm, big: &Far, sim: &Sim) -> f64 {
     let mut could = [0u64; N];
     r.e.iter().for_each(|e| could[e.a] |= 1 << e.b);
     r.p.iter().zip(&sim.t[0]).for_each(|(v, t)| t.iter().filter(|&&x| x >= 0).for_each(|x| could[v.0] |= 1 << x));
-    let mut part = r.al.iter().flat_map(|a| &a.1).fold(0u64, |m, &i| m | 1 << i);
-    for _ in 0..n {
-        part = (0..n).filter(|&i| part >> i & 1 > 0).fold(part, |m, i| m | could[i])
+    // nor is an altar that no pivot can touch, or what only feeds that
+    let turns = r.p.iter().fold(0u64, |m, v| m | 1 << v.0);
+    let (mut part, mut dead) = (0u64, 0);
+    for a in &r.al {
+        let mut all = a.1.iter().fold(0u64, |m, &i| m | 1 << i);
+        for _ in 0..n {
+            all = (0..n).filter(|&i| all >> i & 1 > 0).fold(all, |m, i| m | could[i])
+        }
+        if all & turns > 0 { part |= all } else { dead += 1 }
     }
     let idle = n - part.count_ones() as usize;
-    let mut cost = 1.2 * idle as f64 + 2.5 * big.pieces.saturating_sub(n - idle + np + r.al.len()) as f64;
+    let mut cost = 1.2 * idle as f64 + 2.5 * big.pieces.saturating_sub(n - idle + np + r.al.len() - dead) as f64 + 6. * dead as f64;
     // the player starts at the first pivot, at the top left, and sees each together with its rune
     cost += 3. * (home != (0, 0)) as u8 as f64;
     cost += 2. * r.p.iter().filter(|v| page(v.1) != on(v.0)).count() as f64;
@@ -1776,7 +1782,7 @@ fn rank(path: &str) -> (f64, String) {
         r.p.len(), r.s.len(), dy.st.len(), dy.dist[0], g.len(), dy.endless, 100. * once(&dy, r.p.len(), 0, &g[0]), l[7], lk, faults(&r), all.join(" ")))
 }
 // Whether the same puzzle fits onto one screen: every arrow still sees what it saw, whichever way it is turned. It can't prove
-// that a room doesn't fit, only fail to do it. It manages every room that is on one screen, so it is good evidence.
+// that a room doesn't fit, only fail to do it. It misses some that do fit, so give it time.
 // out: a folder to write it to, as a screen to join to others, with nothing at its edges.
 fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
     let big = read(path);
@@ -1884,6 +1890,8 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
         });
     });
     let (left, mut r) = best.into_inner().unwrap();
+    // what is left is only untidy, which joining it will put right
+    let enough = if out.is_some() { 2.9 } else { enough };
     if let (Some(out), true) = (out, left <= enough) {
         for p in r.n.iter_mut().chain(r.p.iter_mut().map(|v| &mut v.1)).chain(r.al.iter_mut().map(|a| &mut a.0)) {
             *p = (p.0 + 1, p.1 + 1)

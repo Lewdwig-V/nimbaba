@@ -514,21 +514,21 @@ Ways to be sneaky with them:
 | 7. Been There Done That | Habit | Everything is right from the start but the runes. The wheel has to go all the way round, and it is full, so turning it looks like it changes nothing |
 | 8. Wrong Way Round | Habit | The same place, reached the other way round, leaves other runes in the loop |
 | 9. So Far So Good | Habit | An altar that looks finished has to be broken |
-| 10. The Bigger They Are | Habit | A wheel as big as the room, with its middle near where the four screens meet |
+| 10. The Bigger They Are | Habit | A wheel as big as the room, with its middle near where the four screens meet. Its arrows can close a loop from one screen to another, so the right setting can stay shut |
 | 11. Cross Purposes | Mix | Two wheels cross, and each is in the other's way, so the order matters |
 | 12. Round The Bend | Mix | Two wheels, and one carries a loop |
 | 13. Wheels Within Wheels | Mix | A wheel with a loop, inside one as big as the room |
 | 14. The Wheels Came Off | Mix | Three wheels, and one carries a loop. Some ripples never end |
 | 15. Uneasy Lies The Head | Mix | The boss, still to come |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 3: 28, 30, 32, 47, 57, 74, 100, 136, 156, 222, 290, 497, 944 and 1,508. From Baggage Reclaim on, putting each piece where it belongs, once, the shorter way round, never works in any order. The crossing wheels come before the two wheels with a loop because the loop makes those harder.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 3: 28, 30, 32, 47, 57, 74, 100, 136, 156, 222, 290, 497, 944 and 1,508. From Baggage Reclaim on, putting each piece where it belongs, once, the shorter way round, never works in any order. But in five of them (Baggage Reclaim, Wrong Way Round, The Bigger They Are, Round The Bend and The Wheels Came Off) it always works if the wheel that remembers goes the longer way, four places. Watch whether players learn that as a trick: if they do, another start for two of them is the cheapest cure. The crossing wheels come before the two wheels with a loop because the loop makes those harder.
 
-The first two fit one screen, the next six are two screens wide, and the rest are two by two. No rune goes above a diamond, which leaves the bigger ones to the boss. None of these rooms has been played by a person yet.
+The first two and Been There Done That fit one screen, the rest up to Wrong Way Round are two screens wide, and the others are two by two. No rune goes above a diamond, which leaves the bigger ones to the boss. None of these rooms has been played by a person yet.
 
 To settle, by playing them:
 
 * **Whether wheels feel new after sliders.**
-* **Whether one turn changes too much to follow.** They have two to four runes on a wheel, not six.
+* **Whether one turn changes too much to follow.** Most wheels have one to five runes, and only the one in Been There Done That is full.
 * **Whether players reach for the middle or the rim,** and whether dragging round a curve works under a finger.
 * **Whether triangles are a surprise or a chore.** The arrow keys zigzag to go up and down.
 * **Whether wheels can pass runes to each other** where they cross. Then a room is no longer a list of settings but an order of runes, which the rules and the test can't handle yet. It is probably for World Nimbaba, if anywhere.

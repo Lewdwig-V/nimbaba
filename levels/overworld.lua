@@ -3,7 +3,7 @@
 -- A new part only looks at older ones, so that it never changes a rune that players have seen.
 -- from: the room of the first world where the way here appears, and the second world with it, so that a player who is stuck
 -- has somewhere else to go. Domino comes just before, and shows what a ripple is.
-local OVERWORLD = { tile = 16, h = 12, pivots = {}, from = 9 }
+local OVERWORLD = { tile = 16, h = 12, pivots = {}, from = 8 }
 
 -- By world. A pair of dots, of diamonds, or of both feeds its altar, so the altars count the worlds.
 -- needs: the worlds to beat first. early: reaching `from` will do instead. grows: the runes in the order that they appear. w: how wide the room is with it.

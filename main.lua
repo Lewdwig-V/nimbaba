@@ -1609,6 +1609,7 @@ local ICON = {
     C = { ".####", "#....", "#....", "#....", ".####" },
     V = { "#...#", "#...#", "#...#", ".#.#.", "..#.." },
     R = { "####.", "#...#", "####.", "#..#.", "#...#" },
+    ["/"] = { "....#", "...#.", "..#..", ".#...", "#...." },
     M = { "#...#", "##.##", "#.#.#", "#...#", "#...#" },
     clockwise = {
         "..####..#",
@@ -2012,12 +2013,14 @@ local function drawControls()
     drawKey("M", 243, y + 6)
     drawIcon("speaker", 257, y + 6, WHITE)
 
-    local up = knows() and 7 or 0 -- makes room for one more key
-    drawKey("Esc", 281, y - up, true)
-    drawBomb(298, y - up)
+    drawKey("Esc", 281, y - 7, true)
+    drawBomb(298, y - 7)
+    local lore = knows() and 272 or 281 -- makes room for one more key
+    drawKey("/", lore, y + 6)
+    drawIcon("lore", lore + 14, y + 6, WHITE)
     if knows() then
-        drawKey(nil, 281, y + 6)
-        drawLetter("K", 277, y + 1, 1, 1)
+        drawKey(nil, 301, y + 6)
+        drawLetter("K", 297, y + 1, 1, 1)
     end
 end
 

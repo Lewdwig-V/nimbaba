@@ -2120,7 +2120,8 @@ function wheel.drawSlots()
     end
 end
 
--- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns.
+-- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns. One in the middle (its
+-- `hub`) gets the same orange ring, in place of the wheel's own.
 function wheel.places()
     local all, size = {}, wheel.size()
     for i, w in ipairs(level.wheels or {}) do
@@ -2129,6 +2130,7 @@ function wheel.places()
             local angle = (at - 0.5) * math.pi / 3
             all[r.node] = { w.pos[1] + math.sin(angle) * w.r * 2 * size, w.pos[2] - math.cos(angle) * w.r * 2 / math.sqrt(3) * size }
         end
+        if w.hub then all[w.hub] = w.pos end
     end
     return all
 end
@@ -2145,7 +2147,7 @@ function wheel.drawRims()
     for _, w in ipairs(level.wheels or {}) do
         local x, y = center(w.pos)
         love.graphics.setLineWidth(18)
-        love.graphics.setColor(look.grey)
+        love.graphics.setColor(w.hub and look.paint or look.grey) -- darker where arrows run right along it
         love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
         love.graphics.setLineWidth(14)
         love.graphics.setColor(look.dark)
@@ -2161,18 +2163,20 @@ end
 -- The middle, like a pivot, with a stub towards each rune. Lines all the way out would look like arrows.
 function wheel.drawHubs(color)
     for i, w in ipairs(level.wheels or {}) do
-        local x, y = center(w.pos)
-        love.graphics.setLineStyle("rough")
-        love.graphics.setLineWidth(2)
-        love.graphics.setColor(look.grey)
-        for _, r in ipairs(w.runes) do
-            local angle = (r.place + wheel[i] - 1.5) * math.pi / 3
-            love.graphics.line(x + math.sin(angle) * 8, y - math.cos(angle) * 8, x + math.sin(angle) * 14, y - math.cos(angle) * 14)
+        if not w.hub then
+            local x, y = center(w.pos)
+            love.graphics.setLineStyle("rough")
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(look.grey)
+            for _, r in ipairs(w.runes) do
+                local angle = (r.place + wheel[i] - 1.5) * math.pi / 3
+                love.graphics.line(x + math.sin(angle) * 8, y - math.cos(angle) * 8, x + math.sin(angle) * 14, y - math.cos(angle) * 14)
+            end
+            love.graphics.setColor(color)
+            love.graphics.circle("fill", x, y, 7)
+            love.graphics.setColor(look.dark)
+            love.graphics.circle("fill", x, y, 4)
         end
-        love.graphics.setColor(color)
-        love.graphics.circle("fill", x, y, 7)
-        love.graphics.setColor(look.dark)
-        love.graphics.circle("fill", x, y, 4)
     end
 end
 

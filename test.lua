@@ -309,14 +309,15 @@ local function checkArrows(level, name)
     end
 end
 
--- The rough rooms with wheels.
+-- The rough rooms with wheels, and World 5's boss.
 for i, want in ipairs({
     { boards = 180, solution = "9,4,4", turns = 7, endless = 0 },
     { boards = 200, solution = "9,6,1", turns = 8, endless = 0 },
     { boards = 30, solution = "8,4", turns = 4, endless = 0 },
+    { boards = 1296, solution = "7,10,4,4", turns = 12, endless = 0, boss = true },
 }) do
-    local level = require("levels.wheels." .. i)
-    local boards, solutions, turns, endless = explore(level)
+    local level = require(want.boss and "levels.uneasy_lies_the_head" or "levels.wheels." .. i)
+    local boards, solutions, turns, endless, moved = explore(level)
     local list = {}
     for solution in pairs(solutions) do list[#list + 1] = solution end
     local got = ("boards %d, solution %s, turns %s, endless %d"):format(#boards, table.concat(list, " "), tostring(turns), endless)
@@ -325,13 +326,15 @@ for i, want in ipairs({
     graph.place(level, graph.start(level))
     local at, rims = {}, {}
     for _, pos in pairs(level.nodes) do at[#at + 1] = pos end
-    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = thing.pos end end
+    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = not thing.hub and thing.pos or nil end end
     for a, pos in ipairs(at) do
         assert((pos[1] + pos[2]) % 2 == 0, level.name .. " has something between the triangles")
         for b = 1, a - 1 do assert(pos[1] ~= at[b][1] or pos[2] ~= at[b][2], level.name .. " has two things in one place") end
     end
     for _, w in ipairs(level.wheels) do for k = 1, 6 do rims[table.concat(graph.rim(w, k), ",")] = w end end
     for _, w in ipairs(level.wheels) do
+        local hub = w.hub and level.nodes[w.hub]
+        assert(not w.hub or hub[1] == w.pos[1] and hub[2] == w.pos[2], level.name .. " has " .. tostring(w.hub) .. " off the middle")
         for _, r in ipairs(w.runes) do
             local pos, rim = level.nodes[r.node], graph.rim(w, r.place)
             assert(pos[1] == rim[1] and pos[2] == rim[2], level.name .. " has " .. r.node .. " off its wheel")
@@ -339,6 +342,14 @@ for i, want in ipairs({
         end
     end
     for _, pos in pairs(level.nodes) do assert(not rims[table.concat(pos, ",")], level.name .. " has a rune in a wheel's way") end
+    -- The crown is this room's to show first: in the middle, and on no board but the one that opens it.
+    for _, board in ipairs(want.boss and boards or {}) do
+        for name, value in pairs(board[2]) do
+            local crowned = name == "C" and table.concat(board[1], ",") == want.solution
+            assert(crowned and value == 8 or not crowned and value < 8, level.name .. " has a crown in the wrong place, or none")
+            assert((moved[name] or 0) < (name == "C" and 9 or 8), name .. " gets too big on the way")
+        end
+    end
 end
 assert(graph.swing(9, 2) == 6 and graph.swing(9, 7) == 9 and graph.swing(5, 4) == 7)
 

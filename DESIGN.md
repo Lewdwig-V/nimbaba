@@ -118,7 +118,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **The Hub Overworld (Like *Baba Is You* / *A Monster's Expedition*):** The overworld is itself a playable meta-graph. Solving levels illuminates bridges in the hub, computing nimbers on the map itself.
 * **No Hard Tutorial Locks on Tier-3 Doors:** Early areas teach $*0 \to *1 \to *2$ through 3-tile micro-puzzles (30 seconds each). However, the **Tier-3 "Abyssal" Wing** is visible right off the starting hub, gated only by a **knowledge-check lock**—a compact puzzle that requires understanding $\text{mex}$ + $\oplus$ cancellation simultaneously. A newcomer won't know what the glyphs mean yet; a mathematician or hardcore puzzler can solve the lock in two minutes and dive straight into the brutal endgame puzzles.
 
-**It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's will be a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten.
+**It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's will be a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten. World 2 can, so none of its rooms may ever show one, and the test checks.
 
 * **It grows,** because ten ways out don't fit on one screen: five worlds, World Nimbaba, the switchboard, the Puzzle of the Day and two endings. A new part only looks at older ones, so it never changes a rune that players have seen.
 * **What isn't open isn't there.** A grey altar would give away how much is left, and the secrets with it. So no stretch of floor may wait empty for a place that hasn't opened, either. That goes for the switchboard's altar too.
@@ -129,10 +129,11 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the sixth room, Relay: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
-* **The first visit is the first cutscene.** World 1's altar and the switchboard's open on an empty floor. A player who never presses the globe sees both when they beat World 1, just before World 2's.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the ninth room, Tug of War, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
+* **The first visit is the first cutscene.** World 1's altar, the switchboard's and then World 2's open on an empty floor. A player who never presses the globe sees all three when they beat World 1.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
+* **In the overworld the button shows where it goes back to:** the rune from that world's altar, on that world's shade. A return arrow would look like undo.
 
 #### The First World
 
@@ -172,11 +173,13 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1 is cleared |
-| 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When World 2 is cleared |
-| 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When World 2 is cleared |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is beaten |
+| 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
+| 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
 | 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | *Still open* | When Worlds 3 and 4 are cleared |
 | Nimbaba | The rules bend | 5, and nothing else | When every secret room before it is beaten |
+
+**World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
 Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
@@ -207,7 +210,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.
 * **Scratches on the wall** stand for the world's rooms: bright if beaten, white for the one picked.
-* **A rune in a small, round mouth** is how many of its secret rooms are not yet beaten, so an empty ring means none are left. The teeth are those of the secret rooms, and turn their red once the player has met one there, which hints at what it counts and no more. It was a row of teeth first, but nobody could read that, and runes are already the game's numbers.
+* **A rune in a small, round mouth** is how many of its secret rooms are not yet beaten, so an empty ring means none are left. The teeth are those of the secret rooms, and turn their red for a room where K leads to a secret that the player has found, beaten or not, so that it can be found again. In World 1 that is every room, once Knock is beaten. It was a row of teeth first, but nobody could read that, and runes are already the game's numbers.
 * **That number looks like the number of the world** until a secret is beaten, as Worlds 1, 2 and 3 have one, two and three. So on the next visit the old rune stays for a second, and then the player sees it drop. It also wobbles and sounds like any rune that can change.
 * **It opens on the room the player came from.** Beating an old room again never loses the way to later ones.
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves from its right to a diagonal, and the pivot moves off the second one's row, or its arrow would reach that one's runes while the fourth world is closed. A fifth does not fit. World 4's four secrets would show the square here, which must not come before Knock.
@@ -490,6 +493,10 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 
 * **World Nimbaba opens once every secret room in Worlds 1 to 5 is beaten.**
 * **The true ending's number is open again.** It was 11, when World Nimbaba opened at 7 and nobody had to find them all. Now Worlds 1 to 4 alone have 10. It has to be settled along with World 5's secrets.
+
+#### Memories *(an idea from a playtester)*
+
+Every five rooms, a short cutscene gives a memory back, as if the player were reconnecting a machine's data banks. It fits the overworld, which is a machine that wakes up, and the tally marks, which already come in fives. If it's built: no words, a few seconds long, skipped by any press, and never a hint to a puzzle. What the memories show is part of the writing pass.
 
 #### Finding One
 

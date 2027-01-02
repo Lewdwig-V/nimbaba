@@ -223,6 +223,11 @@ for i, level in ipairs(every) do
         table.concat(list, " "), tostring(turns), endless)
     assert(got == ("start %s, boards %d, solution %s, turns %d, endless %d"):format(want.start, want.boards,
         want.solution, want.turns, want.endless), level.name .. ": " .. got)
+    -- Players can be here before Knock, which has to show them the first square. Runes that only pass count too.
+    for _, board in ipairs(boards) do
+        for name, value in pairs(board[2]) do assert(value < 4, level.name .. ": " .. name .. " can be a square") end
+        for j in ipairs(level.altars) do assert(graph.altar(level, j, board[2]) < 4, level.name .. "'s altar can be a square") end
+    end
     -- What a painting asks for can be done, and never by accident: few boards do it.
     if level.paint then
         ways[level.paint.way] = true
@@ -384,7 +389,9 @@ local function opens(want, seen, last, ...)
 end
 opens("1", {}, nil, { 0 }, { 0 }, { 0 })
 opens("01", {}, 1, { 1 }, { 0 }, { 0 })
-opens("01", {}, 1, { 14 }, { 0 }, { 0 })
+opens("01", {}, 1, { 7 }, { 0 }, { 0 })
+opens("012", {}, 1, { 8 }, { 0 }, { 0 })
+opens("012", {}, 2, { 14 }, { 15 }, { 0 }) -- the square is Knock's to show first
 opens("012", {}, 1, { 15 }, { 0 }, { 0 })
 opens("0123", {}, 2, { 15 }, { 15 }, { 0 })
 opens("012", {}, 1, { 3 }, { 4 }, { 0 })

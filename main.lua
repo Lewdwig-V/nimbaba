@@ -1348,6 +1348,7 @@ function love.mousepressed(mx, my, button, istouch)
     holding = false
     if won and won ~= IRIS then return end
     if skipName() then return end
+    if touch.lore then touch.lore = nil return end -- it may hide what was pressed
     hideControls()
     local x, y = tileAt(mx, my)
     -- Zoomed in, or in a big room, a drag that doesn't start on a pivot moves the room.
@@ -1443,6 +1444,7 @@ function love.touchpressed(id, x, y)
     table.insert(fingers, { id, x, y })
     if carry then drop() end
     if won and won ~= IRIS or skipName() or fingers[2] then return end
+    if touch.lore then touch.lore = nil return end
     tap = { x, y, love.timer.getTime(), id }
     local tx, ty = tileNear(x, y)
     pointAt(tx, ty)

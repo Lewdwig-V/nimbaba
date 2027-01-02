@@ -11,6 +11,7 @@ local WORLDS = {
     { rooms = require("levels.second"), file = "second" },
     { rooms = require("levels.third"), file = "third" },
     { rooms = require("levels.fourth"), file = "fourth" },
+    { rooms = require("levels.fifth"), file = "fifth" },
 }
 
 local W, H = 320, 200
@@ -428,21 +429,22 @@ function SWITCHBOARD.set(w, n)
 end
 
 -- The first time, the player sees the old one turn into the new.
--- shortcut: once each time the game runs, upgrade when World 5 is in it and the save can say that it was seen.
+-- The save keeps that among the altars seen, as 99.
 function SWITCHBOARD.turn()
     if SWITCHBOARD.wheels or not SWITCHBOARD.wheeled() or entered < TITLE + IRIS_TIME + 1.5 or won and won ~= IRIS then return end
     local w, n = world, roomIndex
     if history[1] then w, n = SWITCHBOARD.picked() end -- what the player has turned it to since
     SWITCHBOARD.become(SWITCHBOARD.new)
     SWITCHBOARD.set(w or world, math.min(n, 15)) -- the old one counts to 16
-    SWITCHBOARD.changed = true
+    OVERWORLD.seen[99] = true
+    OVERWORLD.save()
     enterRoom(roomIndex, SWITCHBOARD)
     entered, wheel.born = TITLE + IRIS_TIME, time
     sound.play("clunk")
 end
 
 -- Not before the player has beaten a room with a wheel, which should be where they meet one.
-function SWITCHBOARD.wheeled() return WORLDS[5] ~= nil and SWITCHBOARD.progress[5].done > 0 end
+function SWITCHBOARD.wheeled() return SWITCHBOARD.progress[5].done > 0 end
 
 -- The world and room that the switchboard points to, and whether the player can go there. No world if it isn't open.
 function SWITCHBOARD.picked()
@@ -473,7 +475,7 @@ function SWITCHBOARD.enter()
     SWITCHBOARD.progress = SWITCHBOARD.count()
     wheel.born = nil
     SWITCHBOARD.since, SWITCHBOARD.came, SWITCHBOARD.fell = time, time, nil -- drawn once before its first update
-    if SWITCHBOARD.changed and SWITCHBOARD.wheeled() then
+    if OVERWORLD.seen[99] and SWITCHBOARD.wheeled() then
         SWITCHBOARD.become(SWITCHBOARD.new)
         SWITCHBOARD.set(world, roomIndex)
         return enterRoom(roomIndex, SWITCHBOARD)
@@ -876,8 +878,6 @@ function love.load(args)
     -- Try the switchboard with five worlds: lovec . switchboard
     if args[1] == "switchboard" then
         saving, SWITCHBOARD.trial = false, true
-        WORLDS[5] = { rooms = {} }
-        for i = 1, 3 do WORLDS[5].rooms[i] = require("levels.wheels." .. i) end
         OVERWORLD.open = { true, true, true, true, true }
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -2126,7 +2126,8 @@ function wheel.drawSlots()
     end
 end
 
--- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns.
+-- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns. One in the middle (its
+-- `hub`) gets the same orange ring, in place of the wheel's own.
 function wheel.places()
     local all, size = {}, wheel.size()
     for i, w in ipairs(level.wheels or {}) do
@@ -2135,6 +2136,7 @@ function wheel.places()
             local angle = (at - 0.5) * math.pi / 3
             all[r.node] = { w.pos[1] + math.sin(angle) * w.r * 2 * size, w.pos[2] - math.cos(angle) * w.r * 2 / math.sqrt(3) * size }
         end
+        if w.hub then all[w.hub] = w.pos end
     end
     return all
 end
@@ -2155,9 +2157,9 @@ function wheel.drawRims()
         love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
     end
     -- Each has its whole outline, even where two cross, like the slots of sliders.
-    love.graphics.setColor(look.grey)
     for _, w in ipairs(level.wheels or {}) do
         local x, y = center(w.pos)
+        love.graphics.setColor(w.hub and look.paint or look.grey) -- darker where arrows run right along it
         love.graphics.setLineWidth(2)
         for side = -8, 8, 16 do love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size() + side, 96) end
         for k = 1, wheel.size() == 1 and 6 or 0 do
@@ -2170,18 +2172,20 @@ end
 -- The middle, like a pivot, with a stub towards each rune. Lines all the way out would look like arrows.
 function wheel.drawHubs(color)
     for i, w in ipairs(level.wheels or {}) do
-        local x, y = center(w.pos)
-        love.graphics.setLineStyle("rough")
-        love.graphics.setLineWidth(2)
-        love.graphics.setColor(look.grey)
-        for _, r in ipairs(w.runes) do
-            local angle = (r.place + wheel[i] - 1.5) * math.pi / 3
-            love.graphics.line(x + math.sin(angle) * 8, y - math.cos(angle) * 8, x + math.sin(angle) * 14, y - math.cos(angle) * 14)
+        if not w.hub then
+            local x, y = center(w.pos)
+            love.graphics.setLineStyle("rough")
+            love.graphics.setLineWidth(2)
+            love.graphics.setColor(look.grey)
+            for _, r in ipairs(w.runes) do
+                local angle = (r.place + wheel[i] - 1.5) * math.pi / 3
+                love.graphics.line(x + math.sin(angle) * 8, y - math.cos(angle) * 8, x + math.sin(angle) * 14, y - math.cos(angle) * 14)
+            end
+            love.graphics.setColor(color)
+            love.graphics.circle("fill", x, y, 7)
+            love.graphics.setColor(look.dark)
+            love.graphics.circle("fill", x, y, 4)
         end
-        love.graphics.setColor(color)
-        love.graphics.circle("fill", x, y, 7)
-        love.graphics.setColor(look.dark)
-        love.graphics.circle("fill", x, y, 4)
     end
 end
 
@@ -2387,19 +2391,33 @@ touch.LORE = { [0] = { 60, 0 }, { 117, 41 }, { 95, 108 }, { 25, 108 }, { 3, 41 }
 function touch.known()
     local most = 1
     for name in pairs(level.nodes) do most = math.max(most, shown[name] or 0) end -- some are made before a room shows them
-    for i = 1, math.max(SWITCHBOARD.count()[1].reach, world == 1 and roomIndex or 1) do
+    local all = SWITCHBOARD.count()
+    for i = 1, math.max(all[1].reach, world == 1 and roomIndex or 1) do
         for _, value in pairs((graph.evaluate(WORLDS[1].rooms[i], graph.start(WORLDS[1].rooms[i])))) do most = math.max(most, value) end
     end
-    return math.min(most, 4) -- shortcut: no room for the crown, upgrade with World 5's boss
+    -- Only the last bosses go past the square.
+    return math.max(most, all[4].over and 5 or 0, all[5].over and 8 or 0)
+end
+
+-- Where the panel's runes are: as above, and with more of them round a circle.
+function touch.ring(most)
+    if most <= 4 then return touch.LORE end
+    local at = {}
+    for value = 0, most do
+        local turn = 2 * math.pi * value / (most + 1)
+        at[value] = { 76 * math.sin(turn), -76 * math.cos(turn) }
+    end
+    return at
 end
 
 function touch.drawLore()
     local most, moving = touch.lore, frame
     if not most or won and won ~= IRIS then return end
     frame = 0 -- these never change
+    local at = touch.ring(most)
     local x1, y1, x2, y2 = W, H, 0, 0
     for value = 0, most do
-        local x, y = unpack(touch.LORE[value])
+        local x, y = unpack(at[value])
         x1, y1, x2, y2 = math.min(x1, x), math.min(y1, y), math.max(x2, x), math.max(y2, y)
     end
     local dx, dy = math.floor((W - x1 - x2) / 2), H - 20 - y2
@@ -2409,11 +2427,11 @@ function touch.drawLore()
     stroke({ x1, y1, x2, y1, x2, y2, x1, y2, x1, y1 }, look.grey, 1)
     local function tile(x, y) return { (x - OX) / TILE - 0.5, (y - OY) / touch.tall - 0.5 } end
     for value = 0, most do
-        local x, y = touch.LORE[value][1] + dx, touch.LORE[value][2] + dy
+        local x, y = at[value][1] + dx, at[value][2] + dy
         if value == 0 then drawRing(x, y, look.grey) end
-        for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(value, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+        for _, layer in ipairs({ 1, 2, 4, 8 }) do if graph.has(value, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
         for seen = 0, value - 1 do
-            local ax, ay = touch.LORE[seen][1] + dx, touch.LORE[seen][2] + dy
+            local ax, ay = at[seen][1] + dx, at[seen][2] + dy
             local far = 14 / math.sqrt((ax - x) ^ 2 + (ay - y) ^ 2)
             drawBridge({ tile(x + (ax - x) * far, y + (ay - y) * far), tile(ax, ay) }, look.grey, 14)
         end

@@ -54,6 +54,24 @@ OVERWORLD.parts = {
             { "S", "R" }, { "S", "H" }, { "S", "K" }, { "S", "L" }, { "T", "R2" }, { "T", "H2" }, { "T", "K2" }, { "T", "L2" },
         },
     },
+    -- It hangs from the fourth world's part, which is always there by now. Its pair is the square with a dot.
+    {
+        w = 38, h = 37, needs = { 3, 4 },
+        grows = { { "I0", "M0", "M", "O0", "O" }, { "I", "M1", "O1", "J1" }, { "I2", "O2", "J2" }, { "J", "O3" }, { "O4" }, { "X", "Y" } },
+        altar = { pos = { 30, 30 }, inputs = { "X", "Y" } },
+        nodes = {
+            I0 = { 24, 30 }, I = { 27, 27 }, I2 = { 33, 27 }, M0 = { 36, 27 }, M1 = { 36, 30 }, M = { 36, 34 },
+            J = { 30, 27 }, O0 = { 30, 36 }, O1 = { 36, 36 }, O2 = { 33, 36 }, O3 = { 33, 34 }, J1 = { 27, 36 },
+            J2 = { 27, 34 }, O = { 24, 34 }, O4 = { 30, 34 }, X = { 27, 30 }, Y = { 33, 30 },
+        },
+        bridges = {
+            { "I", "I0" }, { "M1", "M" }, { "I2", "M0" }, { "I2", "M1" }, { "J", "N0" }, { "J", "I" }, { "J", "I2" },
+            { "O1", "M" }, { "O2", "O0" }, { "O2", "O1" }, { "O3", "M" }, { "O3", "M1" }, { "O3", "O2" }, { "J1", "O0" },
+            { "J2", "J1" }, { "J2", "O" }, { "O4", "J2" }, { "O4", "O3" }, { "O4", "O0" }, { "O4", "J1" }, { "X", "I0" },
+            { "X", "I" }, { "X", "J2" }, { "X", "J" }, { "X", "O4" }, { "Y", "I2" }, { "Y", "O3" }, { "Y", "M1" },
+            { "Y", "M" }, { "Y", "O4" },
+        },
+    },
 }
 
 -- Which altars are open, by world, with 0 for the one to the switchboard. progress: by world, from save.progress.

@@ -342,13 +342,15 @@ local function checkWheels(level, want, most)
     checkArrows(level, level.name)
     local at, rims = {}, {}
     for _, pos in pairs(level.nodes) do at[#at + 1] = pos end
-    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = thing.pos end end
+    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = not thing.hub and thing.pos or nil end end
     for a, pos in ipairs(at) do
         assert((pos[1] + pos[2]) % 2 == 0, level.name .. " has something between the triangles")
         for b = 1, a - 1 do assert(pos[1] ~= at[b][1] or pos[2] ~= at[b][2], level.name .. " has two things in one place") end
     end
     for _, w in ipairs(level.wheels) do for k = 1, 6 do rims[table.concat(graph.rim(w, k), ",")] = w end end
     for _, w in ipairs(level.wheels) do
+        local hub = w.hub and level.nodes[w.hub]
+        assert(not w.hub or hub[1] == w.pos[1] and hub[2] == w.pos[2], level.name .. " has " .. tostring(w.hub) .. " off the middle")
         for _, r in ipairs(w.runes) do
             local pos, rim = level.nodes[r.node], graph.rim(w, r.place)
             assert(pos[1] == rim[1] and pos[2] == rim[2], level.name .. " has " .. r.node .. " off its wheel")
@@ -356,9 +358,17 @@ local function checkWheels(level, want, most)
         end
     end
     for _, pos in pairs(level.nodes) do assert(not rims[table.concat(pos, ",")], level.name .. " has a rune in a wheel's way") end
+    -- The crown is this room's to show first: in the middle, and on no board but the one that opens it.
+    for _, board in ipairs(most == 8 and boards or {}) do
+        for name, value in pairs(board[2]) do
+            local crowned = name == "C" and table.concat(board[1], ",") == want[2]
+            assert(crowned and value == 8 or not crowned and value < 8, level.name .. " has a crown in the wrong place, or none")
+            assert((moved[name] or 0) < (name == "C" and 9 or 8), name .. " gets too big on the way")
+        end
+    end
 end
 for i, want in ipairs({ { 180, "9,4,4", 7, 0 }, { 200, "9,6,1", 8, 0 }, { 30, "8,4", 4, 0 } }) do checkWheels(require("levels.wheels." .. i), want, 3) end
--- The fifth world. Its boss is still to come.
+-- The fifth world.
 local fifth = require("levels.fifth")
 local FIFTH = {
     -- boards, solution, fewest turns, turns that lead to an endless ripple
@@ -369,16 +379,17 @@ local FIFTH = {
     { 150, "9,10,2", 4, 0 },
     { 35, "9,3", 6, 0 },
     { 45, "9,1", 6, 0 },
-    { 48, "5,5", 6, 0 },
+    { 48, "1,3", 6, 0 },
     { 38, "3,5", 6, 1 },
     { 175, "10,9,3", 6, 0 },
     { 140, "7,3,3", 8, 0 },
-    { 275, "8,5,3", 7, 0 },
+    { 275, "8,1,3", 7, 0 },
     { 280, "9,5,2", 7, 0 },
     { 252, "4,5,3", 9, 54 },
+    { 1296, "7,10,4,4", 12, 0 },
 }
 assert(#fifth == #FIFTH, "every room needs a FIFTH entry")
-for i, want in ipairs(FIFTH) do checkWheels(fifth[i], want, i <= 10 and 4 or 5) end
+for i, want in ipairs(FIFTH) do checkWheels(fifth[i], want, i <= 10 and 4 or i < 15 and 5 or 8) end
 assert(graph.swing(9, 2) == 6 and graph.swing(9, 7) == 9 and graph.swing(5, 4) == 7)
 
 -- The fewest turns that open each room, and how many boards a player can reach up to then.
@@ -564,6 +575,9 @@ opens("0123", {}, 1, { 1 }, { 0 }, { 0, true })
 opens("0123", { [0] = true, [2] = true, [3] = true }, 1, { 0 }, { 0 }, { 0 })
 opens("01234", { [0] = true, [2] = true, [3] = true }, 3, { 15 }, { 15 }, { 15 }) -- a save from before there was a fourth
 opens("124", {}, 4, { 0 }, { 0 }, { 0 })
+opens("01234", {}, 4, { 15 }, { 15 }, { 14 }, { 15 })
+opens("012345", {}, 4, { 15 }, { 15 }, { 15 }, { 15 })
+opens("012345", { [99] = true }, 5, { 15 }, { 15 }, { 15 }, { 15 }, { 3 }) -- 99 is the switchboard's wheel
 
 -- The switchboard's arrows can be turned to every world and room: four ways each.
 local board = require("levels.switchboard")
@@ -799,7 +813,7 @@ for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 -- pair that is never given is two rings.
 local memory = require("memory")
 local given = {}
-assert(#memory.all == 12, "three memories for each world")
+assert(#memory.all == 15, "three memories for each world")
 for n, one in ipairs(memory.all) do
     local pair = table.concat(one.at, ",")
     assert(not given[pair] and pair ~= "0,0" and math.max(unpack(one.at)) < 4, "memory " .. n .. " has the wrong coordinates")

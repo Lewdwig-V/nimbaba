@@ -7,10 +7,10 @@ return {
         { pos = { 71, 3 }, inputs = { "J", "K" } },
     },
     nodes = {
-        A = { 16, 6 }, -- rides
-        B = { 13, 9 }, -- rides
-        C = { 4, 6 }, -- rides
-        D = { 7, 3 }, -- rides
+        A = { 7, 3 }, -- rides
+        B = { 13, 3 }, -- rides
+        C = { 13, 9 }, -- rides
+        D = { 7, 9 }, -- rides
         E = { 49, 17 }, -- rides
         G = { 28, 20 },
         H = { 28, 14 },
@@ -49,10 +49,10 @@ return {
     },
     wheels = {
         { pos = { 10, 6 }, r = 3, runes = {
-            { node = "A", place = 2, dirs = { 9 } },
-            { node = "B", place = 3, dirs = { 6 } },
-            { node = "C", place = 5 },
-            { node = "D", place = 6 },
+            { node = "A", place = 6, dirs = { 8 } },
+            { node = "B", place = 1, dirs = { 5 } },
+            { node = "C", place = 3 },
+            { node = "D", place = 4 },
         } },
         { pos = { 43, 17 }, r = 3, runes = {
             { node = "E", place = 2, dirs = { 8 } },

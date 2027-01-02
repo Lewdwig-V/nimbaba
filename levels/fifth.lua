@@ -1,5 +1,4 @@
--- The fifth world's rooms, in play order: runes that ride on wheels, in rooms of triangles. Its boss, the fifteenth, is
--- still to come, and it has no secret rooms.
+-- The fifth world's rooms, in play order: runes that ride on wheels, in rooms of triangles. It has no secret rooms.
 return {
     require("levels.one_good_turn"),
     require("levels.take_it_for_a_spin"),
@@ -15,4 +14,5 @@ return {
     require("levels.round_the_bend"),
     require("levels.wheels_within_wheels"),
     require("levels.the_wheels_came_off"),
+    require("levels.uneasy_lies_the_head"),
 }

@@ -537,6 +537,20 @@ Ways to be sneaky with them:
 
 **The crown ($*8$), its boss,** is that last one, and the only wagon wheel: its spokes are six real arrows, and the orange ring in the middle holds a rune, as a slider's does. Six spokes can only make a square with a diamond, so a crown needs two more arrows, which reach past the wheel. Turning never changes which runes it sees on the wheel, only what they show. So it arrives once, as the square did in Knock.
 
+**It is Uneasy Lies The Head** (`levels/uneasy_lies_the_head.lua`), with two wheels, two pivots, one altar and 1,296 boards. Only the board that opens it has a crown.
+
+* **The wheel is a star,** and nearly all of it never changes. Its points are 0 and 1 in turn, so every rune on the rim always sees both. Each also sees the smaller runes on the rim, except the one across the wheel, which would take an arrow through the middle.
+* **So three runes are always 2, 3 and 4.** The other three would be 5, 6 and 7, but each lacks the one across from it and has to find it outside. The middle shows 5, and 1 more for each that has: 5, 6, 7, crown.
+* **Nothing cancels the crown.** An altar fed by an 8 needs a second one. That takes another 8 arrows at least, and a grey one would spoil the surprise. Instead a rune beside the altar (H) looks past it. H also sees everything from 0 to 4, once the rest is right, so it should be 5. But while the middle is 5 too, H is 6. That also shows what a crown is: more than anyone here can count.
+* **How to work it out:**
+    1. The altar has a dot, H and the 4 that the wheel looks for (T4). T4, T3 and H always see a ring and a dot, so T3 is 2 or 3 whatever happens. T4 and H both see it, and H sees T4. That leaves one way to cancel: T4 is 4 and H is 5.
+    2. H has to see a 2, which can only be T2. T2 needs L to be a dot, so L must see a ring. T4 needs a 2 as well (M), which already sees the dot in L, so it needs a ring too. That settles both pivots.
+    3. T4 also needs T3 to be 3. So T3 needs the diamond on the second wheel, which can stop in two places that T3 sees. In the nearer one, its neighbor sees a dot and spoils it. So it has to be the other, seen through the gap.
+    4. H is now 6, because the middle is 5. So one of the three must find what it lacks, and the places for 2, 4 and 3 are in their order. They all do at once.
+* **The title is a joke about the last turn but one.** With all else right, turning the second wheel to the nearer place crowns the middle for a moment, and then it falls.
+* **Chance hardly helps.** 30 random moves win 0.7% of the time. The luckiest simulated player takes about 1,400 presses, and World 3's boss about 2,400. Four pieces with six settings each can't do much better: moving at random takes about 1,500.
+* **Its rim is darker than other wheels',** because the grey arrows between neighbors run right along it.
+
 **Three rough rooms are in `levels/wheels/`:** two wheels whose runes bring arrows (Round The Houses), one that carries a loop, where the right setting only works if the loop remembers the right thing (Carry On Regardless), and one as big as the room, with gaps to look through (Mind The Gap).
 
 **The rooms,** in `levels/fifth.lua`. They aren't in the game yet, and the boss is still to come:
@@ -570,7 +584,7 @@ To settle, by playing them:
 * **Whether players reach for the middle or the rim,** and whether dragging round a curve works under a finger.
 * **Whether triangles are a surprise or a chore.** The arrow keys zigzag to go up and down.
 * **Whether wheels can pass runes to each other** where they cross. Then a room is no longer a list of settings but an order of runes, which the rules and the test can't handle yet. It is probably for World Nimbaba, if anywhere.
-* **What the crown costs.** Any crown needs 36 arrows in all, because each smaller rune below it needs its own. That has to be legible.
+* **Whether the crown's room can be read.** Any crown needs 36 arrows in all, because each smaller rune below it needs its own. Its room has 60, of which 38 are the star.
 * **Wheels can repeat.** If the same runes with the same arrows are evenly spaced, a turn changes nothing, and a room would seem to have more than one solution.
 
 **Only in World Nimbaba,** where the rules bend:

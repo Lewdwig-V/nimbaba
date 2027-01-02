@@ -7,14 +7,14 @@ return {
         { pos = { 3, 5 }, inputs = { "M", "N" } },
     },
     nodes = {
-        A = { 39, 5 }, -- rides
-        B = { 42, 8 }, -- rides
-        C = { 39, 11 }, -- rides
-        D = { 33, 11 }, -- rides
-        E = { 33, 5 }, -- rides
-        F = { 59, 1 }, -- rides
-        G = { 59, 5 }, -- rides
-        H = { 55, 5 }, -- rides
+        A = { 30, 8 }, -- rides
+        B = { 33, 5 }, -- rides
+        C = { 39, 5 }, -- rides
+        D = { 42, 8 }, -- rides
+        E = { 33, 11 }, -- rides
+        F = { 59, 5 }, -- rides
+        G = { 53, 3 }, -- rides
+        H = { 55, 1 }, -- rides
         I = { 71, 11 },
         J = { 71, 5 },
         K = { 67, 5 },
@@ -27,7 +27,7 @@ return {
         R = { 2, 8 },
         S = { 74, 8 },
     },
-    shapes = { A = 0, C = 1, D = 0, E = 1 },
+    shapes = { A = 1, C = 0, D = 1, E = 0 },
     bridges = {
         { "C", "D" },
         { "D", "E" },
@@ -47,16 +47,16 @@ return {
     pivots = {},
     wheels = {
         { pos = { 36, 8 }, r = 3, runes = {
-            { node = "A", place = 1, dirs = { 5 } },
-            { node = "B", place = 2, dirs = { 9 } },
-            { node = "C", place = 3 },
-            { node = "D", place = 4 },
-            { node = "E", place = 6, dirs = { 8 } },
+            { node = "A", place = 5, dirs = { 10 } },
+            { node = "B", place = 6, dirs = { 8 } },
+            { node = "C", place = 1 },
+            { node = "D", place = 2 },
+            { node = "E", place = 4, dirs = { 7 } },
         } },
         { pos = { 57, 3 }, r = 2, runes = {
-            { node = "F", place = 1 },
-            { node = "G", place = 3 },
-            { node = "H", place = 4 },
+            { node = "F", place = 3 },
+            { node = "G", place = 5 },
+            { node = "H", place = 6 },
         } },
     },
 }

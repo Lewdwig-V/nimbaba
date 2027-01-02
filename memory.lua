@@ -18,19 +18,22 @@ memory.all = {
     { at = { 0, 3 }, line = "We saw what you did there" },
 }
 
--- In seconds: the scope is on, the trace locks, each rune shows, the line starts, and then the time for each letter, the time to
+-- In seconds: how long it's dark and silent first. Then, from there: the scope is on, the trace locks, each rune shows, the line starts, and then the time for each letter, the time to
 -- read it, and the time to go dark.
+memory.DARK = 2
 local ON, LOCK, PAIR, LINE, LETTER, READ, OFF = 0.6, 4.2, { 5.4, 6.4 }, 7.4, 0.3, 2.4, 0.5
-memory.LOCK = LOCK
+memory.LOCK = memory.DARK + LOCK
 
-function memory.length(n) return LINE + #memory.all[n].line * LETTER + READ + OFF end
+function memory.length(n) return memory.DARK + LINE + #memory.all[n].line * LETTER + READ + OFF end
 
 -- How far along memory n is after t seconds. on: how much of the scope is lit. lost: how far from locked, 1 to 0. pair: runes
 -- shown. torn: whether the next one is still breaking up. letters: of the line.
 function memory.state(n, t)
+    local left = memory.length(n) - t
+    t = t - memory.DARK
     local lost = math.max(0, math.min(1, (LOCK - t) / (LOCK - ON)))
     return {
-        on = math.max(0, math.min(1, t / ON, (memory.length(n) - t) / OFF)),
+        on = math.max(0, math.min(1, t / ON, left / OFF)),
         lost = lost,
         pair = (t >= PAIR[1] and 1 or 0) + (t >= PAIR[2] and 1 or 0),
         torn = t >= PAIR[1] - 0.5 and t < PAIR[1] or t >= PAIR[2] - 0.5 and t < PAIR[2],

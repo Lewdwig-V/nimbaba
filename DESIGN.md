@@ -19,7 +19,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
   * **Secret rooms should be mean.** Devious, diabolical, bait on every altar: it is encouraged. But players must have asked for it, by pressing a mysterious button or by some other plainly unwise act that invites disaster. Nobody may end up in one by just playing on, and they can always leave.
   * **Every room is fair, the mean ones too.** One solution, no guessing, and only rules that players have met. The cruelty is in what players assume, never in what the game hides.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
-* **How a rune is made can be looked up** *(a trial)*. A button, or the ? key, opens a panel with one grey example that holds every rune the player has met, each looking at all the smaller ones, as in Knock. A new rune joins the same graph. They stand on a pentagon, so the square completes a pentagram, which we should pretend was planned. It was a row of recipes first, one for each rune, but that was a tutorial: players are meant to take the graph apart themselves. It never says what happens when a smaller rune is missing, which Hollow teaches. Its glyph is a rune looking at two others, as a question mark would promise help.
+* **How a rune is made can be looked up** *(a trial)*. A button, or the ? key, opens a panel with one grey example that holds every rune the player has met, each looking at all the smaller ones, as in Knock. A new rune joins the same graph. They stand on a pentagon, so the square completes a pentagram, which we should pretend was planned. Past the square they stand on a circle: a hexagon after World 4, and all nine, with 36 arrows, after World 5. It was a row of recipes first, one for each rune, but that was a tutorial: players are meant to take the graph apart themselves. It never says what happens when a smaller rune is missing, which Hollow teaches. Its glyph is a rune looking at two others, as a question mark would promise help.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
 * **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
 * **The way on is in the room:** no button, banner or prompt. An altar's open door shows more doorways, one beyond another, and going through it leads on. The altar is pointed at as it opens, which lights what feeds it and fades what cancelled.
@@ -204,7 +204,7 @@ Clearing all five opens the ending. Section 7 has the secrets and the other endi
 | World 2 | Deep blue | Ripples |
 | World 3 | Violet | Diagonal ticks |
 | World 4 | Moss green | Stars with eight points |
-| World 5 *(planned)* | Old bronze | Tiny wheels: a dot, and one each way an arrow can go |
+| World 5 | Old bronze | Tiny wheels: a dot, and one each way an arrow can go |
 | Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
 | World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
 
@@ -231,14 +231,15 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. All four ways of the first arrow are worlds now, so its rune is at a diagonal. Its pivot is off the second one's row, or the arrow would reach that one's runes while the fourth world is closed. A fifth world does not fit.
 * **A world that isn't open isn't here either.** The first pivot's arrow has nothing to point at there, and the wall is bare.
 
-**World 5 turns the switchboard into a wheel** *(a trial: `lovec . switchboard`)*. Its first pivot can't point to five worlds, but a wheel has six places, and with World Nimbaba there are six worlds.
+**World 5 turns the switchboard into a wheel** (`lovec . switchboard` shows it). Its first pivot can't point to five worlds, but a wheel has six places, and with World Nimbaba there are six worlds.
 
 * **It changes once the player has beaten World 5's first room,** not when its altar opens, or the switchboard would give wheels away before a room can introduce them. Until then the altar leads to the only room there is to go to.
 * **The player sees it change, once.** The old one is there for two seconds, then the floor snaps to triangles and the wheel grows out of the first pivot. Without that, it could pass for a mistake.
 * **Each rune on the rim is a world,** and a grey arrow looks at the one picked. A click brings the next, and no world is more than three away.
 * **The gap is World Nimbaba's.** Until that opens, the arrow sees across it to the world on the other side, World 3, as it would on any wheel. So the gap says nothing, except to those who wonder why there is one.
 * **The other two arrows count as the tally does:** one picks a bundle of five, the other the room in it. They used to count in fours, which never matched.
-* **To settle:** how World Nimbaba looks here, and how the change is remembered between visits.
+* **It stays a wheel,** because the save remembers it, as altar 99.
+* **To settle:** how World Nimbaba looks here.
 
 **Big rooms** need care, or they feel like work:
 
@@ -553,7 +554,7 @@ Ways to be sneaky with them:
 
 **Three rough rooms are in `levels/wheels/`:** two wheels whose runes bring arrows (Round The Houses), one that carries a loop, where the right setting only works if the loop remembers the right thing (Carry On Regardless), and one as big as the room, with gaps to look through (Mind The Gap).
 
-**The rooms,** in `levels/fifth.lua`. They aren't in the game yet, and the boss is still to come:
+**The rooms,** in `levels/fifth.lua`:
 
 | Room | | What it does |
 |---|---|---|
@@ -571,9 +572,9 @@ Ways to be sneaky with them:
 | 12. Round The Bend | Mix | Two wheels, and one carries a loop |
 | 13. Wheels Within Wheels | Mix | A wheel with a loop, inside one as big as the room |
 | 14. The Wheels Came Off | Mix | Three wheels, and one carries a loop. Some ripples never end |
-| 15. Uneasy Lies The Head | Mix | The boss, still to come |
+| 15. Uneasy Lies The Head | Mix | The boss, and the first crown |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 3: 28, 30, 32, 47, 57, 74, 100, 136, 156, 222, 290, 497, 944 and 1,508. From Baggage Reclaim on, putting each piece where it belongs, once, the shorter way round, never works in any order. But in five of them (Baggage Reclaim, Wrong Way Round, The Bigger They Are, Round The Bend and The Wheels Came Off) it always works if the wheel that remembers goes the longer way, four places. Watch whether players learn that as a trick: if they do, another start for two of them is the cheapest cure. The crossing wheels come before the two wheels with a loop because the loop makes those harder.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 3: 28, 30, 32, 47, 57, 74, 100, 142, 156, 222, 290, 424, 944, 1,508 and 1,442. From Baggage Reclaim on, putting each piece where it belongs, once, the shorter way round, never works in any order. But in three of them (Baggage Reclaim, The Bigger They Are and The Wheels Came Off) it always works if the wheel that remembers goes the longer way, four places. Watch whether players learn that as a trick: Wrong Way Round and Round The Bend did too, until they started elsewhere. The crossing wheels come before the two wheels with a loop because the loop makes those harder.
 
 The first two and Been There Done That fit one screen, the rest up to Wrong Way Round are two screens wide, and the others are two by two. No rune goes above a diamond, which leaves the bigger ones to the boss. None of these rooms has been played by a person yet.
 
@@ -732,6 +733,7 @@ Every five rooms, a dead sector of the machine comes back, after the door and be
 * **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and the altars mutter each letter at a pitch by its place in the alphabet, as a numbers station reads out numbers, but low and sagging. They are grudging even when they praise. It was a quick tick at first, which sounded cheerful.
 * **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). This is settled, and was of course the plan all along. World 4's are 2 and 0, 3 and 2, and 1 and 3. World 5 has to use up the three left: 0 and 1, 2 and 1, and 3 and 3. What is there is still open.
 * **World 4's lines,** placeholders like the rest: "You seem to have lost your way", "You were better on one screen" and "We can see you from here".
+* **World 5's:** "Going in circles suits you", "You have made us quite dizzy" and, after the crown, "That was never yours to wear".
 * **No line may hint at a puzzle, or say what the game is about.** All of them are for the writing pass.
 * **Once each,** the first time that the room is beaten. `love . memories` shows them all.
 

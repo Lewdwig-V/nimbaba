@@ -19,7 +19,6 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Find rooms bigger than the screen | `tools/sliders/find.rs`, with the kinds that start with `join`; how is at the top. `tools/big/find.rs` made the small ones they are joined from |
 | Try World 4's two spare bosses | `love . levels/fourth/boss2.lua levels/fourth/boss3.lua` |
 | Test the rough rooms with wheels | `love . levels/wheels/1.lua levels/wheels/2.lua levels/wheels/3.lua` |
-| Play World 5 without its boss | In PowerShell, `lovec . (Select-String 'levels\.(\w+)' levels/fifth.lua).Matches.ForEach{ "levels/$($_.Groups[1].Value).lua" }` |
 | Find rooms with wheels, and rank or solve any | `tools/wheels/find.rs`; how is at the top |
 | Try the switchboard with five worlds | `love . switchboard`; R goes back to it from any room |
 | Test the rough big rooms | `love . levels/bigger/1.lua levels/bigger/2.lua`, and so on up to 7. The first three are the trial |
@@ -64,7 +63,7 @@ Saves hold a room's name, so renaming a room sends players who had reached it ba
 ## Traps
 
 - **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
-- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are five: `save`, `second`, `third` and `fourth`, one for each world, and `world`, the one last played and the altars that the player has been shown.
+- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are six: `save`, `second`, `third`, `fourth` and `fifth`, one for each world, and `world`, the one last played and the altars that the player has been shown.
 - **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
 - **Browser sound stays off until the first key, click or tap.** iPhones only allow it as a touch ends, which `web/index.html` handles.
 - **A touch also arrives as a mouse press.** The mouse callbacks ignore those, by `istouch`.

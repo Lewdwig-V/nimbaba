@@ -129,7 +129,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the ninth room, Tug of War, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Loose End, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
 * **The first visit is the first cutscene.** World 1's altar, the switchboard's and then World 2's open on an empty floor. A player who never presses the globe sees all three when they beat World 1.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -137,7 +137,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 #### The First World
 
-Seven rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first seven *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.
+Eight rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first eight *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.
 
 | Room | Idea |
 |---|---|
@@ -147,8 +147,8 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 4. Twin Echoes | All three make a diamond with a dot |
 | 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
 | 6. Relay | Build one rune to make another, through a longer chain |
-| 7. Loose End | Aiming at nothing is useful |
-| 8. Domino | One turn sets off a chain reaction |
+| 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
+| 8. Loose End | Aiming at nothing is useful |
 | 9. Tug of War | Two altars share runes, so fixing one can break the other |
 | 10. Breather | A simpler chain, set off by aiming at nothing |
 | 11. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
@@ -173,13 +173,13 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is beaten |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is reached |
 | 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
 | 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
 | 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | None | When Worlds 3 and 4 are cleared |
 | Nimbaba | The rules bend, in rooms of nine screens that use everything before them | 5, and nothing else | When all ten secret rooms of Worlds 1 to 4 are beaten, and World 5's eighth room is reached |
 
-**World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
+**World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Seven rooms are beaten by then, which is half of them without the boss, and the last of those, Domino, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
 **After the first eight rooms, a stuck player always has a second way on.** Nonlinear, but only a little: two or so ways, never an open map.
 

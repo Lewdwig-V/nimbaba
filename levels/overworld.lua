@@ -1,11 +1,12 @@
 -- Where the worlds meet: a room that is already solved, with a way into each world through its altar. It grows as worlds
 -- open. What isn't open yet isn't there at all, or players could count what is left.
 -- A new part only looks at older ones, so that it never changes a rune that players have seen.
--- from: the room of the first world where the way here appears. Before it, nothing on this screen would mean anything.
-local OVERWORLD = { tile = 16, h = 12, pivots = {}, from = 6 }
+-- from: the room of the first world where the way here appears, and the second world with it, so that a player who is stuck
+-- has somewhere else to go. Domino comes just before, and shows what a ripple is.
+local OVERWORLD = { tile = 16, h = 12, pivots = {}, from = 9 }
 
 -- By world. A pair of dots, of diamonds, or of both feeds its altar, so the altars count the worlds.
--- needs: the worlds to beat first. grows: the runes in the order that they appear. w: how wide the room is with it.
+-- needs: the worlds to beat first. early: reaching `from` will do instead. grows: the runes in the order that they appear. w: how wide the room is with it.
 OVERWORLD.parts = {
     {
         w = 19, needs = {}, grows = { { "P0", "Q0" }, { "P", "Q" } },
@@ -14,7 +15,7 @@ OVERWORLD.parts = {
         bridges = { { "P", "P0" }, { "Q", "Q0" } },
     },
     {
-        w = 19, needs = { 1 }, grows = { { "C1", "C0" }, { "C", "Z" }, { "A", "B" } },
+        w = 19, needs = { 1 }, early = true, grows = { { "C1", "C0" }, { "C", "Z" }, { "A", "B" } },
         altar = { pos = { 13, 3 }, inputs = { "C", "A" } },
         nodes = { C = { 10, 3 }, C0 = { 10, 0 }, C1 = { 10, 6 }, Z = { 16, 0 }, A = { 16, 3 }, B = { 16, 6 } },
         bridges = {
@@ -24,7 +25,7 @@ OVERWORLD.parts = {
         shapes = { A = 2, B = 0 }, -- a loop at rest, as that is what this world is about
     },
     {
-        w = 38, needs = { 2 }, grows = { { "D" }, { "D2", "G", "E2" }, { "E", "F2" }, { "F" }, { "U", "V" } },
+        w = 38, needs = { 1, 2 }, grows = { { "D" }, { "D2", "G", "E2" }, { "E", "F2" }, { "F" }, { "U", "V" } },
         altar = { pos = { 30, 3 }, inputs = { "U", "V" } },
         nodes = {
             D = { 27, 0 }, E = { 27, 6 }, F = { 24, 3 }, G = { 24, 6 }, U = { 27, 3 },
@@ -44,7 +45,9 @@ function OVERWORLD.opened(progress, seen, last)
     local open = { [0] = seen[0] }
     for w = #OVERWORLD.parts, 1, -1 do
         local p, ready = progress[w], true
-        for _, n in ipairs(OVERWORLD.parts[w].needs) do ready = ready and progress[n].over end
+        for _, n in ipairs(OVERWORLD.parts[w].needs) do
+            ready = ready and (progress[n].over or OVERWORLD.parts[w].early and progress[n].reach >= OVERWORLD.from)
+        end
         open[w] = open[w] or ready or seen[w] or p.reach > 1 or p.met or last == w
         open[0] = open[0] or p.done > 0
         -- It hangs from the ones before.

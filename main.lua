@@ -2570,7 +2570,8 @@ local function drawButtons(buttons)
     local under = not touching and buttonAt(love.mouse.getPosition())
     for _, b in ipairs(buttons) do
         local name, size = b[1], b[4]
-        local held = false
+        local on = name == "/" and touch.lore
+        local held = on -- a toggle stays down
         for _, other in pairs(pressed) do held = held or other == name end
         love.graphics.push()
         love.graphics.translate(math.floor(b[2] * dpi) / dpi, math.floor(b[3] * dpi) / dpi)
@@ -2604,7 +2605,7 @@ local function drawButtons(buttons)
         else
             drawLetter("K", -4, -5, 1, 1, full and not held and { 0, 0, 0 } or nil)
         end
-        if not touching and name ~= under and not steps and not out and not new then
+        if not touching and name ~= under and not on and not steps and not out and not new then
             -- Mice have keys to use instead, so the buttons keep to the shadows until pointed at.
             love.graphics.setColor(0, 0, 0, 0.55)
             love.graphics.rectangle("fill", -8, -8, 18, 18)

@@ -18,6 +18,8 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Find rooms with sliders, and rank or solve any room | `tools/sliders/find.rs`, with sliders, loops or both; how is at the top |
 | Find rooms bigger than the screen | `tools/sliders/find.rs`, with the kinds that start with `join`; how is at the top. `tools/big/find.rs` made the small ones they are joined from |
 | Play the candidates for World 4 | In PowerShell, `lovec . (Get-ChildItem levels/fourth/*.lua).FullName`: 1 to 15 in order, then two more bosses and four secrets |
+| Test the rough rooms with wheels | `love . levels/wheels/1.lua levels/wheels/2.lua levels/wheels/3.lua` |
+| Find rooms with wheels | `love tools/wheels KIND SECONDS SEED FOLDER`, from the top folder; how is at the top of its `main.lua` |
 | Test the rough big rooms | `love . levels/bigger/1.lua levels/bigger/2.lua`, and so on up to 7. The first three are the trial |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
 
@@ -33,7 +35,7 @@ Run the test after every change.
 | `save.lua` | The save's format |
 | `memory.lua` | The cutscenes after every fifth room: what they say, and when |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room. `fourth/` has the candidates for World 4, and `bigger/` the rough rooms before them. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room. `fourth/` has the candidates for World 4, and `bigger/` the rough rooms before them. `wheels/` has the rough rooms for World 5, on triangles: `six` makes them, and `eyes` are grey arrows that see whatever comes past. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
 | `test.lua` | Every room's only solution and how far away it is, plus saves and sounds |
 | `web/` | The browser page and its build script |
 

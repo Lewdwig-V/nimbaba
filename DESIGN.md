@@ -342,7 +342,7 @@ To see how clean a puzzle feels in practice:
 | 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
 | 3 | Runes stay where they are | Sliders (see World 3: Sliders) |
 | 4 | What they can see is all there is | Rooms bigger than the screen *(a trial)* |
-| 5 | Things move one at a time, and an arrow without a pivot always points the same way | Wheels *(a plan)* |
+| 5 | Things move one at a time, and an arrow without a pivot always points the same way | Wheels *(three rough rooms)* |
 
 **Sliders passed the test.** Three rough rooms came first, and their players saw at once that there was a world in them. Most changes since have been to how they look.
 
@@ -445,19 +445,22 @@ Room 1 can be won by turning things at random, as any room with two pivots can. 
 
 **The belief is that things move one at a time.** With it goes another, which sliders teach: that an arrow without a pivot always points the same way.
 
-**A wheel carries runes round in a circle.** It is a slider whose slot is a ring, with up to eight runes in it that all move together. An earlier plan had it as several pivots on one rune, which was fiddly more than strange.
+**This world is made of triangles.** Every other row of runes is half a tile along, so arrows point six ways, none of them straight up. On squares, an eighth of a turn doesn't fit the grid: the corners are further out than the sides. Here a sixth of a turn always does, so a wheel can be any size, and every arrow on it stays on the grid. It also makes the world look like no other from the first room.
 
-* **Runes can bring their own arrows,** which turn with them: an eighth of a turn swings each by 45 degrees. So a turn can change what a rune sees and who sees it, which pivots and sliders only do one at a time.
-* **What rides together stays together.** Arrows between two runes on the same wheel never change, so a wheel can carry a small machine about, even a loop with what it remembers, and plug it in somewhere else.
+**A wheel carries runes round in a circle.** It is a slider whose slot is a ring, with up to six runes in it that all move together. An earlier plan had it as several pivots on one rune, which was fiddly more than strange.
+
+* **Runes can bring their own arrows,** which swing with them. So a turn can change what a rune sees and who sees it, which pivots and sliders only do one at a time.
+* **What rides together stays together.** Arrows between two runes on the same wheel never change, so they are grey, and a wheel can carry a small machine about. That can be a loop with what it remembers, to plug in somewhere else.
+* **Some arrows never move, but see whatever comes past.** Without them, only pivots could look at a wheel, and each pivot brings more settings than one altar can rule out. They are grey too, and dots lead to where a rune could ride into view.
 * **Putting one right spoils another,** so players fit a whole shape.
-* **A wheel has at most eight settings,** however many runes it carries. Four make 4,096, which the test can try.
+* **A wheel has six settings,** however many runes it carries. Four make 1,296.
 
 **It turns both ways that players know already.** The middle is an orange ring, as on a pivot: a tap turns the wheel one place, and the other button turns it back. Or they take a rune on the rim and drag it round, or tap it, as on a slider. A wheel as big as the room needs both, because its middle may be off the screen.
 
 * **Each rune has a short grey stub** on the middle, pointing at it, so the wheel reads as one thing and shows which places are empty. Spokes all the way out would look like arrows, and get in the way of real ones.
-* **Arrows pass over the middle,** as they do over any pivot, unless a rune is there.
+* **No arrow that moves passes over the middle,** because it would seem to start there.
 
-**Most rooms are big,** because wheels are cramped on one screen, and World 4 has taught players to find their way by then. Two by two screens is the usual size. Three by three is World Nimbaba's, unless a room here earns it. The extra space is for longer arrows and bigger wheels, not more of them: the settings run out first, at four wheels and a pivot or two.
+**Most rooms are big,** because wheels are cramped on one screen, and World 4 has taught players to find their way by then. Two by two screens is the usual size. Three by three is World Nimbaba's, unless a room here earns it. The extra space is for longer arrows and bigger wheels, not more of them, because settings multiply.
 
 Ways to be sneaky with them:
 
@@ -466,15 +469,18 @@ Ways to be sneaky with them:
 * **An empty place is a tool too.** It lets an arrow through, so a wheel can be a shutter.
 * **An arrow can point inwards,** across the wheel. It sees the same rune opposite it for ever or, if that place is empty, out of the far side.
 * **Wheels can cross.** Where they do, a rune on one blocks the other, as sliders block each other, so the order matters.
-* **A rune in the middle that looks all eight ways** sees everything on a full wheel, however it's turned. Turning only matters to it through what the others see from where they are.
+* **A rune in the middle that looks all six ways** sees everything on a full wheel, however it's turned. Turning only matters to it through what the others see from where they are.
 
-**The crown ($*8$), its boss,** is that last one, and the only wagon wheel: its spokes are eight real arrows. The orange ring in the middle holds a rune, as a slider's does, and it is the middle of a full wheel, whose eight runes have to show everything from the ring to the square with a diamond and a dot. Turning never changes which runes it sees, only what they show. So it arrives once, as the square did in Knock.
+**The crown ($*8$), its boss,** is that last one, and the only wagon wheel: its spokes are six real arrows, and the orange ring in the middle holds a rune, as a slider's does. Six spokes can only make a square with a diamond, so a crown needs two more arrows, which reach past the wheel. Turning never changes which runes it sees on the wheel, only what they show. So it arrives once, as the square did in Knock.
 
-To settle:
+**Three rough rooms are in `levels/wheels/`:** two wheels whose runes bring arrows (Round The Houses), one that carries a loop, where the right setting only works if the loop remembers the right thing (Carry On Regardless), and one as big as the room, with gaps to look through (Mind The Gap).
 
-* **Whether wheels feel new after sliders.** Three rough rooms have to show it: one where a rune and its arrow move together, one that carries a loop, and one where a wheel is a shutter.
-* **Whether one turn changes too much to follow.** Start with two or three runes on a wheel, not eight.
-* **How big a wheel is.** Three tiles across leaves no room for arrows inside, so five is the least. On tiles, the corners are also further out than the sides, so the ring may have to be a square with its corners cut.
+To settle, by playing them:
+
+* **Whether wheels feel new after sliders.**
+* **Whether one turn changes too much to follow.** They have two to four runes on a wheel, not six.
+* **Whether players reach for the middle or the rim,** and whether dragging round a curve works under a finger.
+* **Whether triangles are a surprise or a chore.** The arrow keys zigzag to go up and down.
 * **Whether wheels can pass runes to each other** where they cross. Then a room is no longer a list of settings but an order of runes, which the rules and the test can't handle yet. It is probably for World Nimbaba, if anywhere.
 * **What the crown costs.** Any crown needs 36 arrows in all, because each smaller rune below it needs its own. That has to be legible.
 * **Wheels can repeat.** If the same runes with the same arrows are evenly spaced, a turn changes nothing, and a room would seem to have more than one solution.

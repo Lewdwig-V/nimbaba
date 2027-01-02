@@ -568,7 +568,7 @@ function OVERWORLD.altarAt(x, y)
     for _, pos in pairs(level.nodes) do if pos[1] == x and pos[2] == y then return end end
     for _, p in ipairs(level.pivots) do if p.pos[1] == x and p.pos[2] == y then return end end
     for _, altar in ipairs(level.altars) do
-        if math.abs(altar.pos[1] - x) <= 1 and math.abs(altar.pos[2] - y) <= 1 then return altar end
+        if math.abs(altar.pos[1] - x) <= (level.six and 2 or 1) and math.abs(altar.pos[2] - y) <= 1 then return altar end
     end
 end
 
@@ -1193,6 +1193,8 @@ function love.keypressed(key, _, again)
         if level.six then step = step[1] ~= 0 and { step[1] * 2, 0 } or { cursor[2] % 2 == 0 and 1 or -1, step[2] } end
         local x = math.max(0, math.min(level.w - 1, cursor[1] + step[1]))
         local y = math.max(0, math.min(level.h - 1, cursor[2] + step[2]))
+        -- Half a move would end between the triangles.
+        if level.six and (x ~= cursor[1] + step[1] or y ~= cursor[2] + step[2]) then x, y = cursor[1], cursor[2] end
         if x ~= cursor[1] or y ~= cursor[2] then
             cursor, focus = { x, y }, { x, y }
             sound.play("click")
@@ -1418,9 +1420,19 @@ function wheel.along(w, mx, my)
     return math.atan2(x, -y) / math.pi * 3
 end
 
+-- If the view has moved since the last time, what is held stays where it is, under a pointer that is now elsewhere.
+-- at: where it is. along: where the pointer is, in the same measure.
+function wheel.hold(at, along)
+    local _, _, scale = viewport()
+    local view = OX .. " " .. OY .. " " .. scale
+    if carry.view and carry.view ~= view then carry.off = at - along end
+    carry.view = view
+end
+
 -- It turns as the pointer goes round its middle, place by place, until something is in the way or a ripple starts.
 function wheel.drag(mx, my)
     local i, n = carry.wheel, carry.n
+    wheel.hold(wheel[i], wheel.along(level.wheels[i], mx, my))
     local function left() return (wheel.along(level.wheels[i], mx, my) + carry.off - dirs[n] + 3) % 6 - 3 end
     carry.slipped = true
     while math.abs(left()) > 0.5 do
@@ -1443,6 +1455,7 @@ local function grab(id, x, y, mx, my)
         local pos, at = level.nodes[s.node], dirs[#level.pivots + i]
         if pos[1] == x and pos[2] == y then
             carry = { i = i, n = #level.pivots + i, pos = pos, id = id, x = mx, y = my, home = at, off = at - along(s, mx, my), future = future }
+            wheel.hold()
             return true
         end
     end
@@ -1451,6 +1464,7 @@ local function grab(id, x, y, mx, my)
             local pos, at = level.nodes[r.node], dirs[wheel.n(i)]
             if pos[1] == x and pos[2] == y then
                 carry = { wheel = i, n = wheel.n(i), pos = pos, id = id, x = mx, y = my, home = at, off = at - wheel.along(w, mx, my), future = future }
+                wheel.hold()
                 return true
             end
         end
@@ -1469,6 +1483,7 @@ local function drag(mx, my)
     local low, high = dirs[n], dirs[n]
     while s.stops[low - 1] and graph.free(level, i, low, low - 1) do low = low - 1 end
     while s.stops[high + 1] and graph.free(level, i, high, high + 1) do high = high + 1 end
+    wheel.hold(beads[i] or dirs[n], along(s, mx, my))
     local at = along(s, mx, my) + carry.off
     beads[i] = math.max(math.max(1, low - BUMP), math.min(math.min(#s.stops, high + BUMP), at))
     local to = math.max(low, math.min(high, math.floor(at + 0.5)))
@@ -2620,13 +2635,13 @@ local function drawRoom()
         if turned and turned.t > 0 then color = WHITE end
         stroke({ fx, fy, x, y }, color)
         if target then
-            drawBridge({ p.pos, level.nodes[target] }, color, 13)
+            drawBridge({ p.pos, rides[target] or level.nodes[target] }, color, 13)
         else
             drawStub(x, y, 5, 10, dirs[i], graph.reach(level, p.pos, dirs[i]), color)
         end
         if changing(p.from) then
             if target then
-                table.insert(pulses, { { level.nodes[p.from], p.pos, level.nodes[target] }, phase, 20, 12 })
+                table.insert(pulses, { { level.nodes[p.from], p.pos, rides[target] or level.nodes[target] }, phase, 20, 12 })
             elseif cause[i] then
                 table.insert(pulses, { { level.nodes[p.from], p.pos }, phase, 7, 12 }) -- there is no rune to start from
             end

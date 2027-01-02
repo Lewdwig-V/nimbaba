@@ -15,7 +15,7 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Find new rooms without loops | `node tools/search.mjs <folder>`; the options are at the top of the file |
 | Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
 | Find rooms with sliders, and rank or solve any room | `tools/sliders/find.rs`, with sliders, loops or both; how is at the top |
-| Find rooms bigger than the screen | `tools/big/find.rs`; the kinds and options are at the top |
+| Find rooms bigger than the screen | `tools/sliders/find.rs`, with the kinds that start with `join`; how is at the top. `tools/big/find.rs` made the small ones they are joined from |
 | Test the rough big rooms | `love . levels/bigger/1.lua levels/bigger/2.lua`, and so on up to 7. The first three are the trial |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
 

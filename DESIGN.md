@@ -328,7 +328,7 @@ To see how clean a puzzle feels in practice:
 | 2 | The arrows decide the runes | Loops, which remember (see The Second World) |
 | 3 | Runes stay where they are | Sliders (see World 3: Sliders) |
 | 4 | What they can see is all there is | Rooms bigger than the screen *(a trial)* |
-| 5 | Turning one thing moves one arrow, and runes stop at the square | Wheels |
+| 5 | Turning one thing moves one arrow, and runes stay small | Wheels |
 
 **Sliders passed the test.** Three rough rooms came first, and their players saw at once that there was a world in them. Most changes since have been to how they look.
 
@@ -396,12 +396,18 @@ To settle:
 
 Its ingredients, in this order, are two pivots that reach further:
 
-* **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°. They must look different at a glance.
+* **Diagonal-only pivots** reach places that straight ones can't: three ways each, set at 45°.
 * **Eight-way pivots** are more *choice*: seven ways each, because one of the eight points back at their own rune, so five make 16,807 settings.
+* **Both have a spike for each way they can point,** so they tell themselves apart, and what they can do, at a glance. An ordinary pivot has none.
+* **Runes go up to the square with a dot,** which waits for the boss: a new rune is a bigger event than a bigger room. The square may come in the rooms before it. Everything above belongs to World 5.
+
+**A room is big enough only if its puzzle could not have fit onto one screen.** One screen has held 25 pieces, counting runes, pivots and altars (Staircase), so a room here has more, and only those that an altar could ever rely on count. `tools/sliders/find.rs` finds them: it squeezes small puzzles until each fits on a screen, puts two or four side by side, and ties them together so that an altar on one relies on a pivot on another. Then it tries to squeeze the result onto one screen. It can't prove that a room doesn't fit, only fail to do it.
+
+**One turn should send a ripple spidering out,** through many runes and over the edge.
 
 **It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
 
-**The rough rooms are in `levels/bigger/`,** and need only ordinary pivots. The first three are the trial, and the rest are spares, for use if people understand those:
+**The rough rooms are in `levels/bigger/`,** and need only ordinary pivots. They test whether looking around is fun, and no more, because every one of them could fit onto one screen. The first three are the trial, and the rest are spares, for use if people understand those:
 
 | Room | What it tries |
 |---|---|
@@ -517,7 +523,7 @@ Every trigger is something the player does to a room, on purpose. It never depen
 | 1 | Built: beating Knock puts a K on a key |
 | 2 | Built: a *wrong* thing to do is the key, and a painting shows it. In Cold Comfort, follow a ripple that never ends for five laps. In Odd Couple, leave a dot on the altar, which holds a diamond on every other board |
 | 3 | Built: a rune standing in the right *place*. Small altars are painted on the floor of a slot, some of them under a ring. In Born In A Barn a dot has to stand one stop past the answer, in Musical Chairs a dot where a ring starts, and in Right Of Way two rings at once |
-| 4 | Something at the far edge of a big room |
+| 4 | Chosen, and on trial: the room is the painting. See The paintings in World 4 |
 | 5 | An altar left holding an exact rune, or two rooms whose altars cancel each other. Rooms must first remember their arrows |
 | Nimbaba | The rules of the overworld itself |
 
@@ -549,6 +555,17 @@ Left out:
 * **An empty one wants a ring,** because a ring is nothing.
 * **Gold corners light up around a rune that fits,** so a player with one of two can tell that it counts.
 * **Only once the ring is let go,** as with solving a room. A drag that passes over one does nothing.
+
+**The paintings in World 4** *(on trial)* are World 2's again, an altar with what opens it inside, but as big as the room. They lie behind the whole puzzle, so each screen shows a few dim strokes that mean nothing by themselves. A player who looks around finds that they have been inside the painting since the first second. So the belief that this world breaks is broken by something that was in plain sight.
+
+* **What they ask for is what World 2 taught,** because World 4 opens along with World 3, and its players may not know that one's paintings.
+* **Four, each a little less honest:** a diamond, with its point on one screen and its foot on the other. Five scratches, two on one screen and two on the next, with the last across them all. Two altars, one to a screen, with a different rune each, both at once. And a diamond that looks just like the first, until the player notices the blot in the middle of the room that makes it a diamond with a dot.
+* **With two altars, each lights alone,** so a player can see that half of it is right.
+* **Always fainter than a grey arrow, even lit,** and it runs where tiles meet, while arrows run through their middles.
+* **Never an empty altar:** that only means something in World 3.
+* **A room can only have one if its altars hold those runes on fewer than 1 in 20 boards,** and not at the start.
+* **To watch for:** whether anyone takes it for walls, and whether anyone notices it at all. Ask afterwards what was behind the arrows. If two changes to its shade don't settle it, use the one that came second: a life-size picture of another part of the room, hung out of its sight, with other runes in it.
+* **Ruled out:** an arrow aimed at a small painted altar. A stub means that nothing is there, and that must stay true.
 
 **Hinting that something is left:**
 

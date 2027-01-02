@@ -142,14 +142,19 @@ end
 
 -- A ripple can run off the screen in several directions at once. So while one does, the view draws back until the whole room
 -- is in sight. It also does when the player zooms out (touch.wide). touch.out is how far back it is, from 0 to 1, where it
--- shows twice as much each way.
--- shortcut: twice as much is the biggest room there is, four screens, upgrade if one is ever bigger
+-- shows twice as much each way, or three times in a room that needs it, as the overworld does with World 5.
+-- shortcut: three screens each way is the most, upgrade if a room is ever bigger
 touch.out, touch.pull, touch.pulled = 0, 1, 0
+
+function touch.most() return (level.w * TILE > 2 * W or level.h * touch.tall > 2 * H) and 3 or 2 end
+
+-- How many screens the view shows each way.
+function touch.shows() return 1 + touch.out * (touch.most() - 1) end
 
 function touch.place(at)
     touch.at = at
-    OX = math.floor(at[1] + touch.out * (W - level.w * TILE / 2 - at[1]))
-    OY = math.floor(at[2] + touch.out * (H - level.h * touch.tall / 2 - at[2]))
+    OX = math.floor(at[1] + touch.out * ((touch.most() * W - level.w * TILE) / 2 - at[1]))
+    OY = math.floor(at[2] + touch.out * ((touch.most() * H - level.h * touch.tall) / 2 - at[2]))
 end
 
 -- Whether a tile is off the screen, when the view isn't drawn back.
@@ -1349,14 +1354,14 @@ function viewport()
     -- Zoomed in, the game still covers all the space it had.
     panX = math.max(W * scale * (1 - zoom), math.min(0, panX))
     panY = math.max(H * scale * (1 - zoom), math.min(0, panY))
-    return math.floor((x + panX) * dpi) / dpi, math.floor((y + panY) * dpi) / dpi, scale * zoom / (1 + touch.out), buttons
+    return math.floor((x + panX) * dpi) / dpi, math.floor((y + panY) * dpi) / dpi, scale * zoom / touch.shows(), buttons
 end
 
 -- The room tile under a window position, or nil outside the room.
 local function tileAt(mx, my)
     local vx, vy, scale = viewport()
     local px, py = (mx - vx) / scale, (my - vy) / scale
-    if px < 0 or py < 0 or px >= W * (1 + touch.out) or py >= H * (1 + touch.out) then return end -- what is there can't be seen
+    if px < 0 or py < 0 or px >= W * touch.shows() or py >= H * touch.shows() then return end -- what is there can't be seen
     local x, y = math.floor((px - OX) / TILE), math.floor((py - OY) / touch.tall)
     if level.six then x = 2 * math.floor(((px - OX) / TILE - 0.5 - y % 2) / 2 + 0.5) + y % 2 end
     if x >= 0 and x < level.w and y >= 0 and y < level.h then return x, y end
@@ -1484,7 +1489,10 @@ local function zoomAt(ox, oy, nx, ny, factor)
             -- What the player points to stays there, and this leaves a ripple that may wait for ever. Nothing jumps, because
             -- from all the way out, the view is the same wherever it came from. From halfway, it goes back there.
             touch.goal = nil
-            if touch.out == 1 then touch.place(touch.clamp(OX - (ox - vx) / scale / 2, OY - (oy - vy) / scale / 2)) end
+            if touch.out == 1 then
+                local part = (1 - 1 / touch.most()) / scale
+                touch.place(touch.clamp(OX - (ox - vx) * part, OY - (oy - vy) * part))
+            end
             touch.close, touch.wide, touch.stay, touch.pull = true, nil, nil, 1
         end
         return
@@ -3135,7 +3143,7 @@ function love.draw()
     -- Drawn back, the room has a canvas of its own, and the other, clear, is for what lies over it.
     local wide = touch.out > 0 and not OVERWORLD.recalling
     if wide and not touch.canvas then
-        touch.canvas = love.graphics.newCanvas(W * 2, H * 2, { dpiscale = 1 })
+        touch.canvas = love.graphics.newCanvas(W * 3, H * 3, { dpiscale = 1 })
         touch.canvas:setFilter("linear", "nearest") -- on a small phone it is less than life size
     end
     love.graphics.setCanvas(wide and touch.canvas or canvas)
@@ -3147,7 +3155,7 @@ function love.draw()
         drawFloor()
         drawPainting() -- before the sign too: it can be as big as the room
         love.graphics.push()
-        if level.name then love.graphics.translate(0, math.floor(H * touch.out)) end -- the name stays in the corner
+        if level.name then love.graphics.translate(0, math.floor(H * (touch.shows() - 1))) end -- the name stays in the corner
         drawSign()
         love.graphics.pop()
         drawRoom()
@@ -3181,8 +3189,8 @@ function love.draw()
         love.graphics.setColor(1, 1, 1)
     end
     if wide then
-        local shows = 1 + touch.out
-        love.graphics.draw(touch.canvas, love.graphics.newQuad(0, 0, W * shows, H * shows, W * 2, H * 2), vx, vy, 0, scale, scale)
+        local shows = touch.shows()
+        love.graphics.draw(touch.canvas, love.graphics.newQuad(0, 0, W * shows, H * shows, W * 3, H * 3), vx, vy, 0, scale, scale)
         scale = scale * shows
     end
     love.graphics.draw(canvas, vx, vy, 0, scale, scale)

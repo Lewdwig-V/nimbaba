@@ -531,6 +531,7 @@ for open = 1, #overworld.parts do
     local which = {}
     for w = 1, open do which[w] = true end
     overworld.grow(which)
+    assert(overworld.w * 16 <= 960 and overworld.h * 16 <= 600, "zoomed out, it has to fit")
     for _, b in ipairs(overworld.bridges) do assert(overworld.nodes[b[1]] and overworld.nodes[b[2]], "an arrow to nothing") end
     local runes, doors, _, looks = graph.evaluate(overworld, {})
     local all = {}

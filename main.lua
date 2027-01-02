@@ -667,7 +667,7 @@ end
 
 local function eraseSave()
     finished, beaten, unlocked, SWITCHBOARD.owed = nil, {}, {}, {}
-    OVERWORLD.seen, OVERWORLD.last, OVERWORLD.early, OVERWORLD.shone = {}, nil, nil, nil
+    OVERWORLD.seen, OVERWORLD.last, OVERWORLD.early, OVERWORLD.shone, OVERWORLD.owes = {}, nil, nil, nil, nil
     if saving then
         kept, world, rooms = {}, 1, WORLDS[1].rooms
         -- Written, not removed: another open browser tab would put a removed save back.
@@ -729,6 +729,8 @@ function love.load(args)
         time = CONTROLS_TIME + 1 -- no controls box
         saving = false
     end
+    -- See all the memories: lovec . memories
+    if args[1] == "memories" then saving = false end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
@@ -753,6 +755,7 @@ function love.load(args)
         first = place(world)
     end
     start(first)
+    if args[1] == "memories" then OVERWORLD.recall(1, true) end
 end
 
 -- Where a slider's bead is along its slot: a place in the room, between tiles while it moves.
@@ -799,6 +802,32 @@ local function settleBeads(dt)
     return carry ~= nil
 end
 
+-- Show memory n before whatever comes next, which waits as it is. Every guard against playing too early looks at `entered`.
+-- all: the ones after it too.
+OVERWORLD.memory = require("memory")
+
+function OVERWORLD.recall(n, all)
+    OVERWORLD.recalling = { n = n, at = 0, entered = entered, all = all }
+    entered = -math.huge
+end
+
+function OVERWORLD.forget()
+    local r = OVERWORLD.recalling
+    OVERWORLD.recalling, entered = nil, r.entered
+    sound.recall()
+    if r.all and OVERWORLD.memory.all[r.n + 1] then OVERWORLD.recall(r.n + 1, true) end
+end
+
+-- Returns whether there is one to show.
+function OVERWORLD.remembers(dt)
+    local r = OVERWORLD.recalling
+    if not r then return false end
+    OVERWORLD.memory.play(r.n, r.at, r.at + dt)
+    r.at = r.at + dt
+    if r.at >= OVERWORLD.memory.length(r.n) then OVERWORLD.forget() end
+    return true
+end
+
 -- Go where the door leads.
 local function moveOn()
     helpUntil = 0
@@ -815,6 +844,10 @@ local function moveOn()
     else
         enterRoom(roomIndex % #rooms + 1)
     end
+    if OVERWORLD.owes then
+        OVERWORLD.recall(OVERWORLD.owes)
+        OVERWORLD.owes = nil
+    end
 end
 
 -- As the room is solved, so that closing the game during the win sequence loses nothing.
@@ -829,6 +862,11 @@ local function saveWin()
         beaten[world] = (beaten[world] and beaten[world] .. "," or "") .. level.name
     end
     if secret() then next = roomIndex end
+    -- A memory for every fifth room, the first time. It shows after the next door.
+    -- shortcut: lost if the game closes before that, upgrade when what they say matters
+    if saving and not secret() and roomIndex % 5 == 0 and roomIndex > save.progress(love.filesystem.read(WORLDS[world].file), rooms).done then
+        OVERWORLD.owes = (world - 1) * 3 + roomIndex / 5
+    end
     -- Beating a room again must not lose the way to later ones.
     if saving then next = math.max(next, (save.unpack(love.filesystem.read(WORLDS[world].file), rooms))) end
     -- shortcut: a second open copy of the game overwrites this one's save, upgrade if anyone loses progress to it
@@ -869,6 +907,7 @@ end
 
 function love.update(dt)
     sound.update(dt)
+    if OVERWORLD.remembers(dt) then return end
     time = time + dt
     entered = entered + dt
     if entered >= 0 and not level.name then entered = math.max(entered, TITLE) end -- no name to show
@@ -998,6 +1037,10 @@ end
 
 -- Any key or click skips a name, or altars opening, and does nothing else.
 local function skipName()
+    if OVERWORLD.recalling then
+        if OVERWORLD.recalling.at > 0.5 then OVERWORLD.forget() end -- the press that left the last room can come twice
+        return true
+    end
     if entered >= TITLE then
         if level.show then level.skip() return true end
         return false
@@ -1046,6 +1089,7 @@ function love.keypressed(key, _, again)
         end
     end
     if key == "m" then love.audio.setVolume(love.audio.getVolume() > 0 and 0 or 1) end
+    if key == "m" and OVERWORLD.recalling then return end -- muting is no reason to skip
     if won and won ~= IRIS and not (won < IRIS and (key == "z" or key == "c")) then return end
     if skipName() then return end
     -- A way for testers to open every altar, with buttons that phones have too and that do no harm here. It works in
@@ -2501,19 +2545,73 @@ local function drawButtons(buttons)
     end
 end
 
+-- A scope, with the grey trace that the other one has to match. What it gives back holds still: it's over.
+function OVERWORLD.drawMemory()
+    local r, memory = OVERWORLD.recalling, OVERWORLD.memory
+    local s, one, shade = memory.state(r.n, r.at), memory.all[r.n], LOOK[math.ceil(r.n / 3)]
+    local left, wide, mid, moving = 40, 240, 62, frame
+    frame = 0
+    love.graphics.clear(0, 0, 0)
+    love.graphics.setColor(shade.paint)
+    for x = 0, wide, 20 do
+        for y = -40, 40, 20 do
+            if math.abs(x - wide / 2) <= s.on * wide / 2 then love.graphics.rectangle("fill", left + x, mid + y, 1, 1) end
+        end
+    end
+    local fresh = r.at >= memory.LOCK and r.at < memory.LOCK + 0.3
+    local function trace(color, slip, noise)
+        love.graphics.setColor(color)
+        local last
+        for x = 0, wide do
+            local off = (fixed(x + math.floor(r.at * 15) * 311) - 0.5) * noise
+            local y = math.floor(mid + (memory.trace(r.n, x / wide, slip) * 28 * (1 - 0.6 * s.lost) + off) * s.on + 0.5)
+            last = last or y
+            if math.abs(x - wide / 2) <= s.on * wide / 2 then
+                love.graphics.rectangle("fill", left + x, math.min(last, y), 1, math.abs(last - y) + 1)
+            end
+            last = y
+        end
+    end
+    if s.lost > 0 then
+        trace(shade.grey, 0, 0)
+        trace(shade.sign, 2.5 * s.lost ^ 2, 40 * s.lost)
+    else
+        trace(fresh and WHITE or shade.sign, 0, 0)
+    end
+    if s.on == 1 then
+        for i = 1, s.pair do
+            local x, y = W / 2 + (i * 2 - 3) * 16, 130
+            if one.at[i] == 0 then drawRing(x, y, shade.sign) end
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do if graph.has(one.at[i], layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+        end
+        love.graphics.setColor(shade.sign)
+        for i = 0, s.torn and 35 or -1 do -- static, where the next rune is about to be
+            if fixed(i * 7 + math.floor(r.at * 15) * 53) > 0.6 then
+                love.graphics.rectangle("fill", W / 2 + (s.pair * 2 - 1) * 16 - 6 + i % 6 * 2, 124 + math.floor(i / 6) * 2, 2, 2)
+            end
+        end
+        drawScript(one.line:sub(1, s.letters), 1, 1, shade.sign, math.floor(W / 2 - #one.line * 4), 160)
+    end
+    frame = moving
+end
+
 function love.draw()
     love.graphics.setCanvas(canvas)
-    love.graphics.clear(look.dark)
-    touch.dx, touch.dy = OX, OY
-    drawFloor()
-    drawSign()
-    drawRoom()
-    touch.dx, touch.dy = 0, 0
-    touch.drawRim()
-    drawControls()
-    drawIris()
-    drawTitle()
-    drawHold()
+    if OVERWORLD.recalling then
+        OVERWORLD.drawMemory()
+    else
+        love.graphics.clear(look.dark)
+        touch.dx, touch.dy = OX, OY
+        drawFloor()
+        drawSign()
+        drawRoom()
+        touch.dx, touch.dy = 0, 0
+        touch.drawRim()
+        drawControls()
+        drawIris()
+        drawTitle()
+        drawHold()
+    end
     love.graphics.setCanvas()
     -- Around the room, the dark goes on. It shows once the iris has reached the edge.
     local around, open = look.dark, math.max(0, iris() * 3 - 2)

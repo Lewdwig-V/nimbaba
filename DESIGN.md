@@ -289,13 +289,26 @@ Every new room answers these before it goes in:
 | Order *(rooms with loops)* | Does turning each arrow right, once, in any order, still fail? If it works, the loop is only decoration |
 | Tempting wrong answer | What will players try first, and does its failure teach them something? |
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
-| Brute-force resistance | How many presses does a player who isn't thinking need? |
+| Brute-force resistance | Is it under the limit for random moves? (See below) |
 | One new idea | What does it teach or subvert that the room before didn't? |
 | Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
 **Show an idea where it can't be missed, then ask for it where chance won't do.** A tester won the first rooms of World 1 by clicking at random and learned nothing, and then Relay asked for everything at once. With one or two pivots chance always wins, so the first rooms show each idea twice, and Rooms 4 and 5 have four pivots and a single altar. Two altars resist less than they seem to: each can be solved on its own.
+
+**There is a limit on luck.** A player who moves at random for 30 moves may win at most this often, and the test works it out for every room:
+
+| Rooms of a world | Won by chance, at most |
+|---|---|
+| 1 to 5 | 85% |
+| 6 to 10 | 50% |
+| 11 to 15 | 20% |
+
+* **Two pivots are too few.** They have nine settings, so 30 random moves nearly always find the right one. It takes three, or an order that matters, as in Staring Contest. The very first room is no exception.
+* **It is a floor, not a goal.** A room that chance can't win may still teach nothing. So still ask testers what a turn will do.
+* **Several altars flatter a room.** Each can be solved on its own, and a player who leaves an empty one alone wins far more often than this says.
+* **Five rooms are still over it,** and the test lists them: First Light, What Goes Around, There and Back Again, Here We Go Again and Dont Mind Me. A room comes off that list once it is rebuilt, and none may be added.
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
 

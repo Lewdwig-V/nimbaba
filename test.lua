@@ -423,6 +423,71 @@ assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
 
+-- How likely chance is to win a room within 30 moves, worked out exactly: each move turns any arrow clockwise, or nudges any
+-- slider either way. A ripple that never ends is taken back, and the move is lost.
+local function luck(level)
+    local np, all, known = #level.pivots, {}, {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    table.sort(all)
+    local function key(d, v)
+        local k = { table.concat(d, ",") }
+        for _, name in ipairs(all) do k[#k + 1] = v[name] end
+        return table.concat(k, " ")
+    end
+    local function go(d, v, p, step)
+        local e = { unpack(d) }
+        if p <= np then
+            e[p] = graph.rotate(level, p, d[p], 1)
+        else
+            graph.place(level, d)
+            e[p] = d[p] + step
+            if not level.sliders[p - np].stops[e[p]] or not graph.free(level, p - np, d[p], e[p]) then return d, v end
+        end
+        if not level.shapes then return e, (graph.evaluate(level, e)) end
+        local after = run(graph.look(level, e), v, p <= np and { level.pivots[p].from } or all)
+        if after then return e, after end
+        return d, v
+    end
+    -- Where each move leads from a board. Nothing leads on from one that is solved.
+    local function visit(d, v)
+        local k = key(d, v)
+        if known[k] then return known[k] end
+        local sums = {}
+        for i in ipairs(level.altars) do sums[i] = graph.altar(level, i, v) end
+        known[k] = { d = d, v = v, won = graph.solved(sums) }
+        return known[k]
+    end
+    local parts = np + #(level.sliders or {})
+    local first = visit(graph.start(level), (graph.evaluate(level, graph.start(level))))
+    local now, won = { [first] = 1 }, 0
+    for _ = 1, 30 do
+        local after = {}
+        for board, chance in pairs(now) do
+            if not board.ways then
+                board.ways = {}
+                for p = 1, parts do
+                    for step = -1, 1, 2 do table.insert(board.ways, visit(go(board.d, board.v, p, step))) end
+                end
+            end
+            for _, to in ipairs(board.ways) do
+                local share = chance / #board.ways
+                if to.won then won = won + share else after[to] = (after[to] or 0) + share end
+            end
+        end
+        now = after
+    end
+    return won
+end
+-- shortcut: these are over the limit, take each off the list once it is rebuilt
+local LUCKY = { ["First Light"] = true, ["What Goes Around"] = true, ["There and Back Again"] = true, ["Here We Go Again"] = true,
+    ["Dont Mind Me"] = true }
+for _, world in ipairs({ rooms, second, third }) do
+    for i, level in ipairs(world) do
+        local most, chance = i <= 5 and 0.85 or i <= 10 and 0.5 or 0.2, luck(level)
+        assert((chance > most) == (LUCKY[level.name] or false), ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
+    end
+end
+
 -- A save survives a round trip, and a bad one starts from the first room.
 local save = require("save")
 -- Runes called fixed never change, however the pivots are set. All the others do, in some setting.

@@ -275,10 +275,10 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 
 | Room | Idea |
 |---|---|
-| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops |
-| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune |
+| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops. Twice, with the ring on the other side |
+| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune. Then again, with less to go by |
 | 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
-| 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first |
+| 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first. The first of these rooms that clicking at random is slow to win |
 | 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
 | 6. Mind the Gap | Two loops share a rune. The right arrows can rest with the wrong runes |
 | 7. Echo Chamber | The arrow is right from the start and the runes aren't: send it away and bring it back |

@@ -215,10 +215,10 @@ local function explore(level)
 end
 -- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
-    { start = "2", boards = 3, solution = "4", turns = 1, endless = 0 },
-    { start = "4", boards = 4, solution = "4", turns = 2, endless = 0 },
+    { start = "2,4", boards = 25, solution = "4,2", turns = 2, endless = 0 },
+    { start = "4,2", boards = 16, solution = "4,2", turns = 4, endless = 0 },
     { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
-    { start = "4,4", boards = 7, solution = "2,3", turns = 2, endless = 4 },
+    { start = "4,1,4", boards = 21, solution = "2,3,3", turns = 3, endless = 24 },
     { start = "2,2", boards = 11, solution = "1,2", turns = 3, endless = 0 },
     { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
     { start = "1,2,2", boards = 44, solution = "2,2,2", turns = 5, endless = 0 },

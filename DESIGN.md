@@ -230,7 +230,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 **Big rooms** need care, or they feel like work:
 
 * **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test can try twice that in seconds, so the limit is what players can keep in their heads.
-* **The view moves with the player.** Zoom can't do this yet: it only enlarges a room that already fits.
+* **The view moves with the player,** who can also zoom out to see the whole room.
 * **The rim points to altars out of view,** and shows whether each is empty. Never which arrow to turn.
 * **Seen from far off, runes get simpler,** so that the whole web can be read at once. Those that can change still wobble, because that means something.
 * **Small runes are repeated near where they're needed.** A square with a diamond and a dot looks at seven others. Built from only one of each, its room would have at least 18 crossings.
@@ -419,7 +419,7 @@ Its ingredients, in this order, are two pivots that reach further:
 
 **It should feel like a Rube Goldberg machine.** World 4 teaches few new rules. What confuses players at first is losing their bearings: they have to keep a bigger picture in their head than the screen can show. So its teaching rooms teach where things are, not what they do.
 
-**When a ripple leaves the screen, the view draws back** until the whole room is in sight, and comes back a moment after it ends. It can't follow, because a ripple can leave in opposite directions at once. Players can't draw back by themselves: keeping the room in their head is the puzzle, and watching the machine run is the reward for it. Zooming in brings the view back early. The giant paintings fade meanwhile, or they would be seen whole, but what the player has lit stays.
+**When a ripple leaves the screen, the view draws back** until the whole room is in sight, and comes back a moment after it ends. It can't follow, because a ripple can leave in opposite directions at once. Players can draw back by themselves too, by zooming out, here and in the overworld. At first they couldn't, because keeping the room in their head is the puzzle, but everyone can zoom in, so not being able to zoom out would seem a fault. Everything is half as big from there, so it is for finding the way, and the screen for working things out. Zooming in leads to where the player points, and out of a ripple early. The giant paintings fade meanwhile, or they would be seen whole, but what the player has lit stays.
 
 **One turn should send a ripple spidering out,** through many runes and over the edge. The chain reaction is the reward, so a room where little happens is a weak one, however clever.
 

@@ -130,9 +130,10 @@ function touch.clamp(x, y)
 end
 
 -- A ripple can run off the screen in several directions at once. So while one does, the view draws back until the whole room
--- is in sight. touch.out is how far back it is, from 0 to 1, where it shows twice as much each way.
+-- is in sight. It also does when the player zooms out (touch.wide). touch.out is how far back it is, from 0 to 1, where it
+-- shows twice as much each way.
 -- shortcut: twice as much is the biggest room there is, four screens, upgrade if one is ever bigger
-touch.out = 0
+touch.out, touch.pull, touch.pulled = 0, 1, 0
 
 function touch.place(at)
     touch.at = at
@@ -331,7 +332,7 @@ local function enterRoom(i, room, resume)
     cursor = { unpack(first or (level.pivots[1] or OVERWORLD.home() or level.altars[1]).pos) }
     touch.page(cursor)
     touch.place(touch.goal)
-    touch.goal, touch.click, touch.out, touch.back, touch.stay, touch.close = nil, nil, 0, 0, nil, nil
+    touch.goal, touch.click, touch.out, touch.back, touch.stay, touch.close, touch.wide = nil, nil, 0, 0, nil, nil, nil
     touch.place(touch.at)
     entered, won, hover, focus = level.name and not resume and 0 or TITLE, nil, nil, nil
     coming, cause, earlier = {}, {}, nil
@@ -1012,7 +1013,7 @@ function love.update(dt)
             won = math.min(IRIS, won + dt)
             -- Back out, so that the altar is seen opening.
             local left = math.max(0, 1 - dt * 8)
-            zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+            zoom, panX, panY = zoom < 1.01 and 1 or 1 + (zoom - 1) * left, panX * left, panY * left
             if won == IRIS then
                 rest, beat = 0, -1
                 -- Point at the altar, which shows what feeds it and what cancels.
@@ -1227,7 +1228,7 @@ end
 -- From when a ripple gets to something out of view until a moment after it ends, or after the altars have opened.
 -- A ripple can wait for ever, so zooming in brings the view back (touch.close) until the next one.
 function touch.drawBack(dt)
-    if not touch.big() or not level.pivots[1] then return end
+    if not touch.big() then return end
     local far = touch.stay
     for _, change in ipairs(coming[1] and coming or { queue[1] }) do
         far = far or touch.hides(level.altars[change[1]] and level.altars[change[1]].pos or level.nodes[change[1]])
@@ -1236,11 +1237,12 @@ function touch.drawBack(dt)
     if touch.close then far, touch.stay = nil, nil end
     if far and (coming[1] or queue[1] or won and won < IRIS) then touch.stay = time + 1 end
     if touch.stay and time > touch.stay then touch.stay = nil end
-    if touch.stay and zoom > 1 then
+    far = touch.stay or touch.wide
+    if far and zoom > 1 then
         local left = math.max(0, 1 - dt * 8)
-        zoom, panX, panY = 1 + (zoom - 1) * left, panX * left, panY * left
+        zoom, panX, panY = zoom < 1.01 and 1 or 1 + (zoom - 1) * left, panX * left, panY * left
     end
-    touch.back = math.max(0, math.min(1, touch.back + (touch.stay and dt or -dt) * 2.5))
+    touch.back = math.max(0, math.min(1, touch.back + (far and dt or -dt) * 2.5))
     local out = touch.back * touch.back * (3 - 2 * touch.back)
     if out ~= touch.out then
         touch.out = out
@@ -1304,12 +1306,24 @@ end
 -- Zoom by a factor, moving what was at ox, oy to nx, ny.
 local function zoomAt(ox, oy, nx, ny, factor)
     if level.show then return end -- it would follow the cursor, not what is opening
-    if touch.stay then
-        touch.close = factor > 1
+    if carry and touch.big() then return end -- the bead would jump to where the pointer is then
+    local vx, vy, scale = viewport()
+    local far = touch.stay or touch.wide or touch.out > 0
+    if touch.big() and (far or zoom == 1 and factor < 1) then
+        -- All the way out or back in, and only when it's meant: two fingers are never quite still.
+        touch.pull = (time - touch.pulled > 0.3 and 1 or touch.pull) * factor
+        touch.pulled = time
+        if touch.pull < 0.87 then
+            touch.wide, touch.close, touch.pull = true, nil, 1
+        elseif touch.pull > 1.15 and (touch.stay or touch.wide) then
+            -- What the player points to stays there, and this leaves a ripple that may wait for ever. Nothing jumps, because
+            -- from all the way out, the view is the same wherever it came from. From halfway, it goes back there.
+            touch.goal = nil
+            if touch.out == 1 then touch.place(touch.clamp(OX - (ox - vx) / scale / 2, OY - (oy - vy) / scale / 2)) end
+            touch.close, touch.wide, touch.stay, touch.pull = true, nil, nil, 1
+        end
         return
     end
-    if touch.close and zoom == 1 and factor < 1 then touch.close = nil end
-    local vx, vy = viewport()
     local grown = math.max(1, math.min(MAX_ZOOM, zoom * factor)) / zoom
     zoom = zoom * grown
     panX = panX + nx - vx - (ox - vx) * grown
@@ -2110,19 +2124,23 @@ function touch.painting()
         local color = between(look.dark, look.paint, lit and 1 or unlit) -- always fainter than an arrow
         -- the lines run where tiles meet, because arrows run through the middle of them
         local l, t, r, b, cx, cy = x + 16, y + 16, x + w - 16, y + h - 16, x + w / 2, y + h / 2
-        for _, d in ipairs({ { l, t, 1, 1 }, { r, t, -1, 1 }, { r, b, -1, -1 }, { l, b, 1, -1 } }) do
+        -- Even in the color of the floor, they would leave gaps in its marks.
+        local hidden = unlit == 0 and not lit
+        for _, d in ipairs(hidden and {} or { { l, t, 1, 1 }, { r, t, -1, 1 }, { r, b, -1, -1 }, { l, b, 1, -1 } }) do
             stroke({ d[1] + 48 * d[3], d[2], d[1], d[2], d[1], d[2] + 48 * d[4] }, color, 6)
         end
         local function tint(layer) return room and hasBeaten(room) and between(look.paint, LAYER_COLOR[layer], 0.35) or color end
-        if graph.has(value, 1) then
+        if graph.has(value, 1) and not hidden then
             love.graphics.setColor(tint(1))
             love.graphics.rectangle("fill", cx - 32, cy - 32, 64, 64)
         end
-        if graph.has(value, 2) then stroke({ cx, t, r, cy, cx, b, l, cy, cx, t }, tint(2), 6) end
+        if graph.has(value, 2) and not hidden then stroke({ cx, t, r, cy, cx, b, l, cy, cx, t }, tint(2), 6) end
         for k = 1, paint.laps or 0 do
             local done = room and hasUnlocked(room) or laps() >= k
             local at = l + math.floor((r - l) / 80 + 0.5) * 16 * k
-            stroke(k < 5 and { at, t + 32, at, b - 32 } or { l + 16, b - 48, r - 16, t + 48 }, between(look.dark, look.paint, done and 1 or unlit), 6)
+            if done or unlit > 0 then
+                stroke(k < 5 and { at, t + 32, at, b - 32 } or { l + 16, b - 48, r - 16, t + 48 }, between(look.dark, look.paint, done and 1 or unlit), 6)
+            end
         end
     end
 end
@@ -2714,7 +2732,7 @@ function love.draw()
         touch.dx, touch.dy = OX, OY
         drawFloor()
         love.graphics.push()
-        love.graphics.translate(0, math.floor(H * touch.out)) -- the name stays in the corner
+        if level.name then love.graphics.translate(0, math.floor(H * touch.out)) end -- the name stays in the corner
         drawSign()
         love.graphics.pop()
         drawRoom()

@@ -20,7 +20,7 @@ memory.all = {
 
 -- In seconds: the scope is on, the trace locks, each rune shows, the line starts, and then the time for each letter, the time to
 -- read it, and the time to go dark.
-local ON, LOCK, PAIR, LINE, LETTER, READ, OFF = 0.6, 4.2, { 5.4, 6.4 }, 7.4, 0.11, 2.4, 0.5
+local ON, LOCK, PAIR, LINE, LETTER, READ, OFF = 0.6, 4.2, { 5.4, 6.4 }, 7.4, 0.3, 2.4, 0.5
 memory.LOCK = LOCK
 
 function memory.length(n) return LINE + #memory.all[n].line * LETTER + READ + OFF end
@@ -54,7 +54,7 @@ function memory.play(n, from, to)
     if now.pair > before.pair then sound.rune(memory.all[n].at[now.pair], false) end
     if now.letters > before.letters then
         local letter = memory.all[n].line:upper():byte(now.letters) - 64
-        if letter > 0 then sound.play("tick", 2 ^ (letter / 26)) end -- as a station reads out numbers
+        if letter > 0 then sound.play("mutter", 2 ^ ((letter - 13) / 40)) end -- as a station reads out numbers, but less than half an octave up or down
     end
 end
 

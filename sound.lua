@@ -10,7 +10,7 @@ local TAU = 2 * math.pi
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
     drone = 0.072, bus = 0.09, bounce = 0.0585, -- bus and bounce: all their voices together
-    static = 0.05, tone = 0.07, -- during a memory, when the drone and the bus are silent
+    static = 0.05, tone = 0.07, mutter = 0.2, -- during a memory, when the drone and the bus are silent
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune0 = 0.128, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }
@@ -57,6 +57,12 @@ function sound.build()
         -- An implosion: it swells, then stops dead.
         thwip = synth(0.12, function(t)
             return (t / 0.12) ^ 3 * (0.5 * noise() + 0.5 * math.sin(TAU * (300 * t + 5000 * t * t)))
+        end),
+        -- An altar saying a letter, grudgingly: low, rough, and sagging as it goes. Small speakers need the upper parts.
+        mutter = synth(0.24, function(t)
+            local turn, sum = TAU * (98 * t - 70 * t * t), 0
+            for k = 1, 6 do sum = sum + math.sin(turn * k) / k end
+            return 0.42 * sum * (0.75 + 0.25 * sin(27, t)) * math.min(1, t / 0.015, (0.24 - t) / 0.12)
         end),
         clunk = synth(1.1, function(t)
             return 0.45 * ring(55, 4, t) + 0.25 * ring(83, 5, t) + 0.2 * ring(147, 7, t) + 0.15 * ring(211, 9, t)

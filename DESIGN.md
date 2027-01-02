@@ -90,7 +90,7 @@ Pointing at a rune or an altar shows how the board fits together. It may show **
 
 Anything added later has to fit one of these views or replace it, not draw over it.
 
-**Loose arrows.** An arrow that hits nothing isn't counted at all, which is not the same as pointing at a $*0$. So it is a stub with no head, and it stays orange when its rune is pointed at. Drawn as a short arrow, it had its own designer thinking it pointed at a $*0$. That it can be *useful* is still for Loose End to teach.
+**Loose arrows.** An arrow that hits nothing isn't counted at all, which is not the same as pointing at a $*0$. So it is a stub with no head, and it stays orange when its rune is pointed at. Drawn as a short arrow, it had its own designer thinking it pointed at a $*0$. That it can be *useful* is still for Breather to teach.
 
 A short stub means that nothing is there and nothing can be. Where a slot crosses its way, dots lead on from the stub to the last stop in line, because a rune could slide into view there. There is still no head, since nothing counts yet. Watch for players who take the dots for a $*0$, which is a dotted ring.
 
@@ -130,7 +130,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Loose End, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Tug of War, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
 * **The first visit is the first cutscene.** World 1's altar, the switchboard's and then World 2's open on an empty floor. A player who never presses the globe sees all three when they beat World 1.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -142,16 +142,16 @@ Eight rooms introduce the rules. The rest add no new ones: they reinforce what p
 
 | Room | Idea |
 |---|---|
-| 1. First Light | Turn a pivot; matching runes cancel. Twice, mirrored, so that one lucky click is not enough |
+| 1. First Light | Turn a pivot; matching runes cancel. Three times: two mirrored, and one that wants a ring and not a dot |
 | 2. Second Light | Ring and dot make a diamond. Twice as well |
 | 3. Two Doors | The unfinished side can be the left one, and two altars can want different things: a dot, which is rings and nothing else, and a diamond. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
 | 4. Twin Echoes | All three make a diamond with a dot, and the diamond has to be made first. The first room that chance won't open: one altar, which stays shut until all four pivots are right |
 | 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A short chain, before Relay's long one |
 | 6. Relay | Build one rune to make another, through a longer chain |
 | 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
-| 8. Loose End | Aiming at nothing is useful |
-| 9. Tug of War | Two altars share runes, so fixing one can break the other |
-| 10. Breather | A simpler chain, set off by aiming at nothing |
+| 8. Tug of War | Two altars share runes, so fixing one can break the other |
+| 9. Breather | Aiming at nothing is useful: here it sets off a simple chain |
+| 10. Loose End | The same in a longer chain. It came first, but playerbots found it three times as hard as Breather |
 | 11. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
 | 12. Tangle | Crossing lines, with one rune feeding both parts of the answer |
 | 13. Copycat | Two altars, and the solved example is now part of the puzzle: copying it never works |
@@ -275,8 +275,8 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 
 | Room | Idea |
 |---|---|
-| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops. Twice, with the ring on the other side |
-| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune. Then again, with less to go by |
+| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops. Twice, and the second time its ring has to be made first |
+| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune. Then again, with less to go by, and a loose arrow that is right as it is |
 | 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
 | 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first. The first of these rooms that clicking at random is slow to win |
 | 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
@@ -311,7 +311,7 @@ Every new room answers these before it goes in:
 | Order *(rooms with loops)* | Does turning each arrow right, once, in any order, still fail? If it works, the loop is only decoration |
 | Tempting wrong answer | What will players try first, and does its failure teach them something? |
 | Failure legibility | Does a wrong altar show exactly what is left over, or does it only look locked? |
-| Brute-force resistance | How many presses does a player who isn't thinking need? |
+| Brute-force resistance | Is it under the limit for random moves? (See below) |
 | One new idea | What does it teach or subvert that the room before didn't? |
 | Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
@@ -319,6 +319,18 @@ Every new room answers these before it goes in:
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
 **Show an idea where it can't be missed, then ask for it where chance won't do.** A tester won the first rooms of World 1 by clicking at random and learned nothing, and then Relay asked for everything at once. With one or two pivots chance always wins, so the first rooms show each idea twice, and Rooms 4 and 5 have four pivots and a single altar. Two altars resist less than they seem to: each can be solved on its own.
+
+**There is a limit on luck.** A player who moves at random for 30 moves may win at most this often, and the test works it out for every room:
+
+| Rooms of a world | Won by chance, at most |
+|---|---|
+| 1 to 5 | 85% |
+| 6 to 10 | 50% |
+| 11 to 15 | 20% |
+
+* **Two pivots are too few.** They have nine settings, so 30 random moves nearly always find the right one. It takes three, or an order that matters, as in Staring Contest. The very first room is no exception.
+* **It is a floor, not a goal.** A room that chance can't win may still teach nothing. So still ask testers what a turn will do.
+* **Several altars flatter a room.** Each can be solved on its own, and a player who leaves an empty one alone wins far more often than this says.
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
 
@@ -376,12 +388,12 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | 1. Excuse Me | Teach | Slide a ring out of an arrow's way, once up and once sideways. Both were hiding the same dot, and one arrow has to be turned towards it first |
 | 2. Down In Front | Teach | Slide one into view, once from above and once from the side: a ring can help as well as hinder |
 | 3. Two Birds | Teach | One ring, and two altars that could use it |
-| 4. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides. Two do, on slots that cross, and the one on the crossing has to step aside first |
-| 5. Dont Mind Me | Habit | The first slide in a room with a loop. The arrows and the ring are right from the start and the runes aren't. In World 2 a turn did this; here the ring steps out of sight and back |
-| 6. As You Were | Habit | The same with two pivots, and sending arrows away and back is not enough: the ring has to leave too |
-| 7. Hold That Thought | Habit | A ring that is already in the right place has to step aside and come back, to let another rune past |
-| 8. While You Are Up | Teach | The rule in use: one slide changes what three arrows see |
-| 9. If It Aint Broke | Habit | Every pivot is right from the start. Turning one only hides that what slides is wrong |
+| 4. Dont Mind Me | Habit | The first slide in a room with a loop. The arrows and the ring are right from the start and the runes aren't. In World 2 a turn did this; here the ring steps out of sight and back |
+| 5. As You Were | Habit | The same with two pivots, and sending arrows away and back is not enough: the ring has to leave too |
+| 6. View From Here | Teach | A rune that brings its own arrow sees something else wherever it stops, so it changes as it slides. Two do, on slots that cross, and the one on the crossing has to step aside first |
+| 7. While You Are Up | Teach | The rule in use: one slide changes what three arrows see |
+| 8. If It Aint Broke | Habit | Every pivot is right from the start. Turning one only hides that what slides is wrong |
+| 9. Hold That Thought | Habit | A ring that is already in the right place has to step aside and come back, to let another rune past |
 | 10. Nothing To See Here | Habit | Everything starts in its place, with no example, around a knot of loops |
 | 11. Born In A Barn | Mix | Three sliders: a ring has to let another rune past, then close the way behind it, or that rune sees too far |
 | 12. Musical Chairs | Mix | Three sliders that all want to get past each other |
@@ -392,7 +404,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 | Budge Up *(secret)* | | One altar with three runes, and two rings that bring arrows, all in one knot |
 | No I Insist *(secret)* | | Two altars, six pieces, and a good many turns that never stop rippling |
 
-**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 62, 8, 51, 138, 116, 126, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in Right Of Way half the orders work.
+**How hard they are,** in presses for the luckiest simulated player who knows nothing, as in World 2: 20, 25, 30, 18, 51, 62, 116, 126, 138, 142, 261, 294, 561, 1,044 and 2,429. World 2's boss needs 1,254. From Dont Mind Me on, putting each piece where it belongs, once, never works in any order. The secret rooms need 593, 676 and 2,329. But they are mean in another way: a player who knows where every piece ends up, and only has to find out how to get there, needs 4,248, 4,957 and 2,735. For the boss that is 317. While You Are Up is one exception, and in View From Here and Right Of Way half the orders work.
 
 Still to come: the square in an ordinary room.
 

@@ -1,4 +1,4 @@
--- A rest after Tug of War, and a reminder that aiming at nothing works: that turn sets off the chain.
+-- A rest after Tug of War, and the first room where aiming at nothing is useful: that turn sets off the chain.
 -- Found by tools/search.mjs: one solution in 243 states.
 return {
     name = "Breather",

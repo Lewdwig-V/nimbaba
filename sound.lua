@@ -10,6 +10,7 @@ local TAU = 2 * math.pi
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
     drone = 0.072, bus = 0.09, bounce = 0.0585, -- bus and bounce: all their voices together
+    static = 0.05, tone = 0.07, -- during a memory, when the drone and the bus are silent
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune0 = 0.128, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }
@@ -135,6 +136,13 @@ function sound.build()
         data["drone" .. i] = synth(i % 2 == 0 and 4 or 2, function(t) return d[1] * d[2](t) end, true, LOW)
     end
 
+    -- For the memories. The tone has the shape of the trace on the scope.
+    local hiss = {}
+    for i = 0, LOW - 1 do hiss[i] = 0.6 * noise() * (noise() > 0.9 and 1 or 0.35) end
+    hiss[LOW - 1] = hiss[0]
+    data.static = synth(1, function(t) return hiss[math.floor(t * LOW + 0.5)] end, true, LOW)
+    data.tone = synth(1, function(t) return 0.8 * sin(110, t) + 0.15 * sin(220, t) end, true, LOW)
+
     -- The bus has a voice for each layer: a comb-filtered hum at its own pitch, and the layer's own sound bouncing
     -- like a dropped ball, each gap shorter than the one before. No two versions fall quite alike, but the layers of one
     -- rune fall together.
@@ -199,7 +207,7 @@ function sound.build()
 
     local reversed = {}
     for name, d in pairs(data) do
-        if not name:match("^drone") and not name:match("^bus") and not name:match("^bounce") then
+        if not name:match("^drone") and not name:match("^bus") and not name:match("^bounce") and name ~= "static" and name ~= "tone" then
             local n = math.min(d:getSampleCount(), math.floor(0.15 * RATE))
             reversed[name] = synth(n / RATE, function(t)
                 local i = math.floor(t * RATE + 0.5)
@@ -237,7 +245,7 @@ function sound.load()
         undos[name]:setVolume(VOLUME[name])
     end
     for name, source in pairs(sources) do
-        if name:match("^bus") or name:match("^drone") then source:setLooping(true) end
+        if name:match("^bus") or name:match("^drone") or name == "static" or name == "tone" then source:setLooping(true) end
         if name:match("^bus") then source:play() end
     end
     drone, hold = sound.draw(), between(HOLD[1], HOLD[2])
@@ -270,6 +278,16 @@ end
 -- Cut the drone and the bus for a moment.
 function sound.duck(seconds)
     ducked = math.max(ducked, seconds)
+end
+
+-- A memory's static and its tone, by how loud, or silence. They stop, and don't just fade, so that phones can rest.
+function sound.recall(static, tone, pitch)
+    for name, loud in pairs({ static = static or 0, tone = tone or 0 }) do
+        local source = sources[name]
+        source:setVolume(VOLUME[name] * loud)
+        if loud == 0 then source:stop() elseif not source:isPlaying() then source:play() end
+    end
+    if pitch then sources.tone:setPitch(pitch) end
 end
 
 -- One texture per layer, and one for zero. live: the rune can change, so it bounces.

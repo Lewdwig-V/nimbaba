@@ -539,9 +539,15 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 * **Nine screens are past the limit** of four that World 4 set, which was about what players can keep in their heads. Here that is the point, but the number of settings has to stay where the test can try them all: more wires, not more pivots. The view would have to draw back three times as far, which has to be legible on a phone.
 * **Misère may be the clue to the true ending.** It is the form of Nim where whoever moves last loses, and the True Altar is beaten by not making the last move.
 
-#### Memories *(an idea from a playtester)*
+#### Memories *(placeholders, from a playtester's idea)*
 
-Every five rooms, a short cutscene gives a memory back, as if the player were reconnecting a machine's data banks. It fits the overworld, which is a machine that wakes up, and the tally marks, which already come in fives. If it's built: no words, a few seconds long, skipped by any press, and never a hint to a puzzle. What the memories show is part of the writing pass.
+Every five rooms, a dead sector of the machine comes back, after the door and before the next room. It takes about 13 seconds, and any press skips it. The fifth, tenth and last room of a world become places to stop and breathe.
+
+* **What happens:** on a scope, a noisy trace drifts until it locks onto a grey one. Then two runes crackle out of static, one after the other, and the altars add a line in the script: short, and never quite pleased.
+* **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and each letter of the line has a pitch by its place in the alphabet, as a numbers station reads out numbers.
+* **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). What is there is still open.
+* **No line may hint at a puzzle, or say what the game is about.** All of them are for the writing pass.
+* **Once each,** the first time that the room is beaten. `love . memories` shows them all.
 
 #### Finding One
 

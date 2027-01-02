@@ -86,8 +86,8 @@ local EXPECTED = {
     { start = "4,1", states = 9, solution = "3,3" },
     { start = "2,3,3", states = 27, solution = "3,4,1" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
-    { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
+    { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "1,2,1,2,2", states = 243, solution = "2,2,2,1,1" },
     { start = "1,1,3,3,1", states = 243, solution = "3,2,2,3,4" },
     { start = "4,2,1,1,2,2", states = 729, solution = "2,3,2,3,1,2" },
@@ -388,8 +388,8 @@ local function opens(want, seen, last, ...)
 end
 opens("1", {}, nil, { 0 }, { 0 }, { 0 })
 opens("01", {}, 1, { 1 }, { 0 }, { 0 })
-opens("01", {}, 1, { 7 }, { 0 }, { 0 })
-opens("012", {}, 1, { 8 }, { 0 }, { 0 })
+opens("01", {}, 1, { 6 }, { 0 }, { 0 })
+opens("012", {}, 1, { 7 }, { 0 }, { 0 })
 opens("012", {}, 2, { 14 }, { 15 }, { 0 }) -- the square is Knock's to show first
 opens("012", {}, 1, { 15 }, { 0 }, { 0 })
 opens("0123", {}, 2, { 15 }, { 15 }, { 0 })
@@ -533,8 +533,22 @@ local function checkSound(name, d, loop)
         assert(math.abs(d:getSample(n - 1)) < 0.01, name .. " ends with a pop")
     end
 end
-for name, d in pairs(data) do checkSound(name, d, (name:match("^drone") or name:match("^bus")) ~= nil) end
+for name, d in pairs(data) do checkSound(name, d, (name:match("^drone") or name:match("^bus")) ~= nil or name == "static" or name == "tone") end
 for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
+-- The memories: short, in letters that the script has, and no coordinates twice. Nobody has to have seen a square yet, and the
+-- pair that is never given is two rings.
+local memory = require("memory")
+local given = {}
+assert(#memory.all == 9, "three memories for each world")
+for n, one in ipairs(memory.all) do
+    local pair = table.concat(one.at, ",")
+    assert(not given[pair] and pair ~= "0,0" and math.max(unpack(one.at)) < 4, "memory " .. n .. " has the wrong coordinates")
+    given[pair] = true
+    assert(one.line:match("^[%a ]+$") and #one.line * 8 <= 300, "memory " .. n .. " needs a line that fits")
+    assert(memory.length(n) >= 10 and memory.length(n) <= 20, "memory " .. n .. " is too long, or too short")
+    assert(memory.state(n, memory.length(n) - 1).letters == #one.line)
+end
+
 -- The drones go back and forth between the two sorts, and every one gets its turn.
 local heard, turns, before = {}, 0, nil
 for _ = 1, 36 do

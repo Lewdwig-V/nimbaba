@@ -125,11 +125,11 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 * **An altar that opens is shown opening,** when the player next comes to the overworld. Pulses run along each new arrow from the runes that are there already, each new rune appears as they land, and the door opens last. Any press skips it. If the game closes first, it is shown next time.
 * **World 3 is off the edge of the screen.** Following the pulse there is how players learn that there is more than they can see, where it costs nothing. World 4 then uses it against them. It takes a little of the surprise from World 4's first room, which is to be watched there.
 * **The view glides to keep the cursor in sight,** and can be dragged. A gold arrowhead at the edge points to each open altar out of view, and leads there. It was nearly all ten on one screen, in two rows, but that looked like a menu and had no room for another.
-* **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
+* **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. In the overworld it also plays all the memories. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the ninth room, Tug of War, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the eighth room, Loose End, along with World 2: the reset button becomes a globe whenever there is nothing to reset, and blinks for its first twenty seconds on show, as undo and forward do. It was six, with only the outline, and was nearly missed. Before that it only resets.
 * **The first visit is the first cutscene.** World 1's altar, the switchboard's and then World 2's open on an empty floor. A player who never presses the globe sees all three when they beat World 1.
 * **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
@@ -137,7 +137,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 #### The First World
 
-Seven rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first seven *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.
+Eight rooms introduce the rules. The rest add no new ones: they reinforce what players know, mildly subvert it, and slowly get harder. Players should come out of the first eight *thinking* they understand. The boss then shows them a rune they have never seen, made by the rule they already know.
 
 | Room | Idea |
 |---|---|
@@ -147,8 +147,8 @@ Seven rooms introduce the rules. The rest add no new ones: they reinforce what p
 | 4. Twin Echoes | All three make a diamond with a dot |
 | 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
 | 6. Relay | Build one rune to make another, through a longer chain |
-| 7. Loose End | Aiming at nothing is useful |
-| 8. Domino | One turn sets off a chain reaction |
+| 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
+| 8. Loose End | Aiming at nothing is useful |
 | 9. Tug of War | Two altars share runes, so fixing one can break the other |
 | 10. Breather | A simpler chain, set off by aiming at nothing |
 | 11. The Long Way Round | Aiming at nothing is now the tempting wrong answer: the ring has to come from pointing at a dot, as in Hollow |
@@ -173,13 +173,13 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 | World | What's new | Secret rooms | Opens |
 |---|---|---|---|
 | 1 | The rules | 1 (built: Whos There) | At the start |
-| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is beaten |
+| 2 | Arrows that circle back, and control over time | 2 (built: Are We There Yet, Well You Asked) | When World 1's eighth room is reached |
 | 3 | Runes that slide and get in the way, and the square in an ordinary room | 3 (built: Dont Get Up, Budge Up, No I Insist) | When Worlds 1 and 2 are cleared |
 | 4 | Rooms bigger than the screen, with diagonal and then eight-way pivots *(a trial)* | 4 | When Worlds 1 and 2 are cleared |
 | 5 | Wheels, and every rune up to the square with a diamond and a dot. Its boss is the first crown | *Still open* | When Worlds 3 and 4 are cleared |
 | Nimbaba | The rules bend | 5, and nothing else | When every secret room before it is beaten |
 
-**World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
+**World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Seven rooms are beaten by then, which is half of them without the boss, and the last of those, Domino, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
 Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
@@ -494,9 +494,15 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 * **World Nimbaba opens once every secret room in Worlds 1 to 5 is beaten.**
 * **The true ending's number is open again.** It was 11, when World Nimbaba opened at 7 and nobody had to find them all. Now Worlds 1 to 4 alone have 10. It has to be settled along with World 5's secrets.
 
-#### Memories *(an idea from a playtester)*
+#### Memories *(placeholders, from a playtester's idea)*
 
-Every five rooms, a short cutscene gives a memory back, as if the player were reconnecting a machine's data banks. It fits the overworld, which is a machine that wakes up, and the tally marks, which already come in fives. If it's built: no words, a few seconds long, skipped by any press, and never a hint to a puzzle. What the memories show is part of the writing pass.
+Every five rooms, a dead sector of the machine comes back, after the door and before the next room. It takes about 13 seconds, and any press skips it. The fifth, tenth and last room of a world become places to stop and breathe.
+
+* **What happens:** on a scope, a noisy trace drifts until it locks onto a grey one. Then two runes crackle out of static, one after the other, and the altars add a line in the script: short, and never quite pleased.
+* **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and each letter of the line has a pitch by its place in the alphabet, as a numbers station reads out numbers.
+* **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). This is settled, and was of course the plan all along. Worlds 4 and 5 have to use up the six pairs left: 0 and 1, 1 and 3, 2 and 0, 2 and 1, 3 and 2, and 3 and 3. What is there is still open.
+* **No line may hint at a puzzle, or say what the game is about.** All of them are for the writing pass.
+* **Once each,** the first time that the room is beaten. `love . memories` shows them all.
 
 #### Finding One
 

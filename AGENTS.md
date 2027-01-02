@@ -11,6 +11,7 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Play | `love .`; F11 or Alt+Enter fills the screen, and is remembered |
 | Test | `love . test` prints `ok`, or what failed |
 | Try one room, or several in a row, without touching the save | `love . path/to/room.lua` |
+| See the cutscenes | `love . memories`; any key but M goes on to the next |
 | Test knocking | `love . levels/knocking/1.lua levels/knocking/2.lua levels/knocking/3.lua`; it prints how many knocks each room took |
 | Find new rooms without loops | `node tools/search.mjs <folder>`; the options are at the top of the file |
 | Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
@@ -27,6 +28,7 @@ Run the test after every change.
 | `main.lua` | Input, drawing, the win sequence, saving |
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
+| `memory.lua` | The cutscenes after every fifth room: what they say, and when |
 | `touch.lua` | Where the buttons and the game go in the window |
 | `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
 | `test.lua` | Every room's only solution and how far away it is, plus saves and sounds |

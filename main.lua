@@ -963,6 +963,7 @@ function love.update(dt)
         if won >= NEXT then moveOn() end
     elseif level ~= SWITCHBOARD and graph.solved(shown) and not queue[1] and not coming[1] and not held then -- a drag only passes through
         won = 0
+        touch.toWin()
         if knock.on() then knock.open() end
         helpUntil = math.min(helpUntil, time)
         sound.duck(PULSE)
@@ -1157,6 +1158,13 @@ function touch.rim(altar)
     local x, y = OX + (altar.pos[1] + 0.5) * TILE, OY + (altar.pos[2] + 0.5) * TILE
     if x >= 0 and x < W and y >= 0 and y < H then return end
     return math.max(7, math.min(W - 7, x)), math.max(7, math.min(H - 7, y)), x < 0 and 4 or x >= W and 2 or y < 0 and 1 or 3
+end
+
+-- A win has to be seen, but the last turn can be far from any altar.
+function touch.toWin()
+    if level == OVERWORLD then return end
+    for _, altar in ipairs(level.altars) do if not touch.rim(altar) then return end end
+    touch.page(level.altars[1].pos)
 end
 
 -- Go to the altar that the edge points to here, if it does: the nearest, where one place points to two. Returns whether it did.

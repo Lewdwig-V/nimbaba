@@ -15,6 +15,8 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Find new rooms without loops | `node tools/search.mjs <folder>`; the options are at the top of the file |
 | Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
 | Find rooms with sliders, and rank or solve any room | `tools/sliders/find.rs`, with sliders, loops or both; how is at the top |
+| Find rooms bigger than the screen | `tools/big/find.rs`; the kinds and options are at the top |
+| Test the rough big rooms | `love . levels/bigger/1.lua levels/bigger/2.lua`, and so on up to 7. The first three are the trial |
 | Build the web version from the last commit | `sh web/build.sh <folder>`; it downloads the engine |
 
 Run the test after every change.
@@ -28,7 +30,7 @@ Run the test after every change.
 | `sound.lua` | Every sound, synthesized at startup, and all volumes |
 | `save.lua` | The save's format |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room. `bigger/` has the rough rooms for World 4. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
 | `test.lua` | Every room's only solution and how far away it is, plus saves and sounds |
 | `web/` | The browser page and its build script |
 

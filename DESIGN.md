@@ -400,6 +400,22 @@ Its ingredients, in this order, are two pivots that reach further:
 
 **It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
 
+**The rough rooms are in `levels/bigger/`,** and need only ordinary pivots. The first three are the trial, and the rest are spares, for use if people understand those:
+
+| Room | What it tries |
+|---|---|
+| 1 | The rule alone. Both arrows turn on this screen, but one has to be aimed at a rune that is out of view |
+| 2 | The rule in use. A rune over there has a pivot of its own, and has to look back at this screen |
+| 3 | The trap. Two dots feed the altar here and ought to cancel, but something over there feeds it too |
+| 4 | A breather: two pivots again, but the far dot makes a diamond |
+| 5 | The other screen is below |
+| 6 | A turn here changes a rune there, which spoils one here that was right |
+| 7 | An altar on each screen |
+
+Room 1 can be won by turning things at random, as any room with two pivots can. What matters is whether players wonder where the arrow goes. In room 6 the middle of the ripple is out of view, so watch whether people see what changed. **Ask before each look over: what do you expect to find there?**
+
+**When a room is won, the view goes back to the altar** if none is in sight, because the last turn can be a screen away.
+
 #### World 5: Wheels
 
 **The belief is that turning one thing moves one arrow.** With it goes another: that runes stop at the square. They belong together, because big runes need many arrows, and a wheel is how one rune gets them.

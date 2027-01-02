@@ -132,6 +132,22 @@ for i, want in ipairs({
     most(1, {})
 end
 
+-- The rough rooms that are bigger than the screen. Each must need something that is out of view at the start.
+for i, want in ipairs({
+    { start = "4,1", states = 9, solution = "2,2" },
+    { start = "3,2,3", states = 27, solution = "2,4,2" },
+    { start = "4,3,2", states = 27, solution = "3,1,3" },
+    { start = "1,2", states = 9, solution = "2,1" },
+    { start = "2,3,3", states = 27, solution = "3,4,2" },
+    { start = "1,2,1,3", states = 81, solution = "2,4,2,2" },
+    { start = "1,1,1,3", states = 81, solution = "2,2,4,4" },
+}) do
+    local level = require("levels.bigger." .. i)
+    level.name = "Rough" -- they get real ones if they stay
+    check("bigger " .. i, level, want)
+    assert(level.w > 19 or level.h > 12, "bigger " .. i .. " fits the screen")
+end
+
 -- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution. The
 -- third has runes that slide too. In a room with loops, a slide stops where it starts a ripple.
 local second = require("levels.second")

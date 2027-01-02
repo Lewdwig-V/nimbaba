@@ -461,7 +461,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 
 | When | Sound |
 |---|---|
-| Always | A faint drone: the room is powered on. There are six, from mains hum to air in a shaft, shuffled. Each plays for a minute or two, then slowly gives way to the next |
+| Always | A faint drone: the room is powered on. There are twelve, shuffled: six that hold still, from mains hum to struck metal, and six that move, from a pump to a far-off siren. They take turns, one of each sort, every half a minute or so. There were six, all much alike, which each stayed for a minute or two and took 20 seconds to change, and a player who finished World 2 never noticed that they did |
 | The cursor moves | A dry relay click |
 | A pivot turns, or the room resets | A heavier solenoid clack |
 | The cursor or pointer lands on a rune | One texture per layer, stacked: $*1$ static pop, $*2$ hollow wooden knock, $*4$ gritty square-wave buzz, $*8$ wavering shortwave whistle |
@@ -474,7 +474,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds layers (the "bouncy network") | A quiet comb-filtered hum with a voice for each layer left over. Each has its own pitch, and bounces with that layer's own texture: static for $*1$, wooden knocks for $*2$. The bounces are muffled, so that a rune being pointed at stands out. They never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks. If two altars hold the same layer, its voice runs higher and faster |
+| The altar still holds a rune (the "bouncy network") | That rune, muffled and bouncing, over a quiet comb-filtered hum with a pitch for each of its layers. Only ever a rune that an altar shows, one at a time: if altars show different ones, each bounce picks one at random. They used to be added together, so a dot on one altar and a diamond on another sounded like a diamond with a dot. Bounces never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

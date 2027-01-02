@@ -4,31 +4,34 @@ local graph = require("graph")
 local sound = {}
 
 local RATE = 22050
+local LOW = 8000 -- enough for the drones, and the bus, which would take a phone seconds longer to make at the full rate
 local TAU = 2 * math.pi
 
 -- All levels in one place. Sounds that overlap must sum to under 1, or they will clip.
 local VOLUME = {
-    drone = 0.09, bus = 0.13, bounce = 0.035, -- bus and bounce: all their voices together
+    drone = 0.09, bus = 0.1, bounce = 0.065, -- bus and bounce: all their voices together
     hop = 0.12, click = 0.12, clack = 0.3, tick = 0.18, thwip = 0.35, clunk = 0.7,
     rune0 = 0.128, rune1 = 0.09, rune2 = 0.12, rune4 = 0.05, rune8 = 0.03,
 }
 for _, layer in ipairs({ 0, 1, 2, 4, 8 }) do VOLUME["live" .. layer] = VOLUME["rune" .. layer] end
-local DRONES, BOUNCES = 6, 3 -- how many drones, and versions of each layer's bounces, there are
-local HOLD, BLEND = { 60, 120 }, 20 -- how long a drone plays before the next, and how slowly that one takes over
+local DRONES, BOUNCES = 12, 3 -- how many drones, and versions of each layer's bounces, there are
+local HOLD, BLEND = { 20, 40 }, 6 -- how long a drone plays before the next, and how slowly that one takes over
 
 local sources, undos = {}, {}
 local last = "click"
-local ducked, voices = 0, {} -- voices: how many altars hold each layer
-local bag, drone, coming, blend, hold = {}, nil, nil, 0, 0 -- drones left in the shuffle, the one playing, the next one
-local moods = {} -- by layer: when an altar's voice bounces next, and how loud its hum is now and is heading for
+local ducked = 0
+local runes, said, wait, loud = {}, 0, 0, 1 -- what the altars show, unless empty, and the one being heard
+local bag, drone, coming, blend, hold = { [0] = {}, {}, last = {} }, nil, nil, 0, 0 -- drones left in the shuffle, by sort, the one playing, the next one
+local moods = {} -- by layer: how loud the bus's hum is now and is heading for, and how far it has faded in
 
 -- Fills a buffer from wave(t). One-shots get a tiny fade at each end so they never pop.
-local function synth(seconds, wave, loop)
-    local n = math.floor(seconds * RATE)
-    local data = love.sound.newSoundData(n, RATE, 16, 1)
+local function synth(seconds, wave, loop, rate)
+    rate = rate or RATE
+    local n = math.floor(seconds * rate)
+    local data = love.sound.newSoundData(n, rate, 16, 1)
     for i = 0, n - 1 do
         local fade = loop and 1 or math.min(1, i / 10, (n - 1 - i) / 60)
-        data:setSample(i, math.max(-1, math.min(1, wave(i / RATE) * fade)))
+        data:setSample(i, math.max(-1, math.min(1, wave(i / rate) * fade)))
     end
     return data
 end
@@ -74,64 +77,102 @@ function sound.build()
         rune8 = synth(0.35, function(t) return 0.7 * math.sin(TAU * 2400 * t + 5 * sin(6, t)) end),
     }
 
-    -- The room's drones, all low and uneasy. Small speakers can only play the parts from 100 Hz up. Every pitch is a
-    -- multiple of 0.5 Hz, so that the loops join up, and pairs that are nearly the same beat slowly.
-    for i, parts in ipairs({
-        { { 50, 0.5 }, { 100, 0.3 }, { 150, 0.15 } }, -- the mains
-        { { 55, 0.4 }, { 82.5, 0.2 }, { 110, 0.2 }, { 110.5, 0.2 } }, -- two generators, slightly apart
-        { { 65, 0.4 }, { 130, 0.2 }, { 130.5, 0.15 }, { 195, 0.12 } }, -- a pipe, somewhere
-        { { 43.5, 0.4 }, { 103.5, 0.25 }, { 146.5, 0.12 }, { 147, 0.12 } }, -- something out of tune
-        { { 73.5, 0.45 }, { 110, 0.12 }, { 147, 0.2 }, { 220.5, 0.08 } }, -- a hollow machine
-    }) do
-        data["drone" .. i] = synth(2, function(t)
-            local sum = 0
-            for _, part in ipairs(parts) do sum = sum + part[2] * sin(part[1], t) end
-            return sum
-        end, true)
+    -- The room's drones, all low and uneasy. Small speakers can only play the parts from 100 Hz up, so each needs something
+    -- there to know it by. Every pitch is a multiple of 0.5 Hz, and every swell of 0.25 Hz, so that the loops join up.
+    local function chord(parts, t)
+        local sum = 0
+        for _, part in ipairs(parts) do sum = sum + part[2] * sin(part[1], t) end
+        return sum
     end
-    -- The last is air in a shaft: muffled noise. The second time round, the filter starts as it ended, so it joins up.
-    local air, near, far, most = {}, 0, 0, 0
-    for i = 0, 4 * RATE - 1 do air[i] = noise() end
-    for pass = 1, 2 do
-        for i = 0, 4 * RATE - 1 do
-            near = near + 0.04 * (air[i] - near)
-            far = far + 0.04 * (near - far)
-            if pass == 2 then air[i], most = far, math.max(most, math.abs(far)) end
+    local function swell(hz, low, t, phase) return low + (1 - low) * (0.5 - 0.5 * math.cos(TAU * (hz * t + (phase or 0)))) end
+    -- Four seconds of noise around a pitch that may drift. The second time round, the filter starts as it ended, so it joins up.
+    local function air(damping, pitch)
+        local raw, out, low, band, most = {}, {}, 0, 0, 0
+        for i = 0, 4 * LOW - 1 do raw[i] = noise() end
+        for pass = 1, 2 do
+            for i = 0, 4 * LOW - 1 do
+                local f = 2 * math.sin(math.pi * pitch(i / LOW) / LOW)
+                low = low + f * band
+                band = band + f * (raw[i] - low - damping * band)
+                if pass == 2 then out[i], most = low, math.max(most, math.abs(low)) end
+            end
         end
+        return function(t) return out[math.floor(t * LOW + 0.5)] / most end
     end
-    data["drone" .. DRONES] = synth(4, function(t) return 0.9 / most * air[math.floor(t * RATE + 0.5)] end, true)
+    local shaft = air(1.4, function() return 170 end)
+    local blades = air(0.7, function() return 750 end)
+    local crack = air(0.06, function(t) return 430 + 45 * sin(0.25, t) + 20 * sin(0.75, t) end)
+    -- Odd ones hold still, even ones move: the shuffle goes from one sort to the other, so that every change is heard.
+    -- The first number evens out how loud they seem, on small speakers and big ones.
+    for i, d in ipairs({
+        -- The mains, with a buzz.
+        { 0.63, function(t) return chord({ { 50, 0.3 }, { 100, 0.3 }, { 150, 0.15 }, { 250, 0.1 }, { 350, 0.08 }, { 450, 0.06 } }, t) end },
+        -- Air in a shaft, in gusts.
+        { 0.77, function(t) return shaft(t) * swell(0.25, 0.35, t) end },
+        -- Something out of tune.
+        { 0.86, function(t) return chord({ { 43.5, 0.3 }, { 103.5, 0.25 }, { 146.5, 0.2 }, { 207.5, 0.12 }, { 293.5, 0.08 } }, t) end },
+        -- A pump.
+        { 0.97, function(t) return chord({ { 55, 0.15 }, { 110, 0.2 }, { 165, 0.2 }, { 220, 0.2 }, { 275, 0.12 } }, t) * swell(1.5, 0.4, t) ^ 2 end },
+        -- A hollow machine: an open fifth.
+        { 0.90, function(t) return chord({ { 73.5, 0.35 }, { 110, 0.2 }, { 147, 0.2 }, { 220.5, 0.15 } }, t) end },
+        -- A big fan, somewhere behind a grille.
+        { 0.27, function(t) return 0.6 * blades(t) * swell(5, 0.5, t) + 0.25 * sin(90, t) + 0.1 * sin(180, t) end },
+        -- Metal that has been struck, and hasn't stopped.
+        { 0.54, function(t) return chord({ { 69.5, 0.25 }, { 191.5, 0.2 }, { 313, 0.13 }, { 509.5, 0.06 } }, t) end },
+        -- Two generators, slightly apart.
+        { 0.57, function(t) return chord({ { 55, 0.15 }, { 110, 0.1 }, { 111, 0.1 }, { 220, 0.16 }, { 222, 0.16 }, { 330, 0.08 }, { 333, 0.08 } }, t) end },
+        -- A pipe, somewhere.
+        { 0.68, function(t) return chord({ { 65, 0.35 }, { 130, 0.3 }, { 390, 0.1 } }, t) end },
+        -- Wind in a crack.
+        { 0.34, function(t) return crack(t) * swell(0.25, 0.3, t, 0.75) end },
+        -- A transformer.
+        { 0.40, function(t) return chord({ { 60, 0.2 }, { 120, 0.15 }, { 240, 0.2 }, { 360, 0.14 }, { 480, 0.07 }, { 600, 0.05 } }, t) end },
+        -- A siren, far below.
+        { 0.98, function(t) return (0.5 * math.sin(TAU * 82 * t + 24 * sin(0.25, t)) + 0.35 * math.sin(TAU * 164 * t + 48 * sin(0.25, t))
+            + 0.1 * math.sin(TAU * 328 * t + 96 * sin(0.25, t))) * swell(0.25, 0.5, t) end },
+    }) do
+        data["drone" .. i] = synth(i % 2 == 0 and 4 or 2, function(t) return d[1] * d[2](t) end, true, LOW)
+    end
 
     -- The bus has a voice for each layer: a comb-filtered hum at its own pitch, and the layer's own sound bouncing
-    -- like a dropped ball, each gap shorter than the one before. No two versions fall quite alike.
+    -- like a dropped ball, each gap shorter than the one before. No two versions fall quite alike, but the layers of one
+    -- rune fall together.
+    local falls = {}
+    for version = 1, BOUNCES do
+        falls[version] = {}
+        local at, gap = 0, 0.12 + rng:random() * 0.08
+        for i = 1, 3 + version do
+            falls[version][i] = { at, 0.75 ^ i * (0.8 + 0.4 * rng:random()) }
+            at, gap = at + gap, gap * (0.6 + 0.2 * rng:random())
+        end
+    end
     for layer, hz in pairs({ [1] = 107, [2] = 75, [4] = 56.5, [8] = 151 }) do
         data["bus" .. layer] = synth(2, function(t)
             local sum = 0
             local delay = 0.004 + 0.002 * sin(0.5, t) -- the comb sweeps once per loop
             for k = 1, 8 do sum = sum + sin(hz * k, t) * math.cos(math.pi * hz * k * delay) / k * 0.25 end
             return sum
-        end, true)
+        end, true, LOW)
 
         local hit = data["rune" .. layer]
-        local length = math.min(hit:getSampleCount(), math.floor(0.05 * RATE))
-        -- Muffled, as if through a wall, so that the crisp bounces of a rune being pointed at stand out.
+        local length = math.min(hit:getSampleCount(), math.floor(0.08 * RATE)) -- as long as when a rune is pointed at
+        -- A little muffled, as if through a wall, so that the crisp bounces of a rune being pointed at stand out.
         local soft, level = {}, 0
         for s = 0, length - 1 do
-            level = level + 0.3 * (hit:getSample(s) - level)
+            level = level + 0.6 * (hit:getSample(s) - level)
             soft[s] = level * (1 - s / length)
         end
         for version = 1, BOUNCES do
             local bounced, peak = {}, 0
-            local at, gap = 0, 0.1 + rng:random() * 0.08
-            for i = 1, 3 + version do
-                local loud = 0.75 ^ i * (0.8 + 0.4 * rng:random())
+            local fall = falls[version]
+            for _, hop in ipairs(fall) do
                 for s = 0, length - 1 do
-                    local n = math.floor(at * RATE) + s
-                    bounced[n] = (bounced[n] or 0) + loud * soft[s]
+                    local n = math.floor(hop[1] * RATE) + s
+                    bounced[n] = (bounced[n] or 0) + hop[2] * soft[s]
                     peak = math.max(peak, math.abs(bounced[n]))
                 end
-                at, gap = at + gap, gap * (0.6 + 0.2 * rng:random())
             end
-            data["bounce" .. layer .. version] = synth(at + 0.06, function(t)
+            data["bounce" .. layer .. version] = synth(fall[#fall][1] + 0.1, function(t)
                 return 0.8 / peak * (bounced[math.floor(t * RATE + 0.5)] or 0)
             end)
         end
@@ -169,14 +210,17 @@ function sound.build()
     return data, reversed
 end
 
--- The next drone, shuffled: none follows itself, and none is left out for long.
-local function draw()
-    if #bag == 0 then
+-- The next drone, shuffled: always one of the other sort, and none is left out for long.
+function sound.draw()
+    local sort = bag.last[1] == bag.now and 0 or 1
+    if #bag[sort] == 0 then
         for i = 1, DRONES do
-            if i ~= drone then table.insert(bag, i) end
+            if i % 2 == sort and i ~= bag.last[sort] then table.insert(bag[sort], i) end
         end
     end
-    return table.remove(bag, love.math.random(#bag))
+    local next = table.remove(bag[sort], love.math.random(#bag[sort]))
+    bag.last[sort], bag.now = next, next
+    return next
 end
 
 local function between(low, high) return low + (high - low) * love.math.random() end
@@ -195,9 +239,9 @@ function sound.load()
         if name:match("^bus") or name:match("^drone") then source:setLooping(true) end
         if name:match("^bus") then source:play() end
     end
-    drone, hold = draw(), between(HOLD[1], HOLD[2])
+    drone, hold = sound.draw(), between(HOLD[1], HOLD[2])
     sources["drone" .. drone]:play()
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do moods[layer] = { wait = 0, hum = 1, to = 1 } end
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do moods[layer] = { hum = 1, to = 1, near = 0 } end
 end
 
 function sound.play(name, pitch)
@@ -236,16 +280,18 @@ function sound.rune(value, live)
     end
 end
 
--- The bus sounds while any altar still holds layers, with a voice for each. Two altars holding the same one drive
--- its voice higher and faster.
+-- The bus sounds while any altar still holds a rune. It only ever says one that an altar shows: a dot on one altar and
+-- a diamond on another must not sound like a diamond with a dot.
 function sound.residue(altars)
-    voices = {}
+    runes = {}
+    local still = false
     for _, value in ipairs(altars) do
-        for _, layer in ipairs({ 1, 2, 4, 8 }) do
-            if graph.has(value, layer) then voices[layer] = (voices[layer] or 0) + 1 end
-        end
+        if value > 0 then table.insert(runes, value) end
+        still = still or value == said
     end
-    for layer, count in pairs(voices) do sources["bus" .. layer]:setPitch(1 + 0.25 * (count - 1)) end
+    if still then return end
+    said, wait = runes[1] and runes[love.math.random(#runes)] or 0, 0.3
+    for name, source in pairs(sources) do if name:match("^bounce") then source:stop() end end
 end
 
 -- low: the drone drops an octave once the door is open.
@@ -264,7 +310,7 @@ function sound.update(dt)
     else
         hold = hold - dt
         if hold <= 0 then
-            coming, hold = draw(), between(HOLD[1], HOLD[2])
+            coming, hold = sound.draw(), between(HOLD[1], HOLD[2])
             sources["drone" .. coming]:play()
         end
     end
@@ -272,27 +318,34 @@ function sound.update(dt)
     sources["drone" .. drone]:setVolume(on and VOLUME.drone * math.cos(blend * math.pi / 2) or 0)
     if coming then sources["drone" .. coming]:setVolume(on and VOLUME.drone * math.sin(blend * math.pi / 2) or 0) end
 
+    local speaking = on and runes[1]
+    if speaking then
+        wait = wait - dt
+        if wait <= 0 then
+            -- Bounces come when they like: at times in a flurry, at times not for a while. But one rune at a time.
+            said, loud = runes[love.math.random(#runes)], between(0.6, 1)
+            wait = love.math.random() < 0.25 and between(0.7, 1) or between(1.2, 4)
+            local version, pitch = love.math.random(BOUNCES), between(0.97, 1.03)
+            for _, layer in ipairs({ 1, 2, 4, 8 }) do
+                local source = sources["bounce" .. layer .. version]
+                source:stop()
+                source:setPitch(pitch)
+                if graph.has(said, layer) then source:play() end
+            end
+        end
+    end
     local count = 0
-    for _ in pairs(voices) do count = count + 1 end
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do count = count + (graph.has(said, layer) and 1 or 0) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
-        local mood, many = moods[layer], voices[layer]
-        local share = on and many and 1 / math.sqrt(count) or 0
-        -- The hum swells and sinks, and bounces come when they like: at times in a flurry, at times not for a while.
+        local mood = moods[layer]
+        local share = speaking and 1 / math.sqrt(math.max(1, count)) or 0
+        -- The hum swells and sinks, and passes from one rune to the next.
         if math.abs(mood.to - mood.hum) < 0.02 then mood.to = between(0.35, 1) end
         mood.hum = mood.hum + (mood.to > mood.hum and 1 or -1) * math.min(0.15 * dt, math.abs(mood.to - mood.hum))
-        sources["bus" .. layer]:setVolume(share * VOLUME.bus * mood.hum)
-        mood.wait = mood.wait - dt
-        if many and on and mood.wait <= 0 then
-            local version = love.math.random(BOUNCES)
-            local source = sources["bounce" .. layer .. version]
-            mood.loud = between(0.5, 1)
-            source:stop()
-            source:setPitch((1 + 0.25 * (many - 1)) * between(0.94, 1.06))
-            source:play()
-            mood.wait = (love.math.random() < 0.25 and between(0.5, 0.8) or between(1.2, 4)) / many
-        end
+        mood.near = math.max(0, math.min(1, mood.near + (graph.has(said, layer) and 2 or -2) * dt))
+        sources["bus" .. layer]:setVolume(share * VOLUME.bus * mood.hum * mood.near)
         for version = 1, BOUNCES do
-            sources["bounce" .. layer .. version]:setVolume(share * VOLUME.bounce * (mood.loud or 1))
+            sources["bounce" .. layer .. version]:setVolume(share * VOLUME.bounce * loud)
         end
     end
     ducked = math.max(0, ducked - dt)

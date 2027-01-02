@@ -620,24 +620,24 @@ If all five are in, something has to choose between them. What the player does s
 | What chooses | Verdict |
 |---|---|
 | Chance | **No.** Nothing in the rules is random, and Nim is a game without luck. Players who got different endings would look for what they did differently, and there would be nothing to find |
-| Playing again, harder each time | **Not as a second run.** Every room is made by hand with one solution, so a harder run means up to 75 new rooms. Coming back to an altar does the same job for nothing |
+| Playing again, against a clock | **For one ending, the false one.** New Game Plus, as Martin sees it, reuses the rooms with a strict time limit, so it costs no new ones. Players choose to start it, so it may be mean. But it asks for speed, which no secret does, so what the game is really about must never be behind it. How many runs, or how hard, decides nothing |
 | The sky: the moon, a solstice, an eclipse | **Only as decoration.** Waiting two weeks for a moon is a test of timing, which secrets never are, and changing the device's clock beats it. But the last ring in Your Move could stand in tonight's moon. No ending may depend on it |
-| Things done, or left undone | **Yes.** It is how every secret after the first world's is found |
+| Things done, or left undone | **Yes, for the rest.** It is how every secret after the first world's is found |
 
-**One trigger each,** all of them things that a room shows:
+**One trigger each:**
 
 | Ending | Trigger | Wordless clue |
 |---|---|---|
 | Your Move | Go through the False Altar's door, or the True Altar's | None: it is what every door has taught |
-| The Coronation | Leave a crown, and nothing else, on the False Altar | A painting of an open altar with a crown inside, as in Odd Couple |
+| The Coronation | Go through the False Altar's door at the end of a New Game Plus run | None needed: it is where that run ends. A crown for beating the clock is the false triumph it was meant to be, and the joke is on whoever wanted more |
 | It Moves | Solve the True Altar, then touch nothing | The painting with five scratches |
 | Something There | At the True Altar, aim every loose arrow at the same bare tile, then touch nothing | A small empty altar painted on that tile, as in World 3. The player points first, and then It looks back, so it no longer punishes anyone for winning |
 | The Other Chair | When It Moves is over, use the one orange ring left where the altar stood. Leaving by the globe instead means being let go | Orange is what you can use |
 
 * **Left undone only within a room, never over a whole game.** An ending that is lost for good because of something in World 2 is mean to a player who never asked for it.
-* **Your Move comes first.** The Coronation's painting appears only once the player has seen it, so that nobody meets the joke before what it is about.
-* **Every ending can be seen again,** and seeing one never shuts out another. The save keeps which have been seen.
-* **The Coronation brings a K first,** like other secrets, so that nobody mistakes it for a win. At the True Altar, waiting is the choice, so there is no K.
-* **Both altars' rooms have to allow it.** The False Altar needs a board that leaves just a crown, and the True Altar one with every loose arrow on the same tile. Each room still has one solution.
+* **Your Move comes first,** so New Game Plus should open only once the player has seen it. Nobody should meet the joke before what it is about.
+* **Every ending can be seen again,** and seeing one never shuts out another. The main save keeps which have been seen, so losing a New Game Plus run never takes one back.
+* **If New Game Plus is dropped,** the Coronation can come from leaving a lone crown on the False Altar, with a painting to show it and a K to go in, as in Odd Couple.
+* **The True Altar's room has to allow it:** it needs a board with every loose arrow on the same tile. It still has one solution.
 
 **To decide:** whether all five are worth building, as each needs its own finale, and whether the game shows that an ending is still to be found.

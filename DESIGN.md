@@ -181,6 +181,17 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 
 **World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Domino, the eighth room, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
+**After the first eight rooms, a stuck player always has a second way on.** Nonlinear, but only a little: two or so ways, never an open map.
+
+| Where they are | The other way on |
+|---|---|
+| The rest of World 1 | World 2, and the other way round |
+| World 2, with World 1 beaten | World 1's secret |
+| World 3 | World 4, and the other way round |
+| World 5 | The secrets left over, which lead to World Nimbaba |
+
+Two things could break this. A player who has beaten World 1's secret and is stuck in World 2 only has World 2's own. And World Nimbaba needs World 5's secrets too, so those must not hide behind its hardest rooms.
+
 Clearing all five opens the ending. Section 7 has the secrets and the other ending.
 
 **Each world has a look,** so players can tell at a glance where they are. It is made only of what has no meaning: the dark, the shade of grey, the room's sign and the marks on the floor. Runes, orange, gold and white are the same everywhere, so nothing has to be learned again. The marks hint at what the world is about, and mean that nobody has to rely on color.

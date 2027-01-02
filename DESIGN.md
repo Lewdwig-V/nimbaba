@@ -229,6 +229,15 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 * **To watch for:** whether a player who is told nothing works it out within a minute, and whether they notice the sign. A fourth world fits if the first pivot's source moves from its right to a diagonal, and the pivot moves off the second one's row, or its arrow would reach that one's runes while the fourth world is closed. A fifth does not fit. World 4's four secrets would show the square here, which must not come before Knock.
 * **A world that isn't open isn't here either.** The first pivot's arrow has nothing to point at there, and the wall is bare.
 
+**World 5 turns the switchboard into a wheel** *(a trial: `lovec . switchboard`)*. Its first pivot can't point to five worlds, but a wheel has six places, and with World Nimbaba there are six worlds.
+
+* **It changes once the player has beaten World 5's first room,** not when its altar opens, or the switchboard would give wheels away before a room can introduce them. Until then the altar leads to the only room there is to go to.
+* **The player sees it change, once.** The old one is there for two seconds, then the floor snaps to triangles and the wheel grows out of the first pivot. Without that, it could pass for a mistake.
+* **Each rune on the rim is a world,** and a grey arrow looks at the one picked. A click brings the next, and no world is more than three away.
+* **The gap is World Nimbaba's.** Until that opens, the arrow sees across it to the world on the other side, World 3, as it would on any wheel. So the gap says nothing, except to those who wonder why there is one.
+* **The other two arrows count as the tally does:** one picks a bundle of five, the other the room in it. They used to count in fours, which never matched.
+* **To settle:** how World Nimbaba looks here, how the change is remembered between visits, and the fourth place for the old one's first arrow, which World 4 needs before any of this.
+
 **Big rooms** need care, or they feel like work:
 
 * **At most four screens,** two by two, and about 17,000 settings, which is five eight-way pivots. The test can try twice that in seconds, so the limit is what players can keep in their heads.

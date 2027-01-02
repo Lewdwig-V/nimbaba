@@ -394,14 +394,65 @@ end
 -- How far the player has come in each world.
 function SWITCHBOARD.count()
     local all = {}
-    for w, one in ipairs(WORLDS) do all[w] = save.progress(love.filesystem.read(one.file), one.rooms) end
+    for w, one in ipairs(WORLDS) do
+        all[w] = not SWITCHBOARD.trial and save.progress(love.filesystem.read(one.file), one.rooms)
+            or { over = true, reach = #one.rooms, done = #one.rooms, left = ({ 0, 1, 3, 4, 0 })[w] }
+    end
     return all
 end
 
+-- It has two layouts: this one, and the wheel that it turns into.
+SWITCHBOARD.old, SWITCHBOARD.new = {}, require("levels.worldwheel")
+for key, value in pairs(SWITCHBOARD) do if type(value) ~= "function" and key ~= "old" and key ~= "new" then SWITCHBOARD.old[key] = value end end
+
+function SWITCHBOARD.become(layout)
+    for key in pairs(SWITCHBOARD.old) do SWITCHBOARD[key] = nil end
+    for key in pairs(SWITCHBOARD.new) do SWITCHBOARD[key] = nil end
+    for key, value in pairs(layout) do SWITCHBOARD[key] = value end
+end
+
+-- Turn the wheel to world w and the arrows to room n. A click brings the next world.
+function SWITCHBOARD.set(w, n)
+    local wheel, picks = SWITCHBOARD.wheels[1], SWITCHBOARD.picks
+    wheel.runes = {}
+    for k in ipairs(WORLDS) do
+        local name = "W" .. k
+        SWITCHBOARD.nodes[name] = nil
+        if OVERWORLD.open[k] then
+            table.insert(wheel.runes, { node = name, place = (w - k + 1) % 6 + 1 })
+            SWITCHBOARD.nodes[name] = { 0, 0 } -- the wheel puts it in its place
+        end
+    end
+    SWITCHBOARD.pivots[1].dir, SWITCHBOARD.pivots[2].dir = picks[1][math.floor((n - 1) / 5) + 1], picks[2][(n - 1) % 5 + 1]
+end
+
+-- The first time, the player sees the old one turn into the new.
+-- shortcut: once each time the game runs, upgrade when World 5 is in it and the save can say that it was seen.
+function SWITCHBOARD.turn()
+    if SWITCHBOARD.wheels or not SWITCHBOARD.wheeled() or entered < TITLE + IRIS_TIME + 1.5 or won and won ~= IRIS then return end
+    SWITCHBOARD.become(SWITCHBOARD.new)
+    SWITCHBOARD.set(world, roomIndex)
+    SWITCHBOARD.changed = true
+    enterRoom(roomIndex, SWITCHBOARD)
+    entered, wheel.born = TITLE + IRIS_TIME, time
+    sound.play("clunk")
+end
+
+-- Not before the player has beaten a room with a wheel, which should be where they meet one.
+function SWITCHBOARD.wheeled() return WORLDS[5] ~= nil and SWITCHBOARD.progress[5].done > 0 end
 
 -- The world and room that the switchboard points to, and whether the player can go there. No world if it isn't open.
 function SWITCHBOARD.picked()
-    local w, n = ({ [4] = 1, [1] = 2, [3] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+    local w, n
+    if SWITCHBOARD.wheels then
+        -- Where the wheel has a gap, the arrow sees across it, to the world on the other side.
+        w = tonumber((graph.beam(level, level.nodes.W, level.eyes[1].dir) or ""):match("%d"))
+        local at = {}
+        for i, ways in ipairs(SWITCHBOARD.picks) do for k, dir in ipairs(ways) do if dir == dirs[i] then at[i] = k end end end
+        n = at[1] * 5 - 5 + at[2]
+    else
+        w, n = ({ [4] = 1, [1] = 2, [3] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+    end
     if not OVERWORLD.open[w] then return nil, n, false end
     return w, n, n <= SWITCHBOARD.progress[w].reach
 end
@@ -417,12 +468,19 @@ end
 
 function SWITCHBOARD.enter()
     SWITCHBOARD.progress = SWITCHBOARD.count()
+    wheel.born = nil
+    SWITCHBOARD.since, SWITCHBOARD.came, SWITCHBOARD.fell = time, time, nil -- drawn once before its first update
+    if SWITCHBOARD.changed and SWITCHBOARD.wheeled() then
+        SWITCHBOARD.become(SWITCHBOARD.new)
+        SWITCHBOARD.set(world, roomIndex)
+        return enterRoom(roomIndex, SWITCHBOARD)
+    end
+    SWITCHBOARD.become(SWITCHBOARD.old)
     -- There is nothing to point at for a world that isn't open, or the switchboard would give it away.
-    for w in ipairs(WORLDS) do SWITCHBOARD.nodes["W" .. w] = OVERWORLD.open[w] and SWITCHBOARD.ways[w] or nil end
-    for i, dir in ipairs({ ({ 4, 1, 3 })[world], math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
+    for w in ipairs(SWITCHBOARD.ways) do SWITCHBOARD.nodes["W" .. w] = OVERWORLD.open[w] and SWITCHBOARD.ways[w] or nil end
+    for i, dir in ipairs({ ({ 4, 1, 3 })[world] or 3, math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
         SWITCHBOARD.pivots[i].dir = dir
     end
-    SWITCHBOARD.since, SWITCHBOARD.came, SWITCHBOARD.fell = time, time, nil -- drawn once before its first update
     enterRoom(roomIndex, SWITCHBOARD)
 end
 
@@ -463,6 +521,7 @@ end
 -- early: an older save can have been in later worlds without having got that far.
 local function leadsOut()
     if level == OVERWORLD or level == SWITCHBOARD then return true end
+    if SWITCHBOARD.trial then return OVERWORLD.untouched() end
     if not saving or level == rooms.secret then return false end
     if world == 1 and roomIndex < OVERWORLD.from and not OVERWORLD.early and not next(OVERWORLD.seen) then return false end
     return OVERWORLD.untouched()
@@ -497,7 +556,7 @@ end
 
 OVERWORLD.seen = {}
 
-function OVERWORLD.save() love.filesystem.write("world", save.packWhere(OVERWORLD.last, OVERWORLD.seen)) end
+function OVERWORLD.save() if saving then love.filesystem.write("world", save.packWhere(OVERWORLD.last, OVERWORLD.seen)) end end
 
 -- Altars that have opened since the player was last here open in front of them, one after the other: the first world's,
 -- the switchboard's, then those of later worlds. First the runes of a
@@ -805,6 +864,15 @@ function love.load(args)
     end
     -- See all the memories: lovec . memories
     if args[1] == "memories" then saving = false end
+    -- Try the switchboard with five worlds: lovec . switchboard
+    if args[1] == "switchboard" then
+        saving, SWITCHBOARD.trial = false, true
+        for w, folder in pairs({ [4] = "fourth", [5] = "wheels" }) do
+            WORLDS[w] = { rooms = {} }
+            for i = 1, w == 4 and 15 or 3 do WORLDS[w].rooms[i] = require(("levels.%s.%s"):format(folder, w == 4 and ("%02d"):format(i) or i)) end
+        end
+        OVERWORLD.open = { true, true, true, true, true }
+    end
     love.graphics.setDefaultFilter("nearest", "nearest")
     canvas = love.graphics.newCanvas(W, H, { dpiscale = 1 })
     sound.load()
@@ -830,6 +898,10 @@ function love.load(args)
     end
     start(first)
     if args[1] == "memories" then OVERWORLD.recall(1, true) end
+    if SWITCHBOARD.trial then
+        world, rooms, roomIndex, helpUntil = 5, WORLDS[5].rooms, 1, -math.huge
+        SWITCHBOARD.enter()
+    end
 end
 
 -- Where a slider's bead is along its slot: a place in the room, between tiles while it moves.
@@ -963,6 +1035,7 @@ end
 
 -- The switchboard looks like the world it points to, and its altar opens if the player can go there.
 function SWITCHBOARD.watch()
+    SWITCHBOARD.turn()
     local w, n, open = SWITCHBOARD.picked()
     look = LOOK[w or 1]
     local at = (w or 0) * 16 + n
@@ -1234,7 +1307,9 @@ function love.keypressed(key, _, again)
     elseif key == "r" and leadsOut() then
         sound.play("clack")
         if level == OVERWORLD then return enterWorld(world) end
+        if SWITCHBOARD.trial and level == SWITCHBOARD then return enterWorld(world, roomIndex) end
         if not secret() and level ~= SWITCHBOARD then kept[world] = { board(), history, future, roomIndex } end
+        if SWITCHBOARD.trial then return SWITCHBOARD.enter() end
         enterOverworld()
     elseif key == "r" and not OVERWORLD.untouched() then
         remember()
@@ -2022,30 +2097,36 @@ end
 
 -- Where each rune of a wheel is drawn, by name: a place in the room, between tiles while it turns.
 function wheel.places()
-    local all = {}
+    local all, size = {}, wheel.size()
     for i, w in ipairs(level.wheels or {}) do
         for _, r in ipairs(w.runes) do
             local at = r.place + wheel[i] - 1
             local angle = (at - 0.5) * math.pi / 3
-            all[r.node] = { w.pos[1] + math.sin(angle) * w.r * 2, w.pos[2] - math.cos(angle) * w.r * 2 / math.sqrt(3) }
+            all[r.node] = { w.pos[1] + math.sin(angle) * w.r * 2 * size, w.pos[2] - math.cos(angle) * w.r * 2 / math.sqrt(3) * size }
         end
     end
     return all
 end
 
 -- A round slot, like a slider's.
+-- How much of a wheel has grown out of its middle, on the switchboard. It overshoots a little, and springs back.
+function wheel.size()
+    local t = level == SWITCHBOARD and wheel.born and math.min(1, (time - wheel.born) / 0.7) or 1
+    return 1 + 2.7 * (t - 1) ^ 3 + 1.7 * (t - 1) ^ 2
+end
+
 function wheel.drawRims()
     love.graphics.setLineStyle("rough")
     for _, w in ipairs(level.wheels or {}) do
         local x, y = center(w.pos)
         love.graphics.setLineWidth(18)
         love.graphics.setColor(look.grey)
-        love.graphics.circle("line", x, y, w.r * TILE * 2, 96)
+        love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
         love.graphics.setLineWidth(14)
         love.graphics.setColor(look.dark)
-        love.graphics.circle("line", x, y, w.r * TILE * 2, 96)
+        love.graphics.circle("line", x, y, w.r * TILE * 2 * wheel.size(), 96)
         love.graphics.setColor(look.grey)
-        for k = 1, 6 do
+        for k = 1, wheel.size() == 1 and 6 or 0 do
             local px, py = center(graph.rim(w, k))
             love.graphics.rectangle("fill", px - 1, py - 1, 2, 2)
         end

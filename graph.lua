@@ -6,7 +6,7 @@ local graph = {}
 -- where x + y is odd don't exist, and 9 and 10 are right and left.
 graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 }, { 2, 0 }, { -2, 0 } }
 -- The ways that each kind of pivot can point, clockwise. A pivot's `reach` says which, and most have none.
-local WAYS = { straight = { 1, 2, 3, 4 }, diagonal = { 5, 6, 7, 8 }, all = { 1, 5, 2, 6, 3, 7, 4, 8 }, six = { 5, 9, 6, 7, 10, 8 } }
+local WAYS = { straight = { 1, 2, 3, 4 }, diagonal = { 5, 6, 7, 8 }, all = { 1, 5, 2, 6, 3, 7, 4, 8 }, six = { 5, 9, 6, 7, 10, 8 }, three = { 5, 6, 10 } }
 
 function graph.ways(pivot)
     return WAYS[pivot.reach or "straight"]

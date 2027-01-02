@@ -479,6 +479,29 @@ for w, dir in ipairs({ 4, 1, 3 }) do
     board.nodes["W" .. w] = board.ways[w]
 end
 
+-- Once it has a wheel, each world comes past its grey arrow, and the others point at every bundle and room.
+board = require("levels.worldwheel")
+for i, count in ipairs({ 3, 5 }) do
+    assert(#board.picks[i] == count)
+    local dir = board.pivots[i].dir
+    for _ = 1, count do
+        local target = assert(graph.target(board, i, dir), "an arrow of the switchboard points at nothing")
+        assert(dir == board.picks[i][tonumber(target:match("%d"))], "the switchboard's arrows are out of order")
+        dir = graph.rotate(board, i, dir, 1)
+    end
+    assert(dir == board.pivots[i].dir)
+end
+for k = 1, 6 do
+    board.nodes["W" .. k] = { 0, 0 }
+    board.wheels[1].runes[k] = { node = "W" .. k, place = (1 - k + 1) % 6 + 1 }
+end
+for turn = 1, 6 do
+    graph.place(board, { 10, 10, turn })
+    assert(graph.beam(board, board.nodes.W, board.eyes[1].dir) == "W" .. turn, "a click doesn't bring the next world")
+end
+for k = 1, 6 do board.nodes["W" .. k] = nil end
+board.wheels[1].runes = {}
+
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], { 4, 1 })
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)

@@ -2737,7 +2737,6 @@ local function drawRoom()
         end
         frame = moving
     end
-    drawPainting()
     if level.knock then
         -- Five scratches, lit one a knock. Nothing stops after the fifth.
         local x, y = center(level.scratches)
@@ -3112,6 +3111,7 @@ function love.draw()
         love.graphics.clear(look.dark)
         touch.dx, touch.dy = OX, OY
         drawFloor()
+        drawPainting() -- before the sign too: it can be as big as the room
         love.graphics.push()
         if level.name then love.graphics.translate(0, math.floor(H * touch.out)) end -- the name stays in the corner
         drawSign()

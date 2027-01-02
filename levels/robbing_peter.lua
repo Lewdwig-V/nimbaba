@@ -2,6 +2,7 @@
 return {
     name = "Robbing Peter",
     tile = 16, w = 38, h = 12,
+    sign = { 155, 175 },
     altars = {
         { pos = { 4, 2 }, inputs = { "A", "B" } },
         { pos = { 25, 6 }, inputs = { "E", "F", "G" } },

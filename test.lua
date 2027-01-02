@@ -80,16 +80,16 @@ local function solve(level)
 end
 
 local EXPECTED = {
-    { start = "2,4", states = 9, solution = "4,2" },
+    { start = "2,4,3", states = 27, solution = "4,2,2" },
     { start = "2,1,4,1", states = 81, solution = "4,3,2,3" },
     { start = "1,4,4,2", states = 81, solution = "3,2,1,1" },
     { start = "1,4,1,2", states = 81, solution = "2,3,4,3" },
     { start = "2,3,3,4", states = 81, solution = "3,4,1,2" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
-    { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "1,2,1,2,2", states = 243, solution = "2,2,2,1,1" },
     { start = "1,1,3,3,1", states = 243, solution = "3,2,2,3,4" },
+    { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
     { start = "4,2,1,1,2,2", states = 729, solution = "2,3,2,3,1,2" },
     { start = "1,3,4,2,2", states = 243, solution = "3,2,2,4,2" },
     { start = "3,2,2,2,1,3,1", states = 2187, solution = "1,2,3,4,2,4,3" },
@@ -188,9 +188,9 @@ local function explore(level)
 end
 -- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
-    { start = "2,4", boards = 25, solution = "4,2", turns = 2, endless = 0 },
-    { start = "4,2", boards = 16, solution = "4,2", turns = 4, endless = 0 },
-    { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
+    { start = "2,4,1", boards = 85, solution = "4,2,2", turns = 3, endless = 0 },
+    { start = "4,1,2", boards = 48, solution = "4,1,2", turns = 4, endless = 0 },
+    { start = "2,2,3", boards = 23, solution = "3,4,1", turns = 3, endless = 15 },
     { start = "4,1,4", boards = 21, solution = "2,3,3", turns = 3, endless = 24 },
     { start = "2,2", boards = 11, solution = "1,2", turns = 3, endless = 0 },
     { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
@@ -285,12 +285,12 @@ local THIRD = {
     { turns = 3, boards = 36 },
     { turns = 4, boards = 36 },
     { turns = 3, boards = 27 },
-    { turns = 4, boards = 126 },
-    { turns = 2, boards = 13 },
+    { turns = 2, boards = 39 },
     { turns = 4, boards = 62 },
-    { turns = 4, boards = 180 },
+    { turns = 4, boards = 126 },
     { turns = 4, boards = 135 },
     { turns = 3, boards = 171 },
+    { turns = 4, boards = 180 },
     { turns = 4, boards = 60 },
     { turns = 6, boards = 1080 },
     { turns = 6, boards = 504 },
@@ -422,6 +422,68 @@ local values, altars = graph.evaluate(rooms[4], graph.start(rooms[4]))
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
+
+-- How likely chance is to win a room within 30 moves, worked out exactly: each move turns any arrow clockwise, or nudges any
+-- slider either way. A ripple that never ends is taken back, and the move is lost.
+local function luck(level)
+    local np, all, known = #level.pivots, {}, {}
+    for name in pairs(level.nodes) do all[#all + 1] = name end
+    table.sort(all)
+    local function key(d, v)
+        local k = { table.concat(d, ",") }
+        for _, name in ipairs(all) do k[#k + 1] = v[name] end
+        return table.concat(k, " ")
+    end
+    local function go(d, v, p, step)
+        local e = { unpack(d) }
+        if p <= np then
+            e[p] = graph.rotate(level, p, d[p], 1)
+        else
+            graph.place(level, d)
+            e[p] = d[p] + step
+            if not level.sliders[p - np].stops[e[p]] or not graph.free(level, p - np, d[p], e[p]) then return d, v end
+        end
+        if not level.shapes then return e, (graph.evaluate(level, e)) end
+        local after = run(graph.look(level, e), v, p <= np and { level.pivots[p].from } or all)
+        if after then return e, after end
+        return d, v
+    end
+    -- Where each move leads from a board. Nothing leads on from one that is solved.
+    local function visit(d, v)
+        local k = key(d, v)
+        if known[k] then return known[k] end
+        local sums = {}
+        for i in ipairs(level.altars) do sums[i] = graph.altar(level, i, v) end
+        known[k] = { d = d, v = v, won = graph.solved(sums) }
+        return known[k]
+    end
+    local parts = np + #(level.sliders or {})
+    local first = visit(graph.start(level), (graph.evaluate(level, graph.start(level))))
+    local now, won = { [first] = 1 }, 0
+    for _ = 1, 30 do
+        local after = {}
+        for board, chance in pairs(now) do
+            if not board.ways then
+                board.ways = {}
+                for p = 1, parts do
+                    for step = -1, 1, 2 do table.insert(board.ways, visit(go(board.d, board.v, p, step))) end
+                end
+            end
+            for _, to in ipairs(board.ways) do
+                local share = chance / #board.ways
+                if to.won then won = won + share else after[to] = (after[to] or 0) + share end
+            end
+        end
+        now = after
+    end
+    return won
+end
+for _, world in ipairs({ rooms, second, third }) do
+    for i, level in ipairs(world) do
+        local most, chance = i <= 5 and 0.85 or i <= 10 and 0.5 or 0.2, luck(level)
+        assert(chance <= most, ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
+    end
+end
 
 -- A save survives a round trip, and a bad one starts from the first room.
 local save = require("save")

@@ -586,3 +586,31 @@ This breaks two rules players have learned to trust: grey never changes, and a s
 * What fills the altar. It was a $*8$ nobody had seen, but World 5's boss now shows one first.
 * What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
 * How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
+
+#### Endings on the Shortlist
+
+Nothing here is chosen, and nothing should be built yet. Until one of each kind is picked, Two Altars above stands as it is. The first of each kind is the favorite, and those two belong together: in one it is the player's turn and there is nothing left to move, and in the other it is Its turn.
+
+**Normal, at the False Altar:**
+
+1. **Your Move.** The doorways beyond the door turn out to be real. The view sinks through one for each world, each holding that world's boss as the player left it, with all its orange gone grey and still. The last opens on a single ring, with no arrow, altar or door, and nothing orange. The altars mutter "Your move", and after a while the globe comes back.
+    * **For:** in Nim, whoever can't move has lost, but players may take it for peace. In the script YOUR and MOVE are both worth 17, so the line cancels to nothing.
+    * **Against:** an empty room is a poor prize, so the way down has to carry it.
+2. **The Coronation.** Four chevrons close around the cursor like a crown, and the altars' hungry hum starts to come from the player.
+    * **For:** a false triumph, until players work out what the corners mean.
+    * **Against:** the chevrons look like an altar's brackets, which may mean nothing else. Touch screens have no cursor. It also suggests that the altars eat.
+
+**Secret, at the True Altar:**
+
+1. **It Moves.** As above, until the altar fills. But the room is two halves, each the mirror of the other, so the player can empty the altar again by turning the twin of the arrow that moved. Then It has to move again. Both big runes count down together until they are rings and It has no arrows left. The altar's corners go out, leaving bare floor. The title comes back, K drops away, BABA cancels, and it reads NIM.
+    * **The exchange:** each big rune looks at a ring, a dot, a diamond and a diamond with a dot, so both start as squares. It turns those arrows away from the biggest rune down, and the altar shows $*7$, $*1$, $*3$ and $*1$. Each time, only one of the twin rune's four arrows is right. That is arithmetic only: no room has been laid out.
+    * **The clue to stay:** a painting of an open altar with five scratches, as in Cold Comfort. They light one by one while nobody touches anything, in about 25 seconds, and any touch puts them out. After the fifth, It waits for the next press, so that nobody misses it.
+    * **Against:** grey arrows turn four times, not once, though still in one scene. And if players don't look for the twin, it fails, so one rough room has to test that first.
+2. **Something There.** A loose arrow grows a head, and then so do all the others in the room, aimed at the same bare tile. The altar fills with what they see.
+    * **For:** the best single scare, because a stub has always meant that nothing is there.
+    * **Against:** It can never be pointed at. It also punishes players who have just won, and is an image more than an ending.
+3. **The Other Chair.** Once It has lost, the player lays one grey arrow. It is there in First Light the next time a new game starts on that device. This could follow It Moves.
+    * **For:** it answers whether players are let go. They aren't.
+    * **Against:** First Light must keep one solution and stay as gentle, and the arrow would have to survive starting over, which is meant to erase everything.
+
+**To decide:** which pair, and whether players are let go or take the other chair.

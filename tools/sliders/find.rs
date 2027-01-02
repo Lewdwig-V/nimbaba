@@ -23,6 +23,11 @@ use std::time::Instant;
 type P = (i32, i32);
 // The ways, as in graph.lua: 4 straight, then 4 diagonal.
 const ST: [P; 8] = [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1)];
+// Where each way is on the way round, clockwise, and how far it is from one to another.
+const ROUND: [i32; 8] = [0, 2, 4, 6, 1, 3, 5, 7];
+fn round(a: u8, b: u8) -> i32 {
+    (ROUND[b as usize] - ROUND[a as usize]).rem_euclid(8)
+}
 // Whether a pivot can point that way. reach: 0 straight, 1 diagonal, 2 all eight.
 fn can(reach: u8, d: usize) -> bool {
     reach == 2 || (reach == 1) == (d > 3)
@@ -358,12 +363,14 @@ fn explore(r: &Rm, sim: &Sim, b: Brd, cap: usize, most: usize) -> Option<Dy> {
                 Some(moved > 0)
             };
             for p in 0..np {
-                for d in 0..8u8 {
-                    if d != b.d[p] && sim.t[c][p][d as usize] != -2 {
-                        let mut e = b.d;
-                        e[p] = d;
-                        go(&mut dy, e, p, sim.t[c][p][d as usize] == -1)?;
-                    }
+                // one notch at a time, as in the game, for each sets off a ripple of its own
+                let ways = || (0..8u8).filter(|&d| d != b.d[p] && sim.t[c][p][d as usize] != -2);
+                let next = ways().min_by_key(|&d| round(b.d[p], d));
+                let last = ways().min_by_key(|&d| round(d, b.d[p])).filter(|&d| Some(d) != next);
+                for d in next.into_iter().chain(last) {
+                    let mut e = b.d;
+                    e[p] = d;
+                    go(&mut dy, e, p, sim.t[c][p][d as usize] == -1)?;
                 }
             }
             for s in 0..r.s.len() {
@@ -420,12 +427,16 @@ fn goals(dy: &Dy) -> Vec<D> {
     g
 }
 // Brings one piece where it belongs, going on after every ripple that stops it.
-fn bring(dy: &Dy, mut s: usize, p: usize, to: u8) -> Option<usize> {
+fn bring(dy: &Dy, np: usize, mut s: usize, p: usize, to: u8) -> Option<usize> {
     while dy.st[s].d[p] != to && !dy.win[s] {
         let at = dy.st[s].d[p] as i32;
         let m = dy.tr[s].iter().filter(|m| m.p as usize == p && m.b >= 0);
-        let m = if p < PV && dy.tr[s].iter().any(|m| m.p as usize == p && m.to == to) {
+        let m = if p < np && dy.tr[s].iter().any(|m| m.p as usize == p && m.to == to) {
             m.filter(|m| m.to == to).next()
+        } else if p < np {
+            // the shorter way round
+            let (from, go) = (at as u8, round(at as u8, to) <= 4);
+            m.min_by_key(|m| if go { round(from, m.to) } else { round(m.to, from) })
         } else {
             m.filter(|m| (m.to as i32 - at).signum() == (to as i32 - at).signum() && (m.to as i32 - at).abs() <= (to as i32 - at).abs())
                 .max_by_key(|m| (m.to as i32 - at).abs())
@@ -435,8 +446,8 @@ fn bring(dy: &Dy, mut s: usize, p: usize, to: u8) -> Option<usize> {
     Some(s)
 }
 // How many of the orders work, in which each wrong piece is brought to its place once.
-fn once(dy: &Dy, s: usize, goal: &D) -> f64 {
-    fn go(dy: &Dy, s: usize, left: &mut Vec<usize>, g: &D) -> f64 {
+fn once(dy: &Dy, np: usize, s: usize, goal: &D) -> f64 {
+    fn go(dy: &Dy, np: usize, s: usize, left: &mut Vec<usize>, g: &D) -> f64 {
         if dy.win[s] {
             return 1.;
         }
@@ -444,15 +455,15 @@ fn once(dy: &Dy, s: usize, goal: &D) -> f64 {
         let mut f = 0.;
         for i in 0..n {
             let p = left.remove(i);
-            if let Some(t) = bring(dy, s, p, g[p]) {
-                f += go(dy, t, left, g) / n as f64
+            if let Some(t) = bring(dy, np, s, p, g[p]) {
+                f += go(dy, np, t, left, g) / n as f64
             }
             left.insert(i, p)
         }
         f
     }
     let mut left: Vec<usize> = (0..PV + SL).filter(|&p| dy.st[s].d[p] != goal[p]).collect();
-    go(dy, s, &mut left, goal)
+    go(dy, np, s, &mut left, goal)
 }
 // The players of World 2's rooms.py, and "order", who knows where everything goes.
 const PLAYERS: [&str; 8] = ["random", "altar", "pieces", "steady", "picky", "pickyaltar", "pickypieces", "order"];
@@ -468,7 +479,7 @@ fn play(r: &Rm, dy: &Dy, s0: usize, who: usize, games: usize, rng: &mut Rng) -> 
         1 | 5 => -altars(r, &b.v).iter().map(|x| x.count_ones() as i32).sum::<i32>(),
         2 | 6 => shapes.iter().map(|g| need.iter().zip(g).filter(|(&n, &x)| b.v[n] == x).count() as i32).max().unwrap(),
         3 => altars(r, &b.v).iter().filter(|&&x| x == 0).count() as i32,
-        7 => -(0..PV + SL).filter(|&p| b.d[p] != goal[p]).map(|p| if p < r.p.len() { 2 } else { (b.d[p] as i32 - goal[p] as i32).abs() }).sum::<i32>(),
+        7 => -(0..PV + SL).filter(|&p| b.d[p] != goal[p]).map(|p| if p < r.p.len() && r.p[p].2 == 2 { 1 + round(b.d[p], goal[p]).min(round(goal[p], b.d[p])) } else if p < r.p.len() { 2 } else { (b.d[p] as i32 - goal[p] as i32).abs() }).sum::<i32>(),
         _ => 0,
     }).collect();
     let mut total = 0;
@@ -785,6 +796,7 @@ fn kind(k: &str) -> Kind {
         k.big.as_mut().unwrap().pieces = if f == "joinfour" { 44 } else { 30 };
         k.reach = reach.to_vec();
         k.cap = 6000;
+        k.far += reach.iter().filter(|&&r| r == 2).count() as i32; // those take more presses
         k.free = (8, if f == "joinfour" { 48 } else { 30 });
         let from = std::env::var("SCREENS").expect("SCREENS has to name a folder of screens");
         let mut files: Vec<_> = std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path().to_str().unwrap().to_string()).collect();
@@ -1142,7 +1154,7 @@ fn judge(r: &Rm, k: &Kind, rng: &mut Rng, keen: f64) -> (f64, Option<Info>) {
         if c >= best.0 {
             continue;
         }
-        let on = once(&dy, i, &g);
+        let on = once(&dy, np, i, &g);
         c += if on > k.once { 4. + 4. * on } else { 0. };
         if c < best.0 {
             best = (c, i, on)
@@ -1761,7 +1773,7 @@ fn rank(path: &str) -> (f64, String) {
     let lk = l[..7].iter().cloned().fold(1e9, f64::min);
     let all: Vec<String> = (0..7).map(|i| format!("{} {:.0}", PLAYERS[i], l[i])).collect();
     (lk, format!("{short:<24} pivots {} sliders {} boards {:>5} turns {} solutions {} endless {} set once {:>3.0}% order {:>4.0} luck {:>4.0} faults {:.1} | {}",
-        r.p.len(), r.s.len(), dy.st.len(), dy.dist[0], g.len(), dy.endless, 100. * once(&dy, 0, &g[0]), l[7], lk, faults(&r), all.join(" ")))
+        r.p.len(), r.s.len(), dy.st.len(), dy.dist[0], g.len(), dy.endless, 100. * once(&dy, r.p.len(), 0, &g[0]), l[7], lk, faults(&r), all.join(" ")))
 }
 // Whether the same puzzle fits onto one screen: every arrow still sees what it saw, whichever way it is turned. It can't prove
 // that a room doesn't fit, only fail to do it. It manages every room that is on one screen, so it is good evidence.

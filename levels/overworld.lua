@@ -1,13 +1,14 @@
 -- Where the worlds meet: a room that is already solved, with a way into each world through its altar. It grows as worlds
 -- open. What isn't open yet isn't there at all, or players could count what is left.
 -- A new part only looks at older ones, so that it never changes a rune that players have seen.
-local OVERWORLD = { tile = 16, h = 12, pivots = {} }
+-- from: the room of the first world where the way here appears. Before it, nothing on this screen would mean anything.
+local OVERWORLD = { tile = 16, h = 12, pivots = {}, from = 6 }
 
 -- By world. A pair of dots, of diamonds, or of both feeds its altar, so the altars count the worlds.
 -- needs: the worlds to beat first. grows: the runes in the order that they appear. w: how wide the room is with it.
 OVERWORLD.parts = {
     {
-        w = 19, needs = {}, grows = {},
+        w = 19, needs = {}, grows = { { "P0", "Q0" }, { "P", "Q" } },
         altar = { pos = { 4, 3 }, inputs = { "P", "Q" } },
         nodes = { P = { 1, 3 }, P0 = { 1, 6 }, Q = { 7, 3 }, Q0 = { 7, 6 } },
         bridges = { { "P", "P0" }, { "Q", "Q0" } },

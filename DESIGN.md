@@ -121,15 +121,17 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 **It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's will be a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten.
 
 * **It grows,** because ten ways out don't fit on one screen: five worlds, World Nimbaba, the switchboard, the Puzzle of the Day and two endings. A new part only looks at older ones, so it never changes a rune that players have seen.
-* **What isn't open isn't there.** A grey altar would give away how much is left, and the secrets with it. So no stretch of floor may wait empty for a place that hasn't opened, either. Only the switchboard's altar stands shut, from the start.
+* **What isn't open isn't there.** A grey altar would give away how much is left, and the secrets with it. So no stretch of floor may wait empty for a place that hasn't opened, either. That goes for the switchboard's altar too.
 * **An altar that opens is shown opening,** when the player next comes to the overworld. Pulses run along each new arrow from the runes that are there already, each new rune appears as they land, and the door opens last. Any press skips it. If the game closes first, it is shown next time.
 * **World 3 is off the edge of the screen.** Following the pulse there is how players learn that there is more than they can see, where it costs nothing. World 4 then uses it against them. It takes a little of the surprise from World 4's first room, which is to be watched there.
 * **The view glides to keep the cursor in sight,** and can be dragged. A gold arrowhead at the edge points to each open altar out of view, and leads there. It was nearly all ten on one screen, in two rows, but that looked like a menu and had no room for another.
-* **For testers:** in the overworld, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. Undo and redo do nothing else there.
+* **For testers:** in the overworld, or the very first room, undo undo redo redo undo redo undo redo mute mute opens every altar, by keys or by buttons. Undo and redo do nothing else there, unless the pivot of the first room has been turned.
 
 **Tally marks** under a world's altar show the rooms beaten in it, with the one it leads to in white, so going back to an old room never looks like losing ground. A finished world stays at its last room, and the switchboard leads back to the others.
 
-* **The game starts here,** on a fresh save or after starting over, with the cursor on World 1. After that it opens in the world last played.
+* **The game doesn't start here,** but in the first room. It did start here for a while, and a new player was shown a screen of things that meant nothing to them yet. Now the way here appears in the sixth room, Relay: the reset button becomes a globe whenever there is nothing to reset, and blinks for a few seconds. Before that it only resets.
+* **The first visit is the first cutscene.** World 1's altar and the switchboard's open on an empty floor. A player who never presses the globe sees both when they beat World 1, just before World 2's.
+* **After that the game opens in the world last played.**
 * **R leads there, once there is nothing left to reset.** So it is two presses away at most, and the picture changes from a rewind sign to a globe. The first press can be undone after coming back, because each world keeps its room as it was left.
 
 #### The First World
@@ -200,7 +202,7 @@ A new rule need not carry a world alone. As a rough guide, a third of the rooms 
 
 **The overworld is a machine that wakes up.** Clearing World 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and never again (see section 3).
 
-**The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. A fourth altar in the overworld leads there, gray and shut until a room has been beaten. It opens in front of a player who has seen it shut, once, so they can tell that they did it.
+**The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. An altar of its own in the overworld leads there. It opens right after World 1's, the first time that a player comes to the overworld.
 
 * **Three pivots, and an altar that nothing feeds.** The first picks the world, and the whole room takes on its look. The others pick the room, one in fours and one by one, and the sign in the corner changes with them. No room is more than eight clicks away.
 * **The altar is open if the player has reached that room.** If not, it is shut, and the sign gives the number without the name.

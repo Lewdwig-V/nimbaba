@@ -371,7 +371,7 @@ for open = 1, #overworld.parts do
     before = runes
     local grows = {}
     for _, names in ipairs(overworld.parts[open].grows) do for _, name in ipairs(names) do grows[name] = true end end
-    for name in pairs(open > 1 and overworld.parts[open].nodes or {}) do assert(grows[name], name .. " never appears") end
+    for name in pairs(overworld.parts[open].nodes) do assert(grows[name], name .. " never appears") end
 end
 
 -- What opens when. Nobody loses a world that they have been in, or have been shown.

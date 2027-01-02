@@ -80,11 +80,11 @@ local function solve(level)
 end
 
 local EXPECTED = {
-    { start = "2", states = 3, solution = "4" },
-    { start = "2,1", states = 9, solution = "4,3" },
-    { start = "2,4", states = 9, solution = "3,1" },
-    { start = "4,1", states = 9, solution = "3,3" },
-    { start = "2,3,3", states = 27, solution = "3,4,1" },
+    { start = "2,4", states = 9, solution = "4,2" },
+    { start = "2,1,4,1", states = 81, solution = "4,3,2,3" },
+    { start = "1,4,4,2", states = 81, solution = "3,2,1,1" },
+    { start = "1,4,1,2", states = 81, solution = "2,3,4,3" },
+    { start = "2,3,3,4", states = 81, solution = "3,4,1,2" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
     { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
@@ -418,7 +418,7 @@ for w, dir in ipairs({ 4, 1, 3 }) do
 end
 
 -- Twin Echoes starts as DESIGN.md describes.
-local values, altars = graph.evaluate(rooms[4], { 4, 1 })
+local values, altars = graph.evaluate(rooms[4], graph.start(rooms[4]))
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))

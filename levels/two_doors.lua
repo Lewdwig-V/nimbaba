@@ -1,26 +1,32 @@
--- Teaches that every altar must be emptied, and that the unfinished side can be the left one. Neither turn touches
--- the other altar, and each altar's finished side shows what the other side needs.
+-- Teaches that the unfinished side can be the left one, and that two altars can want different things: one a dot, which
+-- is rings and nothing else, and the other a diamond, which is a ring and a dot. No turn touches the other altar, and
+-- each altar's finished side shows what the other side needs. One solution in 81 states.
 return {
     name = "Two Doors",
-    w = 13,
-    h = 7,
-    sign = { 3, 3 },
-    altars = { { pos = { 6, 1 }, inputs = { "L1", "R1" } }, { pos = { 6, 5 }, inputs = { "L2", "R2" } } },
+    tile = 16,
+    w = 19,
+    h = 12,
+    altars = { { pos = { 8, 2 }, inputs = { "L1", "R1" } }, { pos = { 8, 9 }, inputs = { "L2", "R2" } } },
     nodes = {
-        L1 = { 3, 1 }, L2 = { 3, 5 }, A = { 3, 3 }, B = { 1, 3 },
-        R1 = { 9, 1 }, R2 = { 9, 5 }, C = { 9, 3 }, D = { 11, 3 },
+        L1 = { 5, 2 }, L2 = { 5, 9 }, A = { 5, 5 }, B = { 2, 6 }, E = { 8, 5 },
+        R1 = { 11, 2 }, R2 = { 11, 9 }, C = { 14, 5 }, D = { 11, 7 }, F = { 14, 9 },
+        G = { 14, 0 }, G0 = { 17, 0 }, H = { 17, 2 },
     },
     bridges = {
         { "L1", "A" },
-        { "L2", "A" },
-        { "B", "A" },
-        { "R2", "C" },
-        { "R2", "D", via = { { 11, 5 } } },
-        { "C", "D" },
+        { "B", "A", via = { { 2, 5 } } },
+        { "E", "A" },
+        { "D", "C", via = { { 14, 7 } } },
+        { "G", "G0" },
+        { "H", "C", via = { { 17, 5 } } },
+        { "R2", "D" },
+        { "R2", "F" },
     },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "R1", pos = { 11, 1 }, dir = 2 },
-        { from = "L2", pos = { 1, 5 }, dir = 4 },
+        { from = "R1", pos = { 14, 2 }, dir = 1 },
+        { from = "R1", pos = { 11, 5 }, dir = 4 },
+        { from = "L2", pos = { 2, 9 }, dir = 4 },
+        { from = "L2", pos = { 5, 7 }, dir = 2 },
     },
 }

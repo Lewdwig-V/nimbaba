@@ -201,11 +201,12 @@ Clearing all five opens the ending. Section 7 has the secrets and the other endi
 | World 1, and the overworld | Black | Dots |
 | World 2 | Deep blue | Ripples |
 | World 3 | Violet | Diagonal ticks |
-| World 4 *(planned)* | Moss green: `0.02, 0.055, 0.02` | Stars with eight points |
+| World 4 *(planned)* | Moss green | Stars with eight points |
 | World 5 *(planned)* | Old bronze | Tiny wheels: a dot, and one each way an arrow can go |
 | Secret rooms | Dried blood | Cracks, inside a mouth full of teeth |
 | World Nimbaba *(planned)* | Dried blood | The same mouth, closing a little more in each room |
 
+* **No dark but World 1's may look black,** least of all in the switchboard, where it is how players see which world they are pointing at.
 * **Bronze is the closest a world gets to orange,** so its grey has less color in it than the rest of its look. What can't be used must never seem as if it can.
 * **A secret room looks like a mistake to have entered,** whichever world it was found in. What leads there keeps its own world's look, so it gives nothing extra away.
 * **The teeth never move.** Only what can change may do that. They also never touch the puzzle: each reaches only as far as the runes and arrows near it allow, whichever way the pivots point. Most of the mouth is in the space around the room, if the window has any.

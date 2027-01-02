@@ -1994,13 +1994,13 @@ local function drawFloorAltars(lit)
 end
 
 -- World 4's paintings are of the same altars, but as big as the room, so each screen shows a few strokes that only make
--- sense together. With several altars, each fills the screen that the real one is on.
+-- sense together. If it's of several altars, each fills the screen that the real one is on.
 function touch.painting()
     local paint, room = level.paint, rooms.secrets and rooms.secrets[level.paint.way]
     local function between(a, b, k) return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k } end
     for i, value in ipairs(paint.runes or { 0 }) do
         local x, y, w, h = OX, OY, level.w * TILE, level.h * TILE
-        if level.altars[2] and not paint.laps then
+        if paint.runes and paint.runes[2] then
             local at = level.altars[i].pos
             x, y, w, h = x + math.floor(at[1] / 19) * 304, y + math.floor(at[2] / 12) * 192, 304, 192
         end

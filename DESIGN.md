@@ -556,6 +556,31 @@ Left out:
 * **Gold corners light up around a rune that fits,** so a player with one of two can tell that it counts.
 * **Only once the ring is let go,** as with solving a room. A drag that passes over one does nothing.
 
+**The candidates are in `levels/fourth/`,** one solution each, none of which the search could squeeze onto one screen. Twelve judges and a skeptic picked them from about a hundred. Nobody has played them yet.
+
+| # | Room | Third | What it does |
+|---|---|---|---|
+| 1 | Is Anyone There | Teach | An arrow leaves the screen, and each turn does one thing |
+| 2 | Trouble Downstairs | Teach | A good turn up here spoils an altar down there |
+| 3 | Cutting Corners | Teach | Diagonal pivots |
+| 4 | Friend Of A Friend | Teach | What an arrow needs over there may have to be made first |
+| 5 | Spoilt For Choice | Teach | Eight-way pivots: six wrong ways, and the right one goes over the edge |
+| 6 | That Was Fine Before | Habit | An arrow that is right stays right |
+| 7 | Crossed Wires | Mix | An open altar breaks from afar. Painting: a diamond |
+| 8 | Look Away Now | Habit | An open altar is finished with. The first loop |
+| 9 | None Of My Business | Habit | The pivot beside an altar is the one that fixes it |
+| 10 | Can You Hear Me | Habit | An arrow that is right has to leave, for a ripple on the other screen |
+| 11 | Robbing Peter | Mix | The square. Painting: two altars at once |
+| 12 | Round The Houses | Mix | One ripple opens both altars. Painting: five laps |
+| 13 | Pass It On | Habit | Every arrow is right, and the runes are not |
+| 14 | Full Circle | Mix | A loop over both screens, which the player builds and then starts |
+| 15 | The Bigger Picture | Boss | The first square with a dot. Two altars pull against each other, and the way out is on the other screen |
+
+* **Two more bosses to compare:** Make Yourself Scarce, with a loop, and In Four Minds, four screens big. The last painting, the diamond with a dot, only has a place in In Four Minds so far.
+* **Secret, and mean:** Borrowed Time, Not That Way Either, No Good Deed and Two Steps Back.
+* **To watch for:** one trick returns in 8, 10, 12, 13 and 14: something that is right has to be spoiled, lend a rune, and come back. The judges would stop at four. And some rooms have an altar to themselves that one turn solves, which is an errand and not a puzzle.
+* **Not built:** in a room with loops, the view doesn't follow a ripple that leaves the screen.
+
 **The paintings in World 4** *(on trial)* are World 2's again, an altar with what opens it inside, but as big as the room. They lie behind the whole puzzle, so each screen shows a few dim strokes that mean nothing by themselves. A player who looks around finds that they have been inside the painting since the first second. So the belief that this world breaks is broken by something that was in plain sight.
 
 * **What they ask for is what World 2 taught,** because World 4 opens along with World 3, and its players may not know that one's paintings.

@@ -8,7 +8,7 @@
 // KIND is a brief in `kind`, which is the place to add one: what is fixed, and what the room should be like.
 //
 // rank: "set once" is how often a player wins who knows where every piece ends up and puts each there, once, in some
-// order. "order" is the presses for one who knows that, but has to find out how to get there. "luck" is the presses for
+// order, turning it the shorter way round: in a room with loops, the longer way may win when this says never. "order" is the presses for one who knows that, but has to find out how to get there. "luck" is the presses for
 // the luckiest of those who know nothing. 5000 means it never got there. None of this says whether a person can follow it.
 //
 // In a room with loops, a slide stops where it starts a ripple, as in the game.

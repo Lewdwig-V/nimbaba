@@ -557,6 +557,51 @@ for _ = 1, 36 do
 end
 assert(turns == 12, "only " .. turns .. " drones were heard")
 
+-- The candidates for the fourth world. None may fit the screen, and only the bosses may have the square with a dot.
+local FOURTH = {
+    -- boards, solution, fewest turns, turns that lead to an endless ripple
+    ["01"] = { 27, "2,3,4", 3, 0 },
+    ["02"] = { 27, "2,4,1", 3, 0 },
+    ["03"] = { 9, "3,8", 2, 0 },
+    ["04"] = { 27, "3,5,7", 3, 0 },
+    ["05"] = { 21, "2,7", 3, 0 },
+    ["06"] = { 189, "3,3,5,6", 3, 0 },
+    ["07"] = { 441, "1,2,5,7", 6, 0 },
+    ["08"] = { 189, "7,5,5,5", 6, 104 },
+    ["09"] = { 189, "2,3,5,6", 3, 0 },
+    ["10"] = { 72, "7,7,8", 6, 24 },
+    ["11"] = { 189, "8,5,6,6", 5, 0 },
+    ["12"] = { 248, "7,5,4,8", 6, 23 },
+    ["13"] = { 112, "8,7,5", 6, 0 },
+    ["14"] = { 192, "6,8,6,5", 6, 0 },
+    ["15"] = { 3087, "4,6,6,7,3", 8, 0, true },
+    ["boss2"] = { 588, "5,5,2,8", 8, 0, true },
+    ["boss3"] = { 3087, "1,7,2,1,5", 9, 0, true },
+    ["secret1"] = { 504, "4,5,8,3", 6, 0 },
+    ["secret2"] = { 213, "7,6,6,6", 7, 83 },
+    ["secret3"] = { 441, "7,8,1,4", 9, 187 },
+    ["secret4"] = { 462, "8,2,7,1", 9, 0 },
+}
+for name, want in pairs(FOURTH) do
+    local level = require("levels.fourth." .. name)
+    checkArrows(level, level.name)
+    assert(level.w > 19 or level.h > 12, level.name .. " fits the screen")
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20 and level.shapes, name .. " needs a name made of letters, and shapes")
+    local boards, solutions, turns, endless = explore(level)
+    local list, painted = {}, 0
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    for k, board in ipairs(boards) do
+        local match = level.paint and level.paint.runes ~= nil
+        for j, value in ipairs(match and level.paint.runes or {}) do match = match and graph.altar(level, j, board[2]) == value end
+        assert(not match or k > 1, level.name .. " starts as it is painted")
+        painted = painted + (match and 1 or 0)
+        for _, value in pairs(board[2]) do assert(value < (want[5] and 6 or 5), level.name .. " has too big a rune") end
+    end
+    assert(not level.paint or level.paint.laps and endless > 0 or painted > 0 and painted < #boards / 20, level.name .. "'s painting can't be followed")
+    local got = ("%d, %s, %d, %d"):format(#boards, table.concat(list, " "), turns, endless)
+    assert(got == ("%d, %s, %d, %d"):format(unpack(want)), level.name .. ": " .. got)
+end
+
 -- In any window, buttons stay in the window, clear of the game and each other, and are big enough to hit.
 local touch = require("touch")
 for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, { 1024, 698 }, { 820, 1106 }, { 640, 400 },

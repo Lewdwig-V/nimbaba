@@ -403,7 +403,9 @@ Its ingredients, in this order, are two pivots that reach further:
 
 **A room is big enough only if its puzzle could not have fit onto one screen.** One screen has held 25 pieces, counting runes, pivots and altars (Staircase), so a room here has more, and only those that an altar could ever rely on count. `tools/sliders/find.rs` finds them: it squeezes small puzzles until each fits on a screen, puts two or four side by side, and ties them together so that an altar on one relies on a pivot on another. Then it tries to squeeze the result onto one screen. It can't prove that a room doesn't fit, only fail to do it.
 
-**One turn should send a ripple spidering out,** through many runes and over the edge.
+**It should feel like a Rube Goldberg machine.** World 4 teaches few new rules. What confuses players at first is losing their bearings: they have to keep a bigger picture in their head than the screen can show. So its teaching rooms teach where things are, not what they do.
+
+**One turn should send a ripple spidering out,** through many runes and over the edge. The chain reaction is the reward, so a room where little happens is a weak one, however clever.
 
 **It isn't settled until three rough rooms are fun,** as with sliders, and on a phone too: one where something off the screen matters, one that uses it, and one where it is a trap. The danger is that looking around feels like work. If it does, this world goes, World 5 takes its place, and eight-way pivots are cut before any world gets more rooms.
 

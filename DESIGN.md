@@ -19,6 +19,7 @@ The game never explains itself in words. It should feel a little cryptic at firs
   * **Secret rooms should be mean.** Devious, diabolical, bait on every altar: it is encouraged. But players must have asked for it, by pressing a mysterious button or by some other plainly unwise act that invites disaster. Nobody may end up in one by just playing on, and they can always leave.
   * **Every room is fair, the mean ones too.** One solution, no guessing, and only rules that players have met. The cruelty is in what players assume, never in what the game hides.
 * **One new idea per room:** each room starts from something familiar and adds a single unknown.
+* **How a rune is made can be looked up** *(a trial)*. A button, or the ? key, opens a panel with one grey example that holds every rune the player has met, each looking at all the smaller ones, as in Knock. A new rune joins the same graph. They stand on a pentagon, so the square completes a pentagram, which we should pretend was planned. It was a row of recipes first, one for each rune, but that was a tutorial: players are meant to take the graph apart themselves. It never says what happens when a smaller rune is missing, which Hollow teaches. Its glyph is a rune looking at two others, as a question mark would promise help.
 * **Wrong answers teach:** a failed setting should show something true about the rules. Experimenting is free, with unlimited undo and no fail state.
 * **Never advance on its own:** a solved room stays until the player chooses to leave, however long that takes. Working out what they did right is part of the puzzle.
 * **The way on is in the room:** no button, banner or prompt. An altar's open door shows more doorways, one beyond another, and going through it leads on. The altar is pointed at as it opens, which lights what feeds it and fades what cancelled.
@@ -120,7 +121,7 @@ To satisfy both casual spatial thinkers and seasoned combinatorial game theorist
 
 **It is a room that is already solved,** with an altar for each world. It follows the rules like any other, so each altar is a worked example. A pair of dots feeds World 1's, a pair of diamonds World 2's, out of a loop at rest, and a pair of both World 3's. So the altars count the worlds. World 4's will be a pair of squares, which Knock has to show first, and does, because World 4 can't open before World 1 is beaten. World 2 can, so none of its rooms may ever show one, and the test checks.
 
-* **It grows,** because ten ways out don't fit on one screen: five worlds, World Nimbaba, the switchboard, the Puzzle of the Day and two endings. A new part only looks at older ones, so it never changes a rune that players have seen.
+* **It grows,** because eleven ways out don't fit on one screen: five worlds, World Nimbaba, the switchboard, the Puzzle of the Day, New Game Plus and two endings. A new part only looks at older ones, so it never changes a rune that players have seen.
 * **What isn't open isn't there.** A grey altar would give away how much is left, and the secrets with it. So no stretch of floor may wait empty for a place that hasn't opened, either. That goes for the switchboard's altar too.
 * **An altar that opens is shown opening,** when the player next comes to the overworld. Pulses run along each new arrow from the runes that are there already, each new rune appears as they land, and the door opens last. Any press skips it. If the game closes first, it is shown next time.
 * **World 3 is off the edge of the screen.** Following the pulse there is how players learn that there is more than they can see, where it costs nothing. World 4 then uses it against them. It takes a little of the surprise from World 4's first room, which is to be watched there.
@@ -141,11 +142,11 @@ Eight rooms introduce the rules. The rest add no new ones: they reinforce what p
 
 | Room | Idea |
 |---|---|
-| 1. First Light | Turn a pivot; matching runes cancel |
-| 2. Second Light | Ring and dot make a diamond |
-| 3. Two Doors | Every altar must be emptied, and the unfinished side can be the left one. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
-| 4. Twin Echoes | All three make a diamond with a dot |
-| 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A first chain, one step long |
+| 1. First Light | Turn a pivot; matching runes cancel. Twice, mirrored, so that one lucky click is not enough |
+| 2. Second Light | Ring and dot make a diamond. Twice as well |
+| 3. Two Doors | The unfinished side can be the left one, and two altars can want different things: a dot, which is rings and nothing else, and a diamond. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
+| 4. Twin Echoes | All three make a diamond with a dot, and the diamond has to be made first. The first room that chance won't open: one altar, which stays shut until all four pivots are right |
+| 5. Hollow | With no ring to point at, a rune is a ring itself, whatever else it points at. The altar wants nothing left, not the biggest rune. A short chain, before Relay's long one |
 | 6. Relay | Build one rune to make another, through a longer chain |
 | 7. Domino | One turn sets off a chain reaction. Just before World 2 opens, which is built on them |
 | 8. Loose End | Aiming at nothing is useful |
@@ -316,6 +317,8 @@ Every new room answers these before it goes in:
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
 | Big enough *(World 4)* | Could the puzzle have fit onto one screen? If so, it isn't big enough |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
+
+**Show an idea where it can't be missed, then ask for it where chance won't do.** A tester won the first rooms of World 1 by clicking at random and learned nothing, and then Relay asked for everything at once. With one or two pivots chance always wins, so the first rooms show each idea twice, and Rooms 4 and 5 have four pivots and a single altar. Two altars resist less than they seem to: each can be solved on its own.
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
 
@@ -530,6 +533,60 @@ Fixed arrows can already run diagonally.
 
 If nearly everyone scores one, make the rooms harder once. If that doesn't help, drop knocking.
 
+#### New Game Plus *(planned, not built)*
+
+**The same rooms again, one world at a time, each against a burning fuse.** If the fuse runs out, the run is erased. Another can start at once.
+
+* **The worlds come in order,** and each opens when the one before it is beaten. There are no secret rooms, memories or scenes from the altars, and K does nothing.
+* **Each world has one fuse for all its rooms,** so time saved in an easy room can be spent in a hard one.
+* **It burns only while a room is unsolved.** It stops when the last altar empties, and starts again when the next room appears, or when a change shuts the door. A solved room still waits for the player, here too.
+* **Starting a world commits the player.** Until its last room is beaten, the globe doesn't lead out, the switchboard is closed, and quitting erases the run. Switching to another window doesn't stop the fuse.
+* **Between worlds the run is safe,** and can wait for another day.
+* **The ordinary save is never touched.** Rooms, secrets, the endings seen and the number of finished runs all stay.
+* **It opens once Your Move has been seen,** and a finished run ends at the False Altar, with The Coronation (see Which Ending). No fuse burns there.
+
+**What the player sees** is the fuse and bomb that already mean erasing a save, so it needs no words or numerals:
+
+* **The fuse runs along the top edge** to the bomb, with a knot for each room, spaced by how long that room should take. If the spark has passed this room's knot, the player is behind.
+* **It hisses faintly,** and stops when the spark does.
+* **An altar of its own in the overworld leads there,** with an unlit fuse around its frame. Beyond it is the run's own overworld, where a fuse hangs from each world's altar, so that nobody is surprised.
+* **When it runs out,** the screen flashes white and goes dark, the altars say one line, and the player is back in the run's overworld with only World 1 open.
+* **The altars' lines:** "Do take your time" as the first fuse is lit, and "Oh was that yours" when one runs out. A finished run needs none, as The Coronation has its own.
+
+| World | Fewest turns | Steps taken by hand | If every move is known | First fuse to test |
+|---|---|---|---|---|
+| 1 | 57 | 0 | About 2 minutes | 10 minutes |
+| 2 | 64 | 101 | About 3 minutes | 15 minutes |
+| 3 | 65 | 32 | About 2.5 minutes | 18 minutes |
+
+The turns and steps come from solving the 45 rooms. The times are guesses: 2 seconds a turn and half a second a step, and then 30, 45 or 60 seconds a room to think, rounded up. Worlds 4 and 5 get theirs once their rooms exist.
+
+**It breaks three rules:** there is no fail state, nothing hurries the player, and starting over takes intent. That is fair only because the player asks for it, as with secret rooms. So nothing outside it may need it, apart from The Coronation.
+
+**What could go wrong:**
+
+* **It may test memory more than thinking,** as every room has one solution. Mirroring the rooms would spoil a player's notes without new puzzles, but that is for a second, harder run.
+* **Losing late costs a lot:** failing World 3 means up to 25 minutes of fuse to get back there. If testers stop after one loss, look at this first.
+* **Players may fear for their real save,** because the bomb has always meant erasing it. Show them the ordinary overworld, intact, the first time that they leave a run.
+* **Holding Esc must erase only the run** while one is being played.
+
+**Test it before building it.** Play World 1 straight through with a stopwatch, without notes, and have two or three people who have finished it do the same. Set the fuse so that about half would fail the first time, and ask whether they would go again. If they wouldn't, no other length will save it.
+
+**A crash doesn't end a run.** While a world is being played, the game keeps a recovery save: the room, and how much fuse is left. It is written at every turn and every second, and removed when the world is beaten.
+
+| How the game stopped | What it can tell | Next time |
+|---|---|---|
+| The player quits, or closes the window | LÖVE calls `love.quit` first, so the game knows | The run is erased |
+| The game hits an error of its own | LÖVE calls `love.errorhandler`, so the game knows | The run is recovered, as often as it takes |
+| Lost power, a frozen computer, or a force-quit | Nothing. They all look the same | Recovered, once in each world. The second time erases the run |
+| A browser tab is closed, or a phone drops it | Nothing it can trust | The same: once in each world |
+
+* **The player comes back to the start of the same room,** with the fuse as short as it was. Nothing burned is ever given back, so there is no second try at anything. The browser only keeps saves every two seconds, so up to that much may return there.
+* **The fuse stays unlit until the first press,** so that nobody loses time while finding their place. An unlit fuse is also how the game shows that it has recovered a run.
+* **It can still be used to pause.** A player can force-quit, think for an hour and come back. But that loses whatever they had turned in that room, and works once a world, so it isn't worth forbidding at the cost of honest players.
+* **Running out is saved before it is shown,** so pulling the plug as the bomb goes off changes nothing. Nor does it bring back a run that was quit.
+* **Still a trap:** a computer that shuts down in an orderly way may close the game as a player would, and that ends the run. Test it on each system.
+
 ---
 
 ### 6. Soundscape: an Occult Oscilloscope
@@ -705,3 +762,172 @@ This breaks two rules players have learned to trust: grey never changes, and a s
 * What fills the altar. It was a $*8$ nobody had seen, but World 5's boss now shows one first.
 * What happens after It moves. Are players let go, or do they now lay the grey arrows for somebody else?
 * How long to wait, and how anyone would think to. The clue has to be fair, and wordless.
+
+#### Endings on the Shortlist
+
+Nothing here is settled, and nothing should be built yet. Until it is, Two Altars above stands. All five could be in the game, each with its own trigger (see Which Ending). The first of each kind is the favorite, and those two belong together and would be built first: in one it is the player's turn and there is nothing left to move, and in the other it is Its turn.
+
+**Normal, at the False Altar:**
+
+1. **Your Move.** The doorways beyond the door turn out to be real. The view sinks through one for each world, each holding that world's boss as the player left it, with all its orange gone grey and still. The last opens on a single ring, with no arrow, altar or door, and nothing orange. The altars mutter "Your move", and after a while the globe comes back.
+    * **For:** in Nim, whoever can't move has lost, but players may take it for peace. In the script YOUR and MOVE are both worth 17, so the line cancels to nothing.
+    * **Against:** an empty room is a poor prize, so the way down has to carry it.
+2. **The Coronation.** Four chevrons close around the cursor like a crown, and the altars' hungry hum starts to come from the player.
+    * **For:** a false triumph, until players work out what the corners mean.
+    * **Against:** the chevrons look like an altar's brackets, which may mean nothing else. Touch screens have no cursor. It also suggests that the altars eat.
+
+**Secret, at the True Altar:**
+
+1. **It Moves.** As above, until the altar fills. But the room is two halves, each the mirror of the other, so the player can empty the altar again by turning the twin of the arrow that moved. Then It has to move again. Both big runes count down together until they are rings and It has no arrows left. The altar's corners go out, leaving bare floor. The title comes back, K drops away, BABA cancels, and it reads NIM.
+    * **The exchange:** each big rune looks at a ring, a dot, a diamond and a diamond with a dot, so both start as squares. It turns those arrows away from the biggest rune down, and the altar shows $*7$, $*1$, $*3$ and $*1$. Each time, only one of the twin rune's four arrows is right. That is arithmetic only: no room has been laid out.
+    * **The clue to stay:** a painting of an open altar with five scratches, as in Cold Comfort. They light one by one while nobody touches anything, in about 25 seconds, and any touch puts them out. After the fifth, It waits for the next press, so that nobody misses it.
+    * **Against:** grey arrows turn four times, not once, though still in one scene. And if players don't look for the twin, it fails, so one rough room has to test that first.
+2. **Something There.** A loose arrow grows a head, and then so do all the others in the room, aimed at the same bare tile. The altar fills with what they see.
+    * **For:** the best single scare, because a stub has always meant that nothing is there.
+    * **Against:** It can never be pointed at. It also punishes players who have just won, and is an image more than an ending.
+3. **The Other Chair.** Once It has lost, the player lays one grey arrow. It is there in First Light the next time a new game starts on that device. This could follow It Moves.
+    * **For:** it answers whether players are let go. They aren't.
+    * **Against:** First Light must keep one solution and stay as gentle, and the arrow would have to survive starting over, which is meant to erase everything.
+
+#### Which Ending
+
+If all five are in, something has to choose between them. What the player does should, as with every other secret:
+
+| What chooses | Verdict |
+|---|---|
+| Chance | **No.** Nothing in the rules is random, and Nim is a game without luck. Players who got different endings would look for what they did differently, and there would be nothing to find |
+| Playing again, against a clock | **For one ending, the false one.** New Game Plus reuses the rooms with a strict time limit, so it costs no new ones. Players choose to start it, so it may be mean. But it asks for speed, which no secret does, so what the game is really about must never be behind it. How many runs, or how hard, decides nothing |
+| The sky: the moon, a solstice, an eclipse | **Only as decoration.** Waiting two weeks for a moon is a test of timing, which secrets never are, and changing the device's clock beats it. But the last ring in Your Move could stand in tonight's moon. No ending may depend on it |
+| Things done, or left undone | **Yes, for the rest.** It is how every secret after the first world's is found |
+
+**One trigger each:**
+
+| Ending | Trigger | Wordless clue |
+|---|---|---|
+| Your Move | Go through the False Altar's door, or the True Altar's | None: it is what every door has taught |
+| The Coronation | Go through the False Altar's door at the end of a New Game Plus run | None needed: it is where that run ends. A crown for beating the clock is the false triumph it was meant to be, and the joke is on whoever wanted more |
+| It Moves | Solve the True Altar, then touch nothing | The painting with five scratches |
+| Something There | At the True Altar, aim every loose arrow at the same bare tile, then touch nothing | A small empty altar painted on that tile, as in World 3. The player points first, and then It looks back, so it no longer punishes anyone for winning |
+| The Other Chair | When It Moves is over, use the one orange ring left where the altar stood. Leaving by the globe instead means being let go | Orange is what you can use |
+
+* **Left undone only within a room, never over a whole game.** An ending that is lost for good because of something in World 2 is mean to a player who never asked for it.
+* **Your Move comes first,** so New Game Plus should open only once the player has seen it. Nobody should meet the joke before what it is about.
+* **Every ending can be seen again,** and seeing one never shuts out another. The main save keeps which have been seen, so losing a New Game Plus run never takes one back.
+* **New Game Plus leads nowhere else.** The True Altar can't be reached in a run.
+* **If New Game Plus is dropped,** the Coronation can come from leaving a lone crown on the False Altar, with a painting to show it and a K to go in, as in Odd Couple.
+* **The True Altar's room has to allow it:** it needs a board with every loose arrow on the same tile. It still has one solution.
+
+**To decide:** whether all five are worth building, as each needs its own finale, and whether the game shows that an ending is still to be found.
+
+#### The Altars' Lines *(planned)*
+
+The first time through, the altars are a rude machine. The second time, they are somebody waiting for their turn, and slowly losing. Nothing says so outright.
+
+These would replace the placeholders in `memory.lua`. Four of those stay, marked *kept*, and the other five move to What the Altars Notice.
+
+| World | After room 5 | After room 10 | After the last |
+|---|---|---|---|
+| 1 | That took you long enough *(kept)* | We thought you would do that | Take it back if you like |
+| 2 | Round and round and still here *(kept)* | You have been here before | We have all the time there is |
+| 3 | We liked it where it was *(kept)* | We saw what you did there *(kept)* | Do not get comfortable there |
+| 4 | There is nothing out there | Who told you about that | You were not meant to look |
+| 5 | You used to be slower | We are only a little tired | After you |
+
+Each ending has one of its own:
+
+| Ending | Line |
+|---|---|
+| Your Move | Your move |
+| The Coronation | Heavy is it not |
+| It Moves | "Must we", when the hopping stops. At the end, nothing |
+| Something There | We did ask you not to point |
+| The Other Chair | It is still warm |
+
+#### What the Altars Notice *(planned, not built)*
+
+**The altars notice what the player does, and say so at the next door.** These are the game's achievements, and the scene is the trophy: nothing pops up, and nothing in the game says what there is to find. There are 45. Of these, 35 have a scene, five are the memories after each world's last room, and five are the endings.
+
+**The scene** has no scope and no runes, or players would take them for coordinates:
+
+1. The player goes through an open door. One second of dark follows.
+2. An altar appears, alone on bare floor, with its door shut.
+3. It mutters its line, letter by letter, as in a memory.
+4. It does one thing: it slams its door, peeks out, shudders, dims its corners, or ignores the player.
+5. The dark returns, and the next room opens. That takes 8 to 14 seconds, and any press after the first dark skips it.
+
+**When it plays:**
+
+* **Only at an open door,** the overworld's included, and never in the middle of a room.
+* **Never before the first memory,** so that the altars' first words are a surprise.
+* **One at a time, and never beside a memory.** The rest wait their turn, in the save.
+* **Once each,** until the player starts over.
+* **Never in New Game Plus.** Nothing done there counts, apart from The Coronation.
+* **A store's trophy unlocks as the scene plays,** or it would pop up in the middle of a puzzle.
+
+Lines marked † are placeholder memories today.
+
+| The altars say | What sets it off | The altar |
+|---|---|---|
+| **Anywhere** | | |
+| Adequate please keep moving † | Beat a room, from the sixth on, in the fewest turns it allows | Ignores |
+| No need to be smug about it † | Do the same with a world's boss | Slams |
+| Have you tried being cleverer † | Beat a room after resetting it ten times | Peeks |
+| It goes round yes | Turn one arrow right round three times in a row | Ignores |
+| We can forget it if you can | Undo 20 turns or more, back to the start of a room | Dims |
+| It was open you know | Open a door, spoil it, then open it again | Slams |
+| One of us is very hurt | In a room with several altars, have each one empty at some point before they all are | Dims |
+| Mind where you point those | Aim every orange arrow at nothing, in a room with three or more | Shudders |
+| **Coming and going** | | |
+| Do wipe your feet | Visit the overworld for the first time | Peeks |
+| Was it something we said | Leave three different rooms unfinished | Dims |
+| It has not changed have you | Go back to a beaten room and beat it again | Ignores |
+| Nobody asked you to | Enter any secret room | Slams |
+| We will keep it warm | Leave a secret room unbeaten | Peeks |
+| Who let you in | Beat Whos There | Shudders |
+| **World 2** | | |
+| Fine you may go round once more † | Take back a ripple that would never have ended | Dims |
+| It will not end differently | Watch the same ripple forward and back three times | Ignores |
+| Now look what you have done | Put every arrow back where it was, and leave the runes changed | Shudders |
+| Yes you are very thorough | Beat both secret rooms | Slams |
+| **World 3** | | |
+| Kindly stop shoving things † | Bump one rune into another five times in a room | Shudders |
+| It was fine until you came | Turn an arrow in If It Aint Broke, where they all start right | Slams |
+| Stop looking under things | Beat all three secret rooms | Shudders |
+| **The machine itself** | | |
+| It is not that one either | Press undo five times with nothing to undo | Ignores |
+| We were talking | Beat a room with the sound off. The scene is silent too | Slams |
+| Are we boring you | Skip the altars three times | Peeks |
+| We felt that | Hold the bomb for a second or more, and let go. The line cancels to nothing in the script, by luck | Shudders |
+| Nobody likes a locksmith | Enter the testers' code | Slams |
+| **Worlds still to be built** | | |
+| We heard that from here | World 4: empty an altar while it is off the screen | Peeks |
+| That was hidden for a reason | World 4: beat every secret room | Dims |
+| Again but with feeling | World 5: turn the wheel that turning can't help, all the way round | Ignores |
+| There are no more please go | World 5: beat every secret room | Dims |
+| We used to have more teeth | World Nimbaba: beat all five rooms | Shudders |
+| **Puzzle of the Day, if knocking stays** | | |
+| You peeked | Open the door on the first knock | Slams |
+| We heard you the first time | Knock a sixth time | Shudders |
+| Do you not have a home | Beat seven daily rooms, on any days | Peeks |
+| **Everything** | | |
+| Please find another hobby | Earn all the others, except the daily ones, the testers' code and The Coronation | Slams |
+
+**To keep the secrets safe:**
+
+* **In a store, the line is both the title and the description,** in plain English. Steam lets players reveal hidden achievements, so hiding them isn't enough.
+* **The game itself never shows a line in English.** There they are only ever in the script. Anyone who compares the two can crack it, and that is a fair way in.
+* **None of them opens anything or chooses an ending.** Missing one never costs a player part of the game.
+* **At the two final altars, only the endings count.** Otherwise a player who tries odd things there would be rewarded for the wrong one.
+
+**Left out:**
+
+* **Staying in a solved room,** which gives away It Moves.
+* **Starting over.** It pays players to destroy their save, so letting go of the bomb is the joke instead.
+* **Never undoing or resetting.** It can be lost for good, and it punishes experimenting.
+* **Going fast, or catching a moment.** Only The Coronation asks for speed.
+* **Following an endless ripple for many laps, or finding what a painting shows.** The first hands over Cold Comfort's secret. For the second, K already says so.
+* **One for every room, a daily streak, a full moon, or a shelf to see them on.** A shelf would show how much is left to find.
+
+**The main risk is the delay.** The line can come minutes after the deed, and then the joke is lost. So build three first: It was open you know, One of us is very hurt, and Kindly stop shoving things. Show testers each line in English, and ask what the altars meant. Another 23 need nothing that isn't in the game already, and the rest come with the worlds, the daily rooms and the endings they belong to.
+
+**For whoever builds it:** this needs a file of its own, as `main.lua` is close to Lua's limits. It also needs a save for what has been said and what is waiting, and New Game Plus needs another, which makes six. Its recovery save can be part of that one. Starting over clears them all.

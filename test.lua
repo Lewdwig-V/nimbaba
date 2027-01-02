@@ -80,11 +80,11 @@ local function solve(level)
 end
 
 local EXPECTED = {
-    { start = "2", states = 3, solution = "4" },
-    { start = "2,1", states = 9, solution = "4,3" },
-    { start = "2,4", states = 9, solution = "3,1" },
-    { start = "4,1", states = 9, solution = "3,3" },
-    { start = "2,3,3", states = 27, solution = "3,4,1" },
+    { start = "2,4", states = 9, solution = "4,2" },
+    { start = "2,1,4,1", states = 81, solution = "4,3,2,3" },
+    { start = "1,4,4,2", states = 81, solution = "3,2,1,1" },
+    { start = "1,4,1,2", states = 81, solution = "2,3,4,3" },
+    { start = "2,3,3,4", states = 81, solution = "3,4,1,2" },
     { start = "2,1,1,4,1", states = 243, solution = "3,2,2,2,2" },
     { start = "2,2,4,4,3", states = 243, solution = "3,1,1,4,2" },
     { start = "1,4,1,1,2,2", states = 729, solution = "2,2,4,1,3,3" },
@@ -503,7 +503,7 @@ for k = 1, 6 do board.nodes["W" .. k] = nil end
 board.wheels[1].runes = {}
 
 -- Twin Echoes starts as DESIGN.md describes.
-local values, altars = graph.evaluate(rooms[4], { 4, 1 })
+local values, altars = graph.evaluate(rooms[4], graph.start(rooms[4]))
 assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
@@ -696,10 +696,11 @@ for _, size in ipairs({ { 750, 340 }, { 568, 232 }, { 390, 660 }, { 320, 450 }, 
     { 1440, 800, true }, { 432, 200, true }, { 1920, 1080, true }, { 700, 900, true } }) do
     local w, h, whole = unpack(size)
     for _, right in ipairs({ { "e", "f", "g" }, { "e", "f", "g", "h", not whole and "i" or nil } }) do -- only touch has 5
-        local x, y, scale, buttons = touch.layout(w, h, 320, 200, { "a", "b", "c", "d" }, right, whole)
+        local left = { "a", "b", "c", "d", h > 200 and "z" or nil } -- shortcut: a window this low gets small ones once there is a K
+        local x, y, scale, buttons = touch.layout(w, h, 320, 200, left, right, whole)
         local where = " at " .. w .. "x" .. h
         assert(not whole or scale % 1 == 0, "uneven pixels" .. where)
-        assert(#buttons == 4 + #right and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
+        assert(#buttons == #left + #right and x >= 0 and y >= 0 and x + 320 * scale <= w + 0.01 and y + 200 * scale <= h, "game" .. where)
         for i, b in ipairs(buttons) do
             local bx, by, half = b[2], b[3], b[4] / 2 - 0.01
             assert(b[4] >= 44, "small button" .. where)

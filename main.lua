@@ -2756,6 +2756,13 @@ local function drawRoom()
         local tiles, late = { rides[b[1]] or level.nodes[b[1]] }, hidden[b[1]]
         for _, pos in ipairs(b.via or {}) do table.insert(tiles, pos) end
         table.insert(tiles, rides[b[2]] or level.nodes[b[2]])
+        -- With one tile left after its last corner, an arrow would be all head. So it comes in at a slant.
+        local a, v, z = unpack(tiles, math.max(1, #tiles - 2))
+        if z and math.max(math.abs(v[1] - z[1]), math.abs(v[2] - z[2])) < 2 then
+            local dx, dy = a[1] - v[1], a[2] - v[2]
+            local back = math.min(0.5, 1.5 / math.max(math.abs(dx), math.abs(dy)))
+            tiles[#tiles - 1] = { v[1] + dx * back, v[2] + dy * back }
+        end
         if late ~= true then drawBridge(tiles, tint(look.grey, b[1], b[2]), 13) end
         if changing(b[1]) or tonumber(late) then table.insert(pulses, { tiles, late or phase, 20, 12 }) end
     end

@@ -142,7 +142,7 @@ Eight rooms introduce the rules. The rest add no new ones: they reinforce what p
 
 | Room | Idea |
 |---|---|
-| 1. First Light | Turn a pivot; matching runes cancel. Twice, mirrored, so that one lucky click is not enough |
+| 1. First Light | Turn a pivot; matching runes cancel. Three times: two mirrored, and one that wants a ring and not a dot |
 | 2. Second Light | Ring and dot make a diamond. Twice as well |
 | 3. Two Doors | The unfinished side can be the left one, and two altars can want different things: a dot, which is rings and nothing else, and a diamond. Two altars early, and easy, because the first player to meet them in Tug of War panicked |
 | 4. Twin Echoes | All three make a diamond with a dot, and the diamond has to be made first. The first room that chance won't open: one altar, which stays shut until all four pivots are right |
@@ -253,8 +253,8 @@ Arrows can now circle back. There is no new rule. A rune is still what it cannot
 
 | Room | Idea |
 |---|---|
-| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops. Twice, with the ring on the other side |
-| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune. Then again, with less to go by |
+| 1. What Goes Around | The ripple comes back to the rune that began it, once, and stops. Twice, and the second time its ring has to be made first |
+| 2. There and Back Again | A loop remembers. One pivot, turned away and back: every arrow is where it was, but not every rune. Then again, with less to go by, and a loose arrow that is right as it is |
 | 3. Here We Go Again | A loop that never comes to rest, unless it is cut before its ring is taken away |
 | 4. Round Table | A loop of three, where the rune with the way out is the diamond. The wrong way out has to be closed, but not first. The first of these rooms that clicking at random is slow to win |
 | 5. Staring Contest | Closing a loop yourself. The right arrows leave the wrong rune a ring: the other one has to be made to blink first |
@@ -308,7 +308,6 @@ Every new room answers these before it goes in:
 * **Two pivots are too few.** They have nine settings, so 30 random moves nearly always find the right one. It takes three, or an order that matters, as in Staring Contest. The very first room is no exception.
 * **It is a floor, not a goal.** A room that chance can't win may still teach nothing. So still ask testers what a turn will do.
 * **Several altars flatter a room.** Each can be solved on its own, and a player who leaves an empty one alone wins far more often than this says.
-* **Five rooms are still over it,** and the test lists them: First Light, What Goes Around, There and Back Again, Here We Go Again and Dont Mind Me. A room comes off that list once it is rebuilt, and none may be added.
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.
 

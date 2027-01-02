@@ -80,7 +80,7 @@ local function solve(level)
 end
 
 local EXPECTED = {
-    { start = "2,4", states = 9, solution = "4,2" },
+    { start = "2,4,3", states = 27, solution = "4,2,2" },
     { start = "2,1,4,1", states = 81, solution = "4,3,2,3" },
     { start = "1,4,4,2", states = 81, solution = "3,2,1,1" },
     { start = "1,4,1,2", states = 81, solution = "2,3,4,3" },
@@ -188,9 +188,9 @@ local function explore(level)
 end
 -- turns: the fewest that solve it. endless: how many turns lead to a ripple that never ends.
 local SECOND = {
-    { start = "2,4", boards = 25, solution = "4,2", turns = 2, endless = 0 },
-    { start = "4,2", boards = 16, solution = "4,2", turns = 4, endless = 0 },
-    { start = "2,2", boards = 7, solution = "3,4", turns = 2, endless = 5 },
+    { start = "2,4,1", boards = 85, solution = "4,2,2", turns = 3, endless = 0 },
+    { start = "4,1,2", boards = 48, solution = "4,1,2", turns = 4, endless = 0 },
+    { start = "2,2,3", boards = 23, solution = "3,4,1", turns = 3, endless = 15 },
     { start = "4,1,4", boards = 21, solution = "2,3,3", turns = 3, endless = 24 },
     { start = "2,2", boards = 11, solution = "1,2", turns = 3, endless = 0 },
     { start = "2,1,3", boards = 40, solution = "4,3,3", turns = 4, endless = 0 },
@@ -286,7 +286,7 @@ local THIRD = {
     { turns = 4, boards = 36 },
     { turns = 3, boards = 27 },
     { turns = 4, boards = 126 },
-    { turns = 2, boards = 13 },
+    { turns = 2, boards = 39 },
     { turns = 4, boards = 62 },
     { turns = 4, boards = 180 },
     { turns = 4, boards = 135 },
@@ -478,13 +478,10 @@ local function luck(level)
     end
     return won
 end
--- shortcut: these are over the limit, take each off the list once it is rebuilt
-local LUCKY = { ["First Light"] = true, ["What Goes Around"] = true, ["There and Back Again"] = true, ["Here We Go Again"] = true,
-    ["Dont Mind Me"] = true }
 for _, world in ipairs({ rooms, second, third }) do
     for i, level in ipairs(world) do
         local most, chance = i <= 5 and 0.85 or i <= 10 and 0.5 or 0.2, luck(level)
-        assert((chance > most) == (LUCKY[level.name] or false), ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
+        assert(chance <= most, ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
     end
 end
 

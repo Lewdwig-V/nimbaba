@@ -1,6 +1,6 @@
 -- Teaches that a loop remembers: the same arrows can rest in two ways. The two grey pairs at the top have the arrows that
 -- this one starts with. Turning the pivot away and back moves it from the left one's shapes to the right one's.
--- Then again below, mirrored, and with only the grey pair to match.
+-- Then again below, mirrored, and with only the grey pair to match. The loose arrow is right from the start.
 return {
     name = "There and Back Again",
     tile = 16,
@@ -10,7 +10,7 @@ return {
     nodes = {
         K = { 0, 1 }, L = { 3, 1 }, L1 = { 3, 3 }, L0 = { 0, 3 },
         A = { 6, 1 }, B = { 9, 1 }, C = { 9, 3 }, Z = { 6, 5 },
-        R = { 15, 1 }, S = { 18, 1 }, R1 = { 15, 3 }, R0 = { 18, 3 },
+        R = { 15, 1 }, S = { 18, 1 }, R1 = { 15, 3 }, R0 = { 18, 3 }, V = { 11, 5 }, V0 = { 14, 5 },
         D = { 17, 7 }, E = { 14, 7 }, F = { 14, 9 }, Y = { 17, 11 },
         T = { 8, 7 }, U = { 5, 7 }, T1 = { 8, 9 }, T0 = { 5, 9 },
     },
@@ -26,6 +26,7 @@ return {
         { "R", "S", via = { { 15, 0 }, { 18, 0 } } },
         { "R", "R1" },
         { "R1", "R0" },
+        { "V", "V0" },
         { "D", "E" },
         { "E", "D", via = { { 14, 6 }, { 17, 6 } } },
         { "E", "F" },
@@ -38,6 +39,7 @@ return {
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
         { from = "C", pos = { 9, 5 }, dir = 4 },
+        { from = "C", pos = { 11, 3 }, dir = 1 },
         { from = "F", pos = { 14, 11 }, dir = 2 },
     },
 }

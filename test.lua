@@ -283,6 +283,11 @@ local function checkArrows(level, name)
         riding[s.node] = true
         for _, pos in ipairs(s.stops) do slots[pos[1] .. "," .. pos[2]] = true end
     end
+    for _, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do riding[r.node] = true end
+        for k = 1, 6 do slots[table.concat(graph.rim(w, k), ",")] = true end
+        at[table.concat(w.pos, ",")] = "a wheel's middle" -- an arrow over it would seem to start there
+    end
     for node, pos in pairs(level.nodes) do if not riding[node] then at[pos[1] .. "," .. pos[2]] = "rune" end end
     for _, p in ipairs(level.pivots) do at[p.pos[1] .. "," .. p.pos[2]] = "a pivot" end
     for _, a in ipairs(level.altars) do at[a.pos[1] .. "," .. a.pos[2]] = "an altar" end
@@ -306,6 +311,11 @@ local function checkArrows(level, name)
     end
     for _, s in ipairs(level.sliders or {}) do
         if s.dir then for _, pos in ipairs(s.stops) do check(pos, s.dir) end end
+    end
+    for _, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do
+            for turn = 1, 6 do for _, dir in ipairs(r.dirs or {}) do check(graph.rim(w, r.place + turn - 1), graph.swing(dir, turn)) end end
+        end
     end
 end
 
@@ -342,6 +352,7 @@ for i, want in ipairs({
         end
     end
     for _, pos in pairs(level.nodes) do assert(not rims[table.concat(pos, ",")], level.name .. " has a rune in a wheel's way") end
+    checkArrows(level, level.name)
     -- The crown is this room's to show first: in the middle, and on no board but the one that opens it.
     for _, board in ipairs(want.boss and boards or {}) do
         for name, value in pairs(board[2]) do

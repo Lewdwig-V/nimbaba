@@ -30,9 +30,9 @@ return {
         T3 = { 35, 25 },
         H = { 46, 18 },
         I = { 53, 19 },
-        L = { 47, 5 },
+        L = { 49, 5 },
         M = { 63, 11 },
-        Z4 = { 45, 9 },
+        Z4 = { 47, 9 },
         Z5 = { 49, 21 },
         J = { 61, 7 },
         Z6 = { 71, 19 },
@@ -90,7 +90,7 @@ return {
         { from = "T3", dir = 9 },
     },
     pivots = {
-        { from = "L", pos = { 47, 7 }, dir = 5, reach = "six" },
+        { from = "L", pos = { 49, 7 }, dir = 5, reach = "six" },
         { from = "M", pos = { 63, 9 }, dir = 9, reach = "six" },
     },
     wheels = {

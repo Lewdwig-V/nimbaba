@@ -181,7 +181,7 @@ The plan is five worlds of up to 15 rooms, three full bundles of tally marks eac
 
 **World 2 opens halfway through World 1,** so that a player who is stuck has somewhere else to go. Seven rooms are beaten by then, which is half of them without the boss, and the last of those, Domino, has just shown them what a ripple is. Nobody gets past World 1 that way: Worlds 3 and 4 need it, as Knock has to show the first square, and so do both endings.
 
-**After the first eight rooms, a stuck player always has a second way on.** Nonlinear, but only a little: two or so ways, never an open map.
+**After the first seven rooms, a stuck player nearly always has a second way on.** Nonlinear, but only a little: two or so ways, never an open map. Wherever a world opens the next thing halfway, that is on reaching its eighth room: seven beaten is half of it, without the boss.
 
 | Where they are | The other way on |
 |---|---|

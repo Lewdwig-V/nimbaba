@@ -474,7 +474,7 @@ The board sounds like a subterranean machine waking up in the dark. Every sound 
 | A rune hops in a solved room | A soft, round thump, on two pitches in turn. It quietens over some seconds, for players who stay to think |
 | Redo | The same clack as a turn |
 | Undo | The start of the last sound, backwards, with a tape squeak |
-| The altar still holds a rune (the "bouncy network") | That rune, muffled and bouncing, over a quiet comb-filtered hum with a pitch for each of its layers. Only ever a rune that an altar shows, one at a time: if altars show different ones, each bounce picks one at random. They used to be added together, so a dot on one altar and a diamond on another sounded like a diamond with a dot. Bounces never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks |
+| The altar still holds a rune (the "bouncy network") | That rune, muffled and bouncing, over a quiet comb-filtered hum with a pitch for each of its layers. The bigger the rune, the higher the hum, and it slides from one to the next: the altar grumbles as it gets further from the ring it wants to be. That only repeats the rune, and says nothing about how many turns are left. Only ever a rune that an altar shows, one at a time: if altars show different ones, each bounce picks one at random. They used to be added together, so a dot on one altar and a diamond on another sounded like a diamond with a dot. Bounces never fall into a rhythm, and the hum swells and sinks, because anything that repeats exactly becomes maddening while a player thinks |
 
 The bouncy network follows the altar because the game has no traps to warn about, and a "one move from solved" signal would leak answers.
 

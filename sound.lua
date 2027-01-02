@@ -21,6 +21,7 @@ local sources, undos = {}, {}
 local last = "click"
 local ducked = 0
 local runes, said, wait, loud = {}, 0, 0, 1 -- what the altars show, unless empty, and the one being heard
+local strain = 1 -- how far the hum is pushed up
 local bag, drone, coming, blend, hold = { [0] = {}, {}, last = {} }, nil, nil, 0, 0 -- drones left in the shuffle, by sort, the one playing, the next one
 local moods = {} -- by layer: how loud the bus's hum is now and is heading for, and how far it has faded in
 
@@ -146,7 +147,7 @@ function sound.build()
             at, gap = at + gap, gap * (0.6 + 0.2 * rng:random())
         end
     end
-    for layer, hz in pairs({ [1] = 107, [2] = 75, [4] = 56.5, [8] = 151 }) do
+    for layer, hz in pairs({ [1] = 56.5, [2] = 75, [4] = 107, [8] = 151 }) do
         data["bus" .. layer] = synth(2, function(t)
             local sum = 0
             local delay = 0.004 + 0.002 * sin(0.5, t) -- the comb sweeps once per loop
@@ -334,8 +335,13 @@ function sound.update(dt)
             end
         end
     end
-    local count = 0
-    for _, layer in ipairs({ 1, 2, 4, 8 }) do count = count + (graph.has(said, layer) and 1 or 0) end
+    local count, top = 0, 1
+    for _, layer in ipairs({ 1, 2, 4, 8 }) do
+        if graph.has(said, layer) then count, top = count + 1, layer end
+    end
+    -- The bigger the rune, the higher the hum: the altar grumbles as it gets further from a ring. Each layer hums higher
+    -- than the one below, and those below push it up, but never as far as the next.
+    if said > 0 then strain = strain + (1 + 0.25 * (said - top) / top - strain) * math.min(1, 4 * dt) end
     for _, layer in ipairs({ 1, 2, 4, 8 }) do
         local mood = moods[layer]
         local share = speaking and 1 / math.sqrt(math.max(1, count)) or 0
@@ -343,6 +349,7 @@ function sound.update(dt)
         if math.abs(mood.to - mood.hum) < 0.02 then mood.to = between(0.35, 1) end
         mood.hum = mood.hum + (mood.to > mood.hum and 1 or -1) * math.min(0.15 * dt, math.abs(mood.to - mood.hum))
         mood.near = math.max(0, math.min(1, mood.near + (graph.has(said, layer) and 2 or -2) * dt))
+        sources["bus" .. layer]:setPitch(strain)
         sources["bus" .. layer]:setVolume(share * VOLUME.bus * mood.hum * mood.near)
         for version = 1, BOUNCES do
             sources["bounce" .. layer .. version]:setVolume(share * VOLUME.bounce * loud)

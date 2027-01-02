@@ -1,5 +1,4 @@
--- A candidate for World 4, a habit that turns into a mistake: an arrow that is right has to leave, for a ripple on the other screen.
--- Found by tools/sliders/find.rs.
+-- A habit that turns into a mistake: an arrow that is right has to leave, for a ripple on the other screen.
 return {
     name = "Can You Hear Me",
     tile = 16, w = 38, h = 12,

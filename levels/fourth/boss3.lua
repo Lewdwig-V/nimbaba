@@ -1,4 +1,4 @@
--- A candidate for World 4, another boss, four screens big. The last painting.
+-- A spare boss for World 4, four screens big. It has a painting, but no secret room of its own.
 -- Found by tools/sliders/find.rs.
 return {
     name = "In Four Minds",

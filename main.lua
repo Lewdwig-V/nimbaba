@@ -10,6 +10,7 @@ local WORLDS = {
     { rooms = rooms, file = "save" },
     { rooms = require("levels.second"), file = "second" },
     { rooms = require("levels.third"), file = "third" },
+    { rooms = require("levels.fourth"), file = "fourth" },
 }
 
 local W, H = 320, 200
@@ -332,7 +333,7 @@ end
 -- resume: go back to the room as it was left.
 local function enterRoom(i, room, resume)
     roomIndex, level = i, room or rooms[i]
-    -- shortcut: the rough rooms of Worlds 4 and 5 are known by their shape, until they are in WORLDS.
+    -- Rooms given on the command line are in no world, so the look of World 4, and of World 5, goes by their shape.
     look = LOOK[level == OVERWORLD and 1 or secret() and "secret" or level.six and 5 or (level.w > 19 or level.h > 12) and 4 or world]
     teeth = nil
     TILE = level.six and 8 or level.tile or 24
@@ -453,7 +454,7 @@ function SWITCHBOARD.picked()
         for i, ways in ipairs(SWITCHBOARD.picks) do for k, dir in ipairs(ways) do if dir == dirs[i] then at[i] = k end end end
         n = at[1] * 5 - 5 + at[2]
     else
-        w, n = ({ [4] = 1, [1] = 2, [3] = 3 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
+        w, n = ({ [4] = 1, [1] = 2, [3] = 3, [2] = 4 })[dirs[1]], dirs[2] * 4 - 4 + dirs[3]
     end
     if not OVERWORLD.open[w] then return nil, n, false end
     return w, n, n <= SWITCHBOARD.progress[w].reach
@@ -480,7 +481,7 @@ function SWITCHBOARD.enter()
     SWITCHBOARD.become(SWITCHBOARD.old)
     -- There is nothing to point at for a world that isn't open, or the switchboard would give it away.
     for w in ipairs(SWITCHBOARD.ways) do SWITCHBOARD.nodes["W" .. w] = OVERWORLD.open[w] and SWITCHBOARD.ways[w] or nil end
-    for i, dir in ipairs({ ({ 4, 1, 3 })[world] or 3, math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
+    for i, dir in ipairs({ ({ 4, 1, 3, 2 })[world] or 3, math.floor((roomIndex - 1) / 4) + 1, (roomIndex - 1) % 4 + 1 }) do
         SWITCHBOARD.pivots[i].dir = dir
     end
     enterRoom(roomIndex, SWITCHBOARD)
@@ -869,10 +870,8 @@ function love.load(args)
     -- Try the switchboard with five worlds: lovec . switchboard
     if args[1] == "switchboard" then
         saving, SWITCHBOARD.trial = false, true
-        for w, folder in pairs({ [4] = "fourth", [5] = "wheels" }) do
-            WORLDS[w] = { rooms = {} }
-            for i = 1, w == 4 and 15 or 3 do WORLDS[w].rooms[i] = require(("levels.%s.%s"):format(folder, w == 4 and ("%02d"):format(i) or i)) end
-        end
+        WORLDS[5] = { rooms = {} }
+        for i = 1, 3 do WORLDS[5].rooms[i] = require("levels.wheels." .. i) end
         OVERWORLD.open = { true, true, true, true, true }
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
@@ -883,7 +882,8 @@ function love.load(args)
     if saving then
         -- All of these have to exist: an open browser tab deletes any file that it doesn't know of from the browser's storage.
         -- Ask, and don't just read: a missing file freezes the browser version.
-        for _, file in ipairs({ "save", "second", "third", "world" }) do
+        for w = 0, #WORLDS do
+            local file = w == 0 and "world" or WORLDS[w].file
             if not love.filesystem.getInfo(file) then love.filesystem.write(file, "") end
         end
         _, finished = place(1)
@@ -2737,7 +2737,6 @@ local function drawRoom()
         end
         frame = moving
     end
-    drawPainting()
     if level.knock then
         -- Five scratches, lit one a knock. Nothing stops after the fifth.
         local x, y = center(level.scratches)
@@ -2986,14 +2985,15 @@ local function drawHold()
 end
 
 -- What R does. Back from the overworld, it has the rune and the shade of the world it goes to, as on that world's altar.
--- shortcut: a square would fill the whole button, upgrade for World 4
 function OVERWORLD.drawWay(x, y, color, plain)
     if level ~= OVERWORLD then return drawIcon(leadsOut() and "globe" or "reset", x, y, color) end
     if not plain then
         love.graphics.setColor(LOOK[world].paint)
         love.graphics.rectangle("fill", x - 7, y - 7, 15, 15)
     end
-    for _, layer in ipairs({ 1, 2, 4 }) do if graph.has(world, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+    for _, layer in ipairs({ 1, 2 }) do if graph.has(world, layer) then GLYPH[layer](x, y, LAYER_COLOR[layer]) end end
+    -- At its own size, a square would hide the button's edge.
+    if graph.has(world, 4) then stroke({ x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5, x - 5, y - 5 }, LAYER_COLOR[4]) end
 end
 
 -- Buttons for fingers and mice, in the margins and never in the game's own picture.
@@ -3118,6 +3118,7 @@ function love.draw()
         love.graphics.clear(look.dark)
         touch.dx, touch.dy = OX, OY
         drawFloor()
+        drawPainting() -- before the sign too: it can be as big as the room
         love.graphics.push()
         if level.name then love.graphics.translate(0, math.floor(H * touch.out)) end -- the name stays in the corner
         drawSign()

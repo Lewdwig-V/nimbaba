@@ -1,5 +1,4 @@
--- A candidate for World 4, to teach: what an arrow needs over there may have to be made first.
--- Found by tools/sliders/find.rs.
+-- To teach: what an arrow needs over there may have to be made first.
 return {
     name = "Friend Of A Friend",
     tile = 16, w = 38, h = 12,

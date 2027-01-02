@@ -1,5 +1,4 @@
--- A candidate for World 4, a habit that turns into a mistake: this altar is open, so leave it alone. The first loop.
--- Found by tools/sliders/find.rs.
+-- A habit that turns into a mistake: this altar is open, so leave it alone. The first loop here.
 return {
     name = "Look Away Now",
     tile = 16, w = 19, h = 24,

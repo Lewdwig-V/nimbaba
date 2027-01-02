@@ -1,5 +1,4 @@
--- A candidate for World 4, the two mixed: one ripple opens both altars. The third painting: five laps.
--- Found by tools/sliders/find.rs.
+-- One ripple opens both altars. The painting: five laps.
 return {
     name = "Round The Houses",
     tile = 16, w = 38, h = 12,
@@ -7,7 +6,7 @@ return {
         { pos = { 3, 5 }, inputs = { "A", "B", "C" } },
         { pos = { 31, 8 }, inputs = { "D", "E", "F" } },
     },
-    paint = { big = true, laps = 5, way = 2 },
+    paint = { big = true, laps = 5, way = 3 },
     nodes = {
         A = { 3, 2 },
         B = { 3, 9 },

@@ -1,4 +1,4 @@
--- A candidate for World 4, another boss, with a loop.
+-- A spare boss for World 4, with a loop.
 -- Found by tools/sliders/find.rs.
 return {
     name = "Make Yourself Scarce",

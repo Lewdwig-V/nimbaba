@@ -17,7 +17,7 @@ On Windows use `lovec` instead of `love`, or nothing is printed.
 | Find rooms with loops | `tools/loops/find.rs`, then `tools/loops/rooms.py` to rank them with simulated players and untangle their lines; how is at the top of each |
 | Find rooms with sliders, and rank or solve any room | `tools/sliders/find.rs`, with sliders, loops or both; how is at the top |
 | Find rooms bigger than the screen | `tools/sliders/find.rs`, with the kinds that start with `join`; how is at the top. `tools/big/find.rs` made the small ones they are joined from |
-| Play the candidates for World 4 | In PowerShell, `lovec . (Get-ChildItem levels/fourth/*.lua).FullName`: 1 to 15 in order, then two more bosses and four secrets |
+| Try World 4's two spare bosses | `love . levels/fourth/boss2.lua levels/fourth/boss3.lua` |
 | Test the rough rooms with wheels | `love . levels/wheels/1.lua levels/wheels/2.lua levels/wheels/3.lua` |
 | Find rooms with wheels | `love tools/wheels KIND SECONDS SEED FOLDER`, from the top folder; how is at the top of its `main.lua` |
 | Try the switchboard with five worlds | `love . switchboard`; R goes back to it from any room |
@@ -36,7 +36,7 @@ Run the test after every change.
 | `save.lua` | The save's format |
 | `memory.lua` | The cutscenes after every fifth room: what they say, and when |
 | `touch.lua` | Where the buttons and the game go in the window |
-| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's and `third.lua` the third's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room, which World 5 turns into `worldwheel.lua`. `fourth/` has the candidates for World 4, and `bigger/` the rough rooms before them. `wheels/` has the rough rooms for World 5, on triangles: `six` makes them, and `eyes` are grey arrows that see whatever comes past. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
+| `levels/` | One file per room; `paint` is a painting that says how to find a secret room, on a wall or on the `floor` of a slot; `init.lua` sets the order, `second.lua` the second world's, `third.lua` the third's and `fourth.lua` the fourth's. `overworld.lua` is the room between them, in parts that appear as worlds open, and `switchboard.lua` the way back to any room, which World 5 turns into `worldwheel.lua`. `fourth/` has two spare bosses for World 4, and `bigger/` the rough rooms that came before it. `wheels/` has the rough rooms for World 5, on triangles: `six` makes them, and `eyes` are grey arrows that see whatever comes past. `knocking/` has the rough rooms for the Puzzle of the Day; `knock` makes the runes wait, and `scratches` is the tile of its count |
 | `test.lua` | Every room's only solution and how far away it is, plus saves and sounds |
 | `web/` | The browser page and its build script |
 
@@ -55,7 +55,7 @@ Run the test after every change.
 
 1. Answer the questions under "Checking a Room" in `DESIGN.md`.
 2. Add the file to `levels/`, with `shapes` for what the runes of any loop show at the start (`shapes` also makes ripples wait for the player, as in every room of the second world; there, use `{}` if there is no loop), and with a `name` of letters and spaces, 20 characters at most. If the bottom left is taken, `sign` moves the name and tally, in pixels.
-3. Add it to `levels/init.lua`, `levels/second.lua` or `levels/third.lua`, and to `test.lua`. If it is in the order, add it to the table in `DESIGN.md`.
+3. Add it to `levels/init.lua`, `levels/second.lua`, `levels/third.lua` or `levels/fourth.lua`, and to `test.lua`. If it is in the order, add it to the table in `DESIGN.md`.
 4. Play it through, by hand or with real clicks.
 
 Saves hold a room's name, so renaming a room sends players who had reached it back to the first. Renaming the last room also forgets that players beat it. If a room has to go, map its name in `save.lua`, as for The Real Test.
@@ -63,7 +63,7 @@ Saves hold a room's name, so renaming a room sends players who had reached it ba
 ## Traps
 
 - **Reading a file that isn't there freezes the browser version.** Ask `love.filesystem.getInfo` first.
-- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are four: `save`, `second` and `third`, one for each world, and `world`, the one last played and the altars that the player has been shown.
+- **Replace the saves, never remove them.** Another open tab would put a removed file back. There are five: `save`, `second`, `third` and `fourth`, one for each world, and `world`, the one last played and the altars that the player has been shown.
 - **The browser only stores saves when told to.** `web/index.html` does that every two seconds.
 - **Browser sound stays off until the first key, click or tap.** iPhones only allow it as a touch ends, which `web/index.html` handles.
 - **A touch also arrives as a mouse press.** The mouse callbacks ignore those, by `istouch`.

@@ -1,5 +1,4 @@
--- A candidate for World 4, secret: both ways round go on for ever.
--- Found by tools/sliders/find.rs.
+-- Secret: both ways round go on for ever.
 return {
     name = "Not That Way Either",
     tile = 16, w = 38, h = 12,

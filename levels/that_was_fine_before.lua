@@ -1,5 +1,4 @@
--- A candidate for World 4, a habit that turns into a mistake: an arrow that was right stays right.
--- Found by tools/sliders/find.rs.
+-- A habit that turns into a mistake: an arrow that was right stays right.
 return {
     name = "That Was Fine Before",
     tile = 16, w = 19, h = 24,

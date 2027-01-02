@@ -1,14 +1,14 @@
--- A candidate for World 4, the two mixed: the square. The second painting: two altars at once.
--- Found by tools/sliders/find.rs.
+-- The square, which Knock has shown by now. The painting: two altars, each on its own screen, both at once.
 return {
     name = "Robbing Peter",
     tile = 16, w = 38, h = 12,
+    sign = { 155, 175 },
     altars = {
         { pos = { 4, 2 }, inputs = { "A", "B" } },
         { pos = { 25, 6 }, inputs = { "E", "F", "G" } },
         { pos = { 32, 2 }, inputs = { "C", "D" } },
     },
-    paint = { big = true, runes = { 3, 1 }, way = 3 },
+    paint = { big = true, runes = { 3, 1 }, way = 1 },
     nodes = {
         A = { 4, 7 },
         B = { 8, 2 },

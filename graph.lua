@@ -1,7 +1,13 @@
 -- Pure puzzle rules, no drawing. `dirs` is the player's state: one direction per pivot, then one stop per slider.
 local graph = {}
 
-graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
+graph.STEP = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 } }
+-- The ways that each kind of pivot can point, clockwise. A pivot's `reach` says which, and most have none.
+local WAYS = { straight = { 1, 2, 3, 4 }, diagonal = { 5, 6, 7, 8 }, all = { 1, 5, 2, 6, 3, 7, 4, 8 } }
+
+function graph.ways(pivot)
+    return WAYS[pivot.reach or "straight"]
+end
 
 function graph.has(value, layer)
     return math.floor(value / layer) % 2 == 1
@@ -76,8 +82,10 @@ end
 
 -- Next direction, skipping the side its own node feeds in from. step: 1 clockwise, -1 the other way.
 function graph.rotate(level, i, dir, step)
-    repeat dir = (dir - 1 + step) % 4 + 1 until graph.target(level, i, dir) ~= level.pivots[i].from
-    return dir
+    local ways, at = graph.ways(level.pivots[i]), nil
+    for k, way in ipairs(ways) do if way == dir then at = k end end
+    repeat at = (at - 1 + step) % #ways + 1 until graph.target(level, i, ways[at]) ~= level.pivots[i].from
+    return ways[at]
 end
 
 -- The nodes that a pivot could ever change: those that own one, or lead to one that does.

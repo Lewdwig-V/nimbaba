@@ -283,8 +283,10 @@ local function checkArrows(level, name)
     end
     for _, p in ipairs(level.pivots) do
         local from = level.nodes[p.from]
-        for dir, step in ipairs(graph.STEP) do
-            if step[1] * (from[1] - p.pos[1]) + step[2] * (from[2] - p.pos[2]) <= 0 then check(p.pos, dir) end
+        local function sign(n) return n > 0 and 1 or n < 0 and -1 or 0 end
+        for _, dir in ipairs(graph.ways(p)) do
+            local step = graph.STEP[dir]
+            if step[1] ~= sign(from[1] - p.pos[1]) or step[2] ~= sign(from[2] - p.pos[2]) then check(p.pos, dir) end
         end
     end
     for _, s in ipairs(level.sliders or {}) do

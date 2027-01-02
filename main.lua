@@ -1711,6 +1711,7 @@ end
 -- An arrow that hits nothing: a stub from `a` to `b` pixels out. Dots lead on to where a rune could slide into view.
 local function drawStub(x, y, a, b, dir, stop, color)
     local dx, dy = unpack(graph.STEP[dir])
+    if dx ~= 0 and dy ~= 0 then a, b = math.floor(a * 0.8), math.floor(b * 0.8) end -- a slanted pixel goes further
     stroke({ x + dx * a, y + dy * a, x + dx * b, y + dy * b }, color)
     if not stop then return end
     local ex, ey = center(stop)
@@ -1721,8 +1722,14 @@ local function drawStub(x, y, a, b, dir, stop, color)
     end
 end
 
-local function drawPivot(x, y, color)
+-- A pivot that reaches further has a spike for each way that it can point.
+local function drawPivot(x, y, color, pivot)
     love.graphics.setColor(color)
+    for _, way in ipairs(pivot and pivot.reach and graph.ways(pivot) or {}) do
+        local step = graph.STEP[way]
+        local far = step[1] ~= 0 and step[2] ~= 0 and 5 or 7
+        love.graphics.rectangle("fill", x + step[1] * far - 1, y + step[2] * far - 1, 2, 2)
+    end
     love.graphics.circle("fill", x, y, 5)
     love.graphics.setColor(look.dark)
     love.graphics.circle("fill", x, y, 2)
@@ -2108,7 +2115,7 @@ local function growTeeth()
         local x, y = center(p.pos)
         keep(x, y, 11)
         along(level.nodes[p.from], p.pos)
-        for dir = 1, 4 do
+        for _, dir in ipairs(graph.ways(p)) do
             local target = graph.target(level, i, dir)
             if target then along(p.pos, level.nodes[target]) end
         end
@@ -2369,7 +2376,7 @@ local function drawRoom()
 
     for _, p in ipairs(level.pivots) do
         local x, y = center(p.pos)
-        drawPivot(x, y, able)
+        drawPivot(x, y, able, p)
     end
 
     -- An altar's two door halves slide apart on a win. Emptied before the others, it stands ajar.

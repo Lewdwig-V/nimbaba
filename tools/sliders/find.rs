@@ -21,7 +21,12 @@ use std::fmt::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 type P = (i32, i32);
-const ST: [P; 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+// The ways, as in graph.lua: 4 straight, then 4 diagonal.
+const ST: [P; 8] = [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1)];
+// Whether a pivot can point that way. reach: 0 straight, 1 diagonal, 2 all eight.
+fn can(reach: u8, d: usize) -> bool {
+    reach == 2 || (reach == 1) == (d > 3)
+}
 const N: usize = 32; // the most runes
 const PV: usize = 7; // and pivots
 const SL: usize = 4; // and sliders
@@ -77,7 +82,8 @@ struct Rm {
     lock: usize, // the first runes are the example, and stay
     e: Vec<Ar>,
     elock: usize,
-    p: Vec<(usize, P)>,
+    p: Vec<(usize, P, u8)>, // whose, where, and its reach
+    mix: Vec<u8>,           // the kinds of reach to pick from
     s: Vec<Sl>,
     al: Vec<(P, Vec<usize>)>,
     d: Vec<u8>, // start: pivots, then sliders
@@ -119,7 +125,7 @@ impl Rm {
 // What every arrow hits, for each way the sliders can stand.
 struct Sim {
     legal: Vec<bool>,
-    t: Vec<[[i8; 4]; PV]>, // -1 nothing, -2 its own rune
+    t: Vec<[[i8; 8]; PV]>, // -1 nothing, -2 its own rune, or a way it can't point
     sb: Vec<[i8; SL]>,
     size: [usize; SL],
 }
@@ -166,10 +172,10 @@ fn simulate(r: &Rm) -> Sim {
         for (i, q) in pos.iter().enumerate() {
             g[(q.0 + q.1 * r.w) as usize] = (still + i) as i8
         }
-        let mut t = [[-1i8; 4]; PV];
+        let mut t = [[-1i8; 8]; PV];
         for (i, v) in r.p.iter().enumerate() {
-            for d in 0..4 {
-                let x = beam(&g, v.1, d);
+            for d in 0..8 {
+                let x = if can(v.2, d) { beam(&g, v.1, d) } else { -2 };
                 t[i][d] = if x == v.0 as i8 { -2 } else { x }
             }
         }
@@ -352,7 +358,7 @@ fn explore(r: &Rm, sim: &Sim, b: Brd, cap: usize, most: usize) -> Option<Dy> {
                 Some(moved > 0)
             };
             for p in 0..np {
-                for d in 0..4u8 {
+                for d in 0..8u8 {
                     if d != b.d[p] && sim.t[c][p][d as usize] != -2 {
                         let mut e = b.d;
                         e[p] = d;
@@ -517,6 +523,9 @@ fn gap(a: P, b: P, c: P, d: P) -> f64 {
     }
     dist(a, c, d).min(dist(b, c, d)).min(dist(c, a, b)).min(dist(d, a, b))
 }
+fn slant(a: P, b: P) -> bool {
+    (a.0 - b.0).abs() == (a.1 - b.1).abs()
+}
 fn faults(r: &Rm) -> f64 {
     let mut f = 0.;
     let inside = |p: P| p.0 >= 0 && p.1 >= 0 && p.0 < r.w && p.1 < r.h;
@@ -561,7 +570,8 @@ fn faults(r: &Rm) -> f64 {
     }
     for v in &r.p {
         let (a, b) = (r.n[v.0], v.1);
-        if (a.0 == b.0) == (a.1 == b.1) {
+        let (x, y) = ((a.0 - b.0).abs(), (a.1 - b.1).abs());
+        if a == b || !(x == y && v.2 > 0 || (x == 0 || y == 0) && v.2 != 1) {
             return 99.;
         }
         s.push((a, b, a, b, 2))
@@ -570,7 +580,7 @@ fn faults(r: &Rm) -> f64 {
         let l = (x.0 .0 - x.1 .0).abs() + (x.0 .1 - x.1 .1).abs();
         f += (l < [1, 3, 2][x.4 as usize]) as u8 as f64;
         for q in &pts {
-            if q.0 != x.2 && q.0 != x.3 && dist(q.0, x.0, x.1) < [0.95, 0.6, 1.9][q.1 as usize] {
+            if q.0 != x.2 && q.0 != x.3 && dist(q.0, x.0, x.1) < [if slant(x.0, x.1) { 0.7 } else { 0.95 }, 0.6, 1.9][q.1 as usize] {
                 f += 1.
             }
         }
@@ -619,8 +629,8 @@ fn faults(r: &Rm) -> f64 {
     let mut beams: Vec<(P, P, usize)> = vec![];
     for (i, v) in r.p.iter().enumerate() {
         let a = r.n[v.0];
-        for d in 0..4 {
-            if ST[d].0 * (a.0 - v.1 .0) + ST[d].1 * (a.1 - v.1 .1) <= 0 {
+        for d in 0..8 {
+            if can(v.2, d) && ST[d] != ((a.0 - v.1 .0).signum(), (a.1 - v.1 .1).signum()) {
                 let e = reach(v.1, d).0;
                 beams.push((v.1, if e == v.1 { (e.0 + ST[d].0, e.1 + ST[d].1) } else { e }, i))
             }
@@ -641,7 +651,7 @@ fn faults(r: &Rm) -> f64 {
             if q.1 > 0 && q.0 != b.0 && dist(q.0, b.0, b.1) < [0., 0.6, 1.9][q.1 as usize] {
                 f += 2.
             }
-            if q.1 == 0 && q.0 != b.1 && dist(q.0, b.0, b.1) < 0.95 {
+            if q.1 == 0 && q.0 != b.1 && dist(q.0, b.0, b.1) < if slant(b.0, b.1) { 0.7 } else { 0.95 } {
                 f += 0.5
             }
         }
@@ -676,6 +686,7 @@ fn faults(r: &Rm) -> f64 {
 #[derive(Clone)]
 struct Kind {
     base: Rm,
+    reach: Vec<u8>,        // of each pivot, or none for straight ones
     free: (usize, usize),  // runes to add
     np: usize,             // pivots
     sl: Vec<(bool, usize, usize)>, // sliders: whether each brings an arrow, and how many stops
@@ -755,23 +766,25 @@ fn frame(name: &str) -> Rm {
     Rm {
         w, h, tile: 16, names: vec![], lock: n.len(), n, elock: e.len(),
         e: e.into_iter().map(|(a, b, k)| Ar { a, b, k, v: vec![] }).collect(),
-        p: vec![], s: vec![], al, d: vec![], shapes: HashMap::new(), loops: false,
+        p: vec![], mix: vec![0], s: vec![], al, d: vec![], shapes: HashMap::new(), loops: false,
     }
 }
 fn kind(k: &str) -> Kind {
     let mk = |f: &str, loops, free, np, sl: &[(bool, usize, usize)], far, luck| {
         let mut base = frame(f);
         base.loops = loops;
-        Kind { base, free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000, big: None, screens: Default::default() }
+        Kind { base, reach: vec![], free, np, sl: sl.to_vec(), far, once: 0., same: false, stay: false, twice: "", luck, know: 0., fin: 0, cap: 4000, big: None, screens: Default::default() }
     };
     let far = |f: &str, loops, free, np, turns, luck, hush, knot, trips| {
         Kind { big: Some(Far { pieces: 0, hush, knot, square: false, trips }), once: if loops { 0. } else { 1. }, ..mk(f, loops, free, np, &[], turns, luck) }
     };
     let ring = (false, 2, 5);
     let rider = (true, 2, 5);
-    let join = |f: &str, loops, np, turns, luck, trips| {
-        let mut k = far(f, loops, (0, 0), np, turns, luck, false, loops, trips);
+    let join = |f: &str, loops, reach: &[u8], turns, luck, trips| {
+        let mut k = far(f, loops, (0, 0), reach.len(), turns, luck, false, loops, trips);
         k.big.as_mut().unwrap().pieces = if f == "joinfour" { 32 } else { 27 };
+        k.reach = reach.to_vec();
+        k.cap = 6000;
         k.free = (8, if f == "joinfour" { 26 } else { 22 });
         let from = std::env::var("SCREENS").expect("SCREENS has to name a folder of screens");
         let mut files: Vec<_> = std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path().to_str().unwrap().to_string()).collect();
@@ -812,32 +825,35 @@ fn kind(k: &str) -> Kind {
         "knot" => Kind { know: 1500., ..mk("trio", true, (4, 7), 2, &[ring, rider, rider], 7, (2000., 4600.)) },
         "right" => Kind { same: true, know: 3000., ..mk("both", true, (3, 6), 2, &[ring, rider], 6, (700., 3000.)) },
         "much" => Kind { know: 1500., ..mk("two", true, (3, 6), 3, &[ring, rider, ring], 8, (2800., 4600.)) },
-        // screens joined up: to teach
-        "jointeach" => join("joinwide", false, 2, 2, (8., 25.), 1),
-        "jointeachthree" => join("joinwide", false, 3, 3, (16., 50.), 1),
-        "jointeachtall" => join("jointall", false, 3, 3, (16., 50.), 1),
+        // screens joined up: to teach, first with ordinary pivots, then with one that reaches further
+        "jointeach" => join("joinwide", false, &[0; 3], 3, (14., 50.), 1),
+        "jointeachtall" => join("jointall", false, &[0; 3], 3, (14., 50.), 1),
+        "joindiagonal" => join("joinwide", false, &[1, 0], 2, (8., 30.), 1),
+        "joindiagonals" => join("joinwide", false, &[1, 1, 0], 3, (16., 60.), 1),
+        "joineight" => join("joinwide", false, &[2, 1], 2, (14., 60.), 1),
+        "joineighttall" => join("jointall", false, &[2, 1], 2, (14., 60.), 1),
         // a habit, and a mistake
-        "joinhush" => hush(join("joinwide", false, 4, 2, (50., 160.), 2)),
-        "joinhushtall" => hush(join("jointall", false, 4, 2, (50., 160.), 2)),
-        "joinsame" => Kind { same: true, ..join("joinwide", true, 3, 4, (50., 250.), 1) },
-        "joinsametall" => Kind { same: true, ..join("jointall", true, 3, 4, (50., 250.), 1) },
-        "joinhushloop" => hush(join("joinwide", true, 4, 3, (80., 400.), 1)),
+        "joinhush" => hush(join("joinwide", false, &[1, 1, 2, 0], 2, (80., 250.), 2)),
+        "joinhushtall" => hush(join("jointall", false, &[1, 1, 2, 0], 2, (80., 250.), 2)),
+        "joinsame" => Kind { same: true, ..join("joinwide", true, &[1, 1, 2], 4, (80., 300.), 1) },
+        "joinsametall" => Kind { same: true, ..join("jointall", true, &[1, 1, 2], 4, (80., 300.), 1) },
+        "joinhushloop" => hush(join("joinwide", true, &[1, 1, 2, 1], 3, (100., 500.), 1)),
         // both
-        "joinmix" => join("joinwide", false, 5, 5, (150., 400.), 2),
-        "joinmixtall" => join("jointall", false, 5, 5, (150., 400.), 2),
-        "joinloop" => join("joinwide", true, 4, 5, (200., 700.), 2),
-        "joinlooptall" => join("jointall", true, 4, 5, (200., 700.), 2),
-        "joinfour" => join("joinfour", false, 5, 5, (150., 500.), 3),
+        "joinmix" => join("joinwide", false, &[1, 1, 1, 2], 4, (120., 500.), 2),
+        "joinmixtall" => join("jointall", false, &[1, 1, 2, 2], 4, (200., 700.), 2),
+        "joinloop" => join("joinwide", true, &[1, 1, 1, 2], 5, (250., 900.), 2),
+        "joinlooptall" => join("jointall", true, &[1, 1, 1, 2], 5, (250., 900.), 2),
+        "joinfour" => join("joinfour", false, &[1, 1, 1, 2, 2], 5, (300., 1000.), 3),
         // the boss
-        "joinboss" => join("joinfour", false, 6, 6, (700., 2600.), 4),
-        "joinbosssquare" => square(join("joinfour", false, 6, 6, (700., 2600.), 4)),
-        "joinbossloop" => join("joinfour", true, 5, 6, (1000., 2600.), 3),
-        "joinbosstwo" => join("joinwide", true, 5, 6, (1000., 2600.), 3),
+        "joinboss" => join("joinfour", false, &[1, 1, 2, 2, 2], 5, (1000., 3000.), 3),
+        "joinbosssquare" => square(join("joinfour", false, &[1, 1, 2, 2, 2], 5, (1000., 3000.), 3)),
+        "joinbossloop" => join("joinfour", true, &[1, 1, 1, 2, 2], 6, (1200., 3000.), 3),
+        "joinbosstwo" => join("joinwide", true, &[1, 1, 2, 2], 6, (1200., 3000.), 2),
         // the secret rooms
-        "joinmean" => Kind { know: 1500., ..join("joinwide", true, 4, 7, (1500., 4600.), 2) },
-        "joinmeantall" => Kind { know: 1500., ..join("jointall", true, 4, 7, (1500., 4600.), 2) },
-        "joinmeansame" => Kind { same: true, know: 3000., ..join("joinwide", true, 4, 6, (700., 4600.), 2) },
-        "joinmeanfour" => Kind { know: 1500., ..join("joinfour", true, 5, 7, (2000., 4800.), 3) },
+        "joinmean" => Kind { know: 1500., ..join("joinwide", true, &[1, 1, 2, 2], 7, (1500., 4700.), 2) },
+        "joinmeantall" => Kind { know: 1500., ..join("jointall", true, &[1, 1, 2, 2], 7, (1500., 4700.), 2) },
+        "joinmeansame" => Kind { same: true, know: 3000., ..join("joinwide", true, &[1, 1, 1, 2], 6, (700., 4700.), 2) },
+        "joinmeanfour" => Kind { know: 1500., ..join("joinfour", true, &[1, 1, 1, 2, 2], 7, (2000., 4800.), 3) },
         // bigger than the screen. An old habit, and a mistake: nothing is wrong on the first screen, or the arrows are not the answer
         "farhush" => far("far", false, (5, 9), 3, 2, (40., 100.), true, false, 2),
         "farhushthree" => far("farthree", false, (5, 9), 4, 2, (60., 160.), true, false, 2),
@@ -882,7 +898,7 @@ struct Info {
 // wrong with the room, or 0.
 fn quick(r: &Rm, sim: &Sim) -> f64 {
     let (np, n) = (r.p.len(), r.n.len());
-    let ways: Vec<Vec<u8>> = (0..np).map(|p| (0..4).filter(|&d| sim.t[0][p][d as usize] != -2).collect()).collect();
+    let ways: Vec<Vec<u8>> = (0..np).map(|p| (0..8).filter(|&d| sim.t[0][p][d as usize] != -2).collect()).collect();
     let (mut wins, mut knots, mut near) = (0, 0, 99);
     for mut c in 0..ways.iter().map(|w| w.len()).product() {
         let mut d: D = [0; PV + SL];
@@ -935,6 +951,19 @@ fn farther(r: &Rm, big: &Far, sim: &Sim, dy: &Dy, g: &Brd, b: &Brd) -> f64 {
             cost += 1.5 * 2usize.saturating_sub(here) as f64 + 0.7 * here.saturating_sub(if big.pieces > 0 { 13 } else { 8 }) as f64;
             cost += 1.5 * !r.p.iter().any(|v| page(v.1) == (x, y)) as u8 as f64
         }
+    }
+    // one turn has to send a ripple through many runes, and over the edge
+    if big.pieces > 0 {
+        let (mut most, mut wide) = (0, 0);
+        for m in dy.tr.iter().flatten().filter(|m| m.b >= 0) {
+            let mut pages: Vec<P> = (0..n).filter(|&i| m.moved >> i & 1 > 0).map(on).collect();
+            most = most.max(pages.len());
+            pages.sort();
+            pages.dedup();
+            wide = wide.max(pages.len())
+        }
+        cost += 0.7 * (3 + big.trips).saturating_sub(most) as f64;
+        cost += 1.5 * (if r.al.len() > 3 { 3usize } else { 2 }).saturating_sub(wide) as f64
     }
     // what each altar relies on, at the end
     let (o, _) = looks(r, sim, &g.d);
@@ -1219,11 +1248,15 @@ fn owner(r: &Rm, g: &mut Rng) -> usize {
     let i = g.b(given.len() + r.still() - r.lock);
     if i < given.len() { given[i] } else { r.lock + i - given.len() }
 }
-fn pivot(r: &Rm, g: &mut Rng) -> (usize, P) {
-    let o = owner(r, g);
-    let d = ST[g.b(4)];
-    let m = [2, 2, 2, 4, 6][g.b(5)];
-    (o, (r.n[o].0 + d.0 * m, r.n[o].1 + d.1 * m))
+// Where a pivot with this reach could stand.
+fn stand(from: P, reach: u8, g: &mut Rng) -> P {
+    let d = ST[if reach == 1 || reach == 2 && g.b(3) == 0 { 4 } else { 0 } + g.b(4)];
+    let m = if reach > 0 { [2, 2, 2, 3, 4] } else { [2, 2, 2, 4, 6] }[g.b(5)];
+    (from.0 + d.0 * m, from.1 + d.1 * m)
+}
+fn pivot(r: &Rm, g: &mut Rng) -> (usize, P, u8) {
+    let (o, reach) = (owner(r, g), r.mix[g.b(r.mix.len())]);
+    (o, stand(r.n[o], reach, g), reach)
 }
 fn slot(r: &Rm, o: usize, v: (bool, usize, usize), g: &mut Rng) -> Sl {
     let p = spot(r, g);
@@ -1297,10 +1330,23 @@ fn join(k: &Kind, g: &mut Rng) -> Rm {
         r.e.extend(s.e.iter().map(|e| Ar { a: at[j][e.a], b: at[j][e.b], ..e.clone() }));
         r.al.extend(s.al.iter().map(|a| ((a.0 .0 + o.0, a.0 .1 + o.1), a.1.iter().map(|&i| at[j][i]).collect())));
     }
-    r.p = pivots.iter().map(|&(j, p)| { let (s, _, o) = &later[j]; (at[j][s.p[p].0], (s.p[p].1 .0 + o.0, s.p[p].1 .1 + o.1)) }).collect();
+    r.p = pivots.iter().map(|&(j, p)| { let (s, _, o) = &later[j]; (at[j][s.p[p].0], (s.p[p].1 .0 + o.0, s.p[p].1 .1 + o.1), s.p[p].2) }).collect();
+    // each pivot takes a reach that the room should have
+    let mut reaches = k.reach.clone();
+    (1..reaches.len()).for_each(|i| reaches.swap(i, g.b(i + 1)));
+    for (i, &reach) in reaches.iter().enumerate() {
+        if r.p.len() > i && r.p[i].2 != reach {
+            let from = r.n[r.p[i].0];
+            r.p[i].2 = reach;
+            if reach == 1 {
+                r.p[i].1 = stand(from, 1, g)
+            }
+        }
+    }
     while r.p.len() < k.np {
-        let v = pivot(&r, g);
-        r.p.push(v)
+        let (o, reach) = (owner(&r, g), reaches[r.p.len()]);
+        let at = stand(r.n[o], reach, g);
+        r.p.push((o, at, reach));
     }
     for _ in 0..1 + g.b(3) {
         across(&mut r, g)
@@ -1376,11 +1422,10 @@ fn mutate(r0: &Rm, k: &Kind, g: &mut Rng) -> Rm {
             8..=12 => {
                 let i = g.b(r.p.len());
                 if g.b(3) == 0 {
-                    r.p[i] = pivot(&r, g)
+                    let (o, reach) = (owner(&r, g), r.p[i].2);
+                    r.p[i] = (o, stand(r.n[o], reach, g), reach)
                 } else {
-                    let o = r.n[r.p[i].0];
-                    let (d, m) = (ST[g.b(4)], [2, 2, 4, 6][g.b(4)]);
-                    r.p[i].1 = (o.0 + d.0 * m, o.1 + d.1 * m)
+                    r.p[i].1 = stand(r.n[r.p[i].0], r.p[i].2, g)
                 }
             }
             13..=15 if k.big.is_some() => {
@@ -1431,7 +1476,7 @@ fn mutate(r0: &Rm, k: &Kind, g: &mut Rng) -> Rm {
     // any start that can stand: the best is chosen later
     let np = r.p.len();
     if g.b(4) == 0 || r.d.len() != np + r.s.len() {
-        r.d = (0..np).map(|_| g.b(4) as u8).collect();
+        r.d = (0..np).map(|_| g.b(8) as u8).collect();
         r.d.extend(r.s.iter().map(|s| g.b(s.k) as u8))
     }
     for i in 0..r.s.len() {
@@ -1439,9 +1484,9 @@ fn mutate(r0: &Rm, k: &Kind, g: &mut Rng) -> Rm {
     }
     for i in 0..np {
         let (a, b) = (r.n[r.p[i].0], r.p[i].1);
-        let d = ST[r.d[i] as usize];
-        if d.0 * (a.0 - b.0) + d.1 * (a.1 - b.1) > 0 {
-            r.d[i] = (r.d[i] + 1) % 4
+        let back = ((a.0 - b.0).signum(), (a.1 - b.1).signum());
+        while !can(r.p[i].2, r.d[i] as usize) || ST[r.d[i] as usize] == back {
+            r.d[i] = (r.d[i] + 1) % 8
         }
     }
     r
@@ -1482,9 +1527,9 @@ fn lua(r: &Rm, b: &Brd, note: &str) -> String {
         let s: Vec<String> = (0..r.n.len()).filter(|&i| c >> i & 1 > 0).map(|i| format!("{} = {}", name(r, i), b.v[i])).collect();
         writeln!(o, "    shapes = {{ {} }},", s.join(", ")).unwrap()
     }
-    o += "    -- dir: 1 up, 2 right, 3 down, 4 left\n    pivots = {\n";
+    o += "    -- dir: 1 up, 2 right, 3 down, 4 left, then 5 up and right, and on clockwise\n    pivots = {\n";
     for (i, v) in r.p.iter().enumerate() {
-        writeln!(o, "        {{ from = \"{}\", pos = {{ {}, {} }}, dir = {} }},", name(r, v.0), v.1 .0, v.1 .1, b.d[i] + 1).unwrap()
+        writeln!(o, "        {{ from = \"{}\", pos = {{ {}, {} }}, dir = {}{} }},", name(r, v.0), v.1 .0, v.1 .1, b.d[i] + 1, ["", ", reach = \"diagonal\"", ", reach = \"all\""][v.2 as usize]).unwrap()
     }
     if r.s.is_empty() {
         return o + "    },\n}\n";
@@ -1596,7 +1641,7 @@ fn read(path: &str) -> Rm {
     let p = entries(&part("pivots")).iter().map(|s| {
         d.push(after(s, "dir").unwrap()[0] as u8 - 1);
         let q = after(s, "pos").unwrap();
-        (id(&words(s)[0]), (q[0], q[1]))
+        (id(&words(s)[0]), (q[0], q[1]), if s.contains("\"all\"") { 2 } else { s.contains("\"diagonal\"") as u8 })
     }).collect();
     let s = sl.iter().map(|s| {
         let q = after(s, "stops").unwrap();
@@ -1612,7 +1657,7 @@ fn read(path: &str) -> Rm {
             let (w, v) = (words(s), nums(s.split_once("via").map_or("", |x| x.1)));
             Ar { a: id(&w[0]), b: id(&w[1]), k: 9, v: v.chunks(2).map(|c| (c[0], c[1])).collect() }
         }).collect(),
-        p, s, d, shapes, loops: text.contains("shapes ="),
+        p, mix: vec![0], s, d, shapes, loops: text.contains("shapes ="),
         al: entries(&part("altars")).iter().map(|s| {
             let q = after(s, "pos").unwrap();
             ((q[0], q[1]), words(s).iter().map(|n| id(n)).collect())
@@ -1643,7 +1688,7 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
     let big = read(path);
     let want = simulate(&big);
     let (np, pieces) = (big.p.len(), big.n.len() + big.p.len() + big.al.len());
-    let see = |t: [i8; 4]| { let mut t = t; t.sort(); t };
+    let see = |t: [i8; 8]| { let mut t = t; t.sort(); t };
     let mut small = big.clone();
     let edge = out.is_some() as i32;
     (small.w, small.h) = (PAGE.0 - 2 * edge, PAGE.1 - 2 * edge);
@@ -1659,7 +1704,7 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
                     return 99.;
                 }
                 let t = simulate(r).t[0];
-                f + 3. * (0..np).map(|p| { let (a, b) = (see(t[p]), see(want.t[0][p])); (0..4).filter(|&k| a[k] != b[k]).count() }).sum::<usize>() as f64
+                f + 3. * (0..np).map(|p| { let (a, b) = (see(t[p]), see(want.t[0][p])); (0..8).filter(|&k| a[k] != b[k]).count() }).sum::<usize>() as f64
             };
             while t0.elapsed().as_secs_f64() < secs && best.lock().unwrap().0 > enough {
                 let mut r = small.clone();
@@ -1680,8 +1725,7 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
                     *e = Ar { a: e.a, b: e.b, k: g.b(3) as u8, v: vec![] }
                 }
                 for p in 0..np {
-                    let (o, d) = (r.n[r.p[p].0], ST[g.b(4)]);
-                    r.p[p].1 = (o.0 + 2 * d.0, o.1 + 2 * d.1)
+                    r.p[p].1 = stand(r.n[r.p[p].0], r.p[p].2, &mut g)
                 }
                 let score = |r: &Rm| { let out = |p: P| (-p.0).max(p.0 - small.w + 1).max(0) + (-p.1).max(p.1 - small.h + 1).max(0);
                     let o: i32 = r.n.iter().chain(r.p.iter().map(|v| &v.1)).chain(r.al.iter().map(|a| &a.0)).map(|&p| out(p)).sum();
@@ -1709,8 +1753,7 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
                         }
                         4 | 5 => {
                             let i = g.b(np);
-                            let (o, l) = (q.n[q.p[i].0], 2 + g.b(4) as i32);
-                            q.p[i].1 = (o.0 + d.0 * l, o.1 + d.1 * l)
+                            q.p[i].1 = stand(q.n[q.p[i].0], q.p[i].2, &mut g)
                         }
                         6 | 7 if !q.e.is_empty() => {
                             let i = g.b(q.e.len());
@@ -1754,7 +1797,7 @@ fn squeeze(path: &str, secs: f64, threads: u64, out: Option<&str>) -> String {
         (r.w, r.h) = PAGE;
         // the same settings mean other ways now, so any start does
         for p in 0..np {
-            r.d[p] = (0..4).find(|&d| simulate(&r).t[0][p][d] != -2).unwrap() as u8
+            r.d[p] = (0..8).find(|&d| simulate(&r).t[0][p][d] != -2).unwrap() as u8
         }
         if let Some(b) = first(&r, &simulate(&r)) {
             std::fs::create_dir_all(out).unwrap();

@@ -203,7 +203,7 @@ Clearing all five opens the ending. Section 7 has the secrets and the other endi
 
 A new rule need not carry a world alone. As a rough guide, a third of the rooms teach the new rule, a third turn an old habit into a mistake, and a third mix the two, up to a boss.
 
-**The overworld is a machine that wakes up.** Clearing World 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and never again (see section 3).
+**The overworld is a machine that wakes up.** Clearing Worlds 1 and 2 sends power across the map, along its arrows, until it reaches the next two. It takes its time once, and never again (see section 3).
 
 **The switchboard** is where a player goes back to a room, and sees how far they have come. It is a room and not a menu: nothing says what it is for, but every turn gives some of it away. An altar of its own in the overworld leads there. It opens right after World 1's, the first time that a player comes to the overworld.
 
@@ -343,7 +343,7 @@ Some runes sit in a short slot, and the player slides them along it. An orange a
 * **The moment to build up to is an eclipse:** a ring slides in front of a diamond, and half the room changes its mind.
 * **Every room stays on one screen,** because players must always see what a slide changed. Rooms bigger than that belong to World 4.
 
-**Fifteen rooms,** a third each to teach, to turn an old habit into a mistake, and to mix the two. They are in order of difficulty, except that a new idea comes before the rooms that need it. Clearing World 2 opens it.
+**Fifteen rooms,** a third each to teach, to turn an old habit into a mistake, and to mix the two. They are in order of difficulty, except that a new idea comes before the rooms that need it. Clearing Worlds 1 and 2 opens it.
 
 | Room | | Idea |
 |---|---|---|

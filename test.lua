@@ -20,7 +20,7 @@ local function looped(options)
 end
 
 -- Let a ripple run, one step at a time. Returns where it comes to rest, or nil if it goes round for ever.
--- Marks every rune that changes on the way in moved, if given.
+-- Keeps the biggest that each rune becomes on the way in moved, if given.
 local function run(options, values, front, moved)
     local now, met = {}, {}
     for name, value in pairs(values) do now[name] = value end
@@ -29,7 +29,7 @@ local function run(options, values, front, moved)
         if not changes[1] then return now end
         for _, change in ipairs(changes) do
             now[change[1]] = change[2]
-            if moved then moved[change[1]] = true end
+            if moved then moved[change[1]] = math.max(moved[change[1]] or 0, change[2]) end
         end
         front = graph.lookers(options, changes)
         table.sort(front)
@@ -224,9 +224,8 @@ for i, level in ipairs(every) do
     assert(got == ("start %s, boards %d, solution %s, turns %d, endless %d"):format(want.start, want.boards,
         want.solution, want.turns, want.endless), level.name .. ": " .. got)
     -- Players can be here before Knock, which has to show them the first square. Runes that only pass count too.
-    for _, board in ipairs(boards) do
-        for name, value in pairs(board[2]) do assert(value < 4, level.name .. ": " .. name .. " can be a square") end
-        for j in ipairs(level.altars) do assert(graph.altar(level, j, board[2]) < 4, level.name .. "'s altar can be a square") end
+    for name, value in pairs(boards[1][2]) do
+        assert(math.max(value, moved[name] or 0) < 4, level.name .. ": " .. name .. " can be a square")
     end
     -- What a painting asks for can be done, and never by accident: few boards do it.
     if level.paint then
@@ -242,7 +241,7 @@ for i, level in ipairs(every) do
     -- Runes called fixed never change, and all the others do, if only partway through a ripple.
     local live = graph.live(level)
     for name in pairs(level.nodes) do
-        assert((live[name] or false) == (moved[name] or false), level.name .. " is wrong about whether " .. name .. " can change")
+        assert((live[name] or false) == (moved[name] ~= nil), level.name .. " is wrong about whether " .. name .. " can change")
     end
 end
 

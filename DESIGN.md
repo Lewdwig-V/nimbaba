@@ -459,7 +459,7 @@ If nearly everyone scores one, make the rooms harder once. If that doesn't help,
 * **The worlds come in order,** and each opens when the one before it is beaten. There are no secret rooms, memories or scenes from the altars, and K does nothing.
 * **Each world has one fuse for all its rooms,** so time saved in an easy room can be spent in a hard one.
 * **It burns only while a room is unsolved.** It stops when the last altar empties, and starts again when the next room appears, or when a change shuts the door. A solved room still waits for the player, here too.
-* **Starting a world commits the player.** Until its last room is beaten, the globe doesn't lead out and the switchboard is closed. Switching to another window doesn't stop the fuse.
+* **Starting a world commits the player.** Until its last room is beaten, the globe doesn't lead out, the switchboard is closed, and quitting erases the run. Switching to another window doesn't stop the fuse.
 * **Between worlds the run is safe,** and can wait for another day.
 * **The ordinary save is never touched.** Rooms, secrets, the endings seen and the number of finished runs all stay.
 * **It opens once Your Move has been seen,** and a finished run ends at the False Altar, with The Coronation (see Which Ending). No fuse burns there.
@@ -491,7 +491,20 @@ The turns and steps come from solving the 45 rooms. The times are guesses: 2 sec
 
 **Test it before building it.** Play World 1 straight through with a stopwatch, without notes, and have two or three people who have finished it do the same. Set the fuse so that about half would fail the first time, and ask whether they would go again. If they wouldn't, no other length will save it.
 
-**To decide:** whether closing the game partway through a world always ends the run. For now, yes, as it has to be played straight through. The catch is that a crash, a flat battery or a phone that closes the tab looks the same. The gentler way is to come back to the same room with the same fuse left, which also allows breaks to think.
+**A crash doesn't end a run.** While a world is being played, the game keeps a recovery save: the room, and how much fuse is left. It is written at every turn and every second, and removed when the world is beaten.
+
+| How the game stopped | What it can tell | Next time |
+|---|---|---|
+| The player quits, or closes the window | LÖVE calls `love.quit` first, so the game knows | The run is erased |
+| The game hits an error of its own | LÖVE calls `love.errorhandler`, so the game knows | The run is recovered, as often as it takes |
+| Lost power, a frozen computer, or a force-quit | Nothing. They all look the same | Recovered, once in each world. The second time erases the run |
+| A browser tab is closed, or a phone drops it | Nothing it can trust | The same: once in each world |
+
+* **The player comes back to the start of the same room,** with the fuse as short as it was. Nothing burned is ever given back, so there is no second try at anything. The browser only keeps saves every two seconds, so up to that much may return there.
+* **The fuse stays unlit until the first press,** so that nobody loses time while finding their place. An unlit fuse is also how the game shows that it has recovered a run.
+* **It can still be used to pause.** A player can force-quit, think for an hour and come back. But that loses whatever they had turned in that room, and works once a world, so it isn't worth forbidding at the cost of honest players.
+* **Running out is saved before it is shown,** so pulling the plug as the bomb goes off changes nothing. Nor does it bring back a run that was quit.
+* **Still a trap:** a computer that shuts down in an orderly way may close the game as a player would, and that ends the run. Test it on each system.
 
 ---
 
@@ -779,7 +792,8 @@ Lines marked † are placeholder memories today.
 
 **To keep the secrets safe:**
 
-* **In a store, the line is both the title and the description.** Steam lets players reveal hidden achievements, so hiding them isn't enough.
+* **In a store, the line is both the title and the description,** in plain English. Steam lets players reveal hidden achievements, so hiding them isn't enough.
+* **The game itself never shows a line in English.** There they are only ever in the script. Anyone who compares the two can crack it, and that is a fair way in.
 * **None of them opens anything or chooses an ending.** Missing one never costs a player part of the game.
 * **At the two final altars, only the endings count.** Otherwise a player who tries odd things there would be rewarded for the wrong one.
 
@@ -794,6 +808,4 @@ Lines marked † are placeholder memories today.
 
 **The main risk is the delay.** The line can come minutes after the deed, and then the joke is lost. So build three first: It was open you know, One of us is very hurt, and Kindly stop shoving things. Show testers each line in English, and ask what the altars meant. Another 23 need nothing that isn't in the game already, and the rest come with the worlds, the daily rooms and the endings they belong to.
 
-**For whoever builds it:** this needs a file of its own, as `main.lua` is close to Lua's limits. It also needs a save for what has been said and what is waiting, and New Game Plus needs another, which makes six. Starting over clears them all.
-
-**To decide:** whether a store may show the lines in plain English. It would translate about 40 of them for anyone who compares, which is a way to crack the script. The suggestion is yes: it is a fair way in, and the sass is wasted if nobody can read it.
+**For whoever builds it:** this needs a file of its own, as `main.lua` is close to Lua's limits. It also needs a save for what has been said and what is waiting, and New Game Plus needs another, which makes six. Its recovery save can be part of that one. Starting over clears them all.

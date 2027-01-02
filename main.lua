@@ -1986,9 +1986,48 @@ local function drawFloorAltars(lit)
     end
 end
 
+-- World 4's paintings are of the same altars, but as big as the room, so each screen shows a few strokes that only make
+-- sense together. With several altars, each fills the screen that the real one is on.
+function touch.painting()
+    local paint, room = level.paint, rooms.secrets and rooms.secrets[level.paint.way]
+    local function between(a, b, k) return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k } end
+    for i, value in ipairs(paint.runes or { 0 }) do
+        local x, y, w, h = OX, OY, level.w * TILE, level.h * TILE
+        if level.altars[2] and not paint.laps then
+            local at = level.altars[i].pos
+            x, y, w, h = x + math.floor(at[1] / 19) * 304, y + math.floor(at[2] / 12) * 192, 304, 192
+        end
+        local lit = room and hasUnlocked(room) or not paint.laps and not coming[1] and shown[i] == value
+        local color = between(look.dark, look.paint, lit and 1 or 0.55) -- always fainter than an arrow
+        -- the lines run where tiles meet, because arrows run through the middle of them
+        local l, t, r, b, cx, cy = x + 16, y + 16, x + w - 16, y + h - 16, x + w / 2, y + h / 2
+        for _, d in ipairs({ { l, t, 1, 1 }, { r, t, -1, 1 }, { r, b, -1, -1 }, { l, b, 1, -1 } }) do
+            stroke({ d[1] + 48 * d[3], d[2], d[1], d[2], d[1], d[2] + 48 * d[4] }, color, 6)
+        end
+        local function tint(layer) return room and hasBeaten(room) and between(look.paint, LAYER_COLOR[layer], 0.35) or color end
+        if graph.has(value, 1) then
+            love.graphics.setColor(tint(1))
+            love.graphics.rectangle("fill", cx - 32, cy - 32, 64, 64)
+        end
+        if graph.has(value, 2) then stroke({ cx, t, r, cy, cx, b, l, cy, cx, t }, tint(2), 6) end
+        for k = 1, paint.laps or 0 do
+            local done = room and hasUnlocked(room) or laps() >= k
+            local at = l + math.floor((r - l) / 80 + 0.5) * 16 * k
+            stroke(k < 5 and { at, t + 32, at, b - 32 } or { l + 16, b - 48, r - 16, t + 48 }, between(look.dark, look.paint, done and 1 or 0.55), 6)
+        end
+    end
+end
+
 -- Some rooms have a painting of an open altar, with what opens it: runes to leave there, or how many times to go round.
 local function drawPainting()
     local paint = level.paint
+    if paint and paint.big then
+        local moving = frame
+        frame = 0 -- paint holds still
+        touch.painting()
+        frame = moving
+        return
+    end
     if not paint or not paint.pos or not rooms.secrets then return end
     local moving, room = frame, rooms.secrets[paint.way]
     frame = 0 -- paint holds still

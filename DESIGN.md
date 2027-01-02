@@ -289,6 +289,7 @@ Every new room answers these before it goes in:
 | One new idea | What does it teach or subvert that the room before didn't? |
 | Ready for it | Does it need any idea that no earlier room has taught? Relay did, and was the hardest room for its first player until Hollow came before it |
 | Clean layout | Do any lines overlap, cut through an altar or hide an arrowhead? Does anything cross the name and tally, whichever way the pivots point? |
+| Big enough *(World 4)* | Could the puzzle have fit onto one screen? If so, it isn't big enough |
 | Audio tell *(a bonus: the game must work muted)* | Can you hear a ripple apart from an altar that isn't empty? |
 
 **The first room of a world should baffle.** Players felt that at the start of World 1, and every world should bring it back while it teaches. So put more on the board than they can take in, but let one move only ever do one thing. "What am I looking at?" is the good kind of baffled. "What just happened?" is the bad kind, and it sank the second world's first version. Excuse Me does this: two altars, two rings and an arrow that points at nothing, but whatever is touched changes only its own half.

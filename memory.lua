@@ -16,6 +16,12 @@ memory.all = {
     { at = { 3, 0 }, line = "Kindly stop shoving things" },
     { at = { 2, 2 }, line = "We liked it where it was" },
     { at = { 0, 3 }, line = "We saw what you did there" },
+    { at = { 2, 0 }, line = "You seem to have lost your way" },
+    { at = { 3, 2 }, line = "You were better on one screen" },
+    { at = { 1, 3 }, line = "We can see you from here" },
+    { at = { 0, 1 }, line = "Going in circles suits you" },
+    { at = { 2, 1 }, line = "You have made us quite dizzy" },
+    { at = { 3, 3 }, line = "That was never yours to wear" },
 }
 
 -- In seconds: how long it's dark and silent first. Then, from there: the scope is on, the trace locks, each rune shows, the line starts, and then the time for each letter, the time to

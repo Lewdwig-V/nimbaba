@@ -22,7 +22,7 @@ end
 -- Let a ripple run, one step at a time. Returns where it comes to rest, or nil if it goes round for ever.
 -- Keeps the biggest that each rune becomes on the way in moved, if given.
 local function run(options, values, front, moved)
-    local now, met = {}, {}
+    local now, met, steps = {}, {}, 0
     for name, value in pairs(values) do now[name] = value end
     while true do
         local changes = graph.step(options, now, front)
@@ -32,13 +32,16 @@ local function run(options, values, front, moved)
             if moved then moved[change[1]] = math.max(moved[change[1]] or 0, change[2]) end
         end
         front = graph.lookers(options, changes)
-        table.sort(front)
-        local key = { table.concat(front, " ") }
-        for name, value in pairs(now) do key[#key + 1] = name .. value end
-        table.sort(key)
-        key = table.concat(key, " ")
-        if met[key] then return end
-        met[key] = true
+        steps = steps + 1
+        if steps > 12 then -- hardly any ripple is as long, and looking for laps is slow
+            table.sort(front)
+            local key = { table.concat(front, " ") }
+            for name, value in pairs(now) do key[#key + 1] = name .. value end
+            table.sort(key)
+            key = table.concat(key, " ")
+            if met[key] then return end
+            met[key] = true
+        end
     end
 end
 
@@ -132,6 +135,22 @@ for i, want in ipairs({
     most(1, {})
 end
 
+-- The rough rooms that are bigger than the screen. Each must need something that is out of view at the start.
+for i, want in ipairs({
+    { start = "4,1", states = 9, solution = "2,2" },
+    { start = "3,2,3", states = 27, solution = "2,4,2" },
+    { start = "4,3,2", states = 27, solution = "3,1,3" },
+    { start = "1,2", states = 9, solution = "2,1" },
+    { start = "2,3,3", states = 27, solution = "3,4,2" },
+    { start = "1,2,1,3", states = 81, solution = "2,4,2,2" },
+    { start = "1,1,1,3", states = 81, solution = "2,2,4,4" },
+}) do
+    local level = require("levels.bigger." .. i)
+    level.name = "Rough" -- they get real ones if they stay
+    check("bigger " .. i, level, want)
+    assert(level.w > 19 or level.h > 12, "bigger " .. i .. " fits the screen")
+end
+
 -- The second world has loops, which can rest in more than one way, so try every order of turns, up to a solution. The
 -- third has runes that slide too. In a room with loops, a slide stops where it starts a ripple.
 local second = require("levels.second")
@@ -178,6 +197,17 @@ local function explore(level)
                         local after = run(looks, v, all, moved)
                         if after then add(e, after, n + 1) else endless = endless + 1 end
                         if level.shapes and starts then break end
+                    end
+                end
+            end
+            for i in ipairs(level.wheels or {}) do
+                for step = -1, 1, 2 do
+                    local e, p = { unpack(d) }, #level.pivots + #(level.sliders or {}) + i
+                    graph.place(level, e)
+                    if graph.turns(level, i, e[p], step) then
+                        e[p] = (e[p] - 1 + step) % 6 + 1
+                        local after = run(graph.look(level, e), v, all, moved)
+                        if after then add(e, after, n + 1) else endless = endless + 1 end
                     end
                 end
             end
@@ -256,6 +286,12 @@ local function checkArrows(level, name)
         riding[s.node] = true
         for _, pos in ipairs(s.stops) do slots[pos[1] .. "," .. pos[2]] = true end
     end
+    for _, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do riding[r.node] = true end
+        -- nothing gets past a full wheel
+        for k = 1, 6 do (#w.runes == 6 and at or slots)[table.concat(graph.rim(w, k), ",")] = "rune" end
+        at[w.pos[1] .. "," .. w.pos[2]] = "the middle of a wheel" -- it would seem to start there
+    end
     for node, pos in pairs(level.nodes) do if not riding[node] then at[pos[1] .. "," .. pos[2]] = "rune" end end
     for _, p in ipairs(level.pivots) do at[p.pos[1] .. "," .. p.pos[2]] = "a pivot" end
     for _, a in ipairs(level.altars) do at[a.pos[1] .. "," .. a.pos[2]] = "an altar" end
@@ -271,14 +307,90 @@ local function checkArrows(level, name)
     end
     for _, p in ipairs(level.pivots) do
         local from = level.nodes[p.from]
-        for dir, step in ipairs(graph.STEP) do
-            if step[1] * (from[1] - p.pos[1]) + step[2] * (from[2] - p.pos[2]) <= 0 then check(p.pos, dir) end
+        local function sign(n) return n > 0 and 1 or n < 0 and -1 or 0 end
+        for _, dir in ipairs(graph.ways(p)) do
+            local step = graph.STEP[dir]
+            if sign(step[1]) ~= sign(from[1] - p.pos[1]) or sign(step[2]) ~= sign(from[2] - p.pos[2]) then check(p.pos, dir) end
         end
     end
     for _, s in ipairs(level.sliders or {}) do
         if s.dir then for _, pos in ipairs(s.stops) do check(pos, s.dir) end end
     end
+    for _, e in ipairs(level.eyes or {}) do check(level.nodes[e.from], e.dir) end
+    for _, w in ipairs(level.wheels or {}) do
+        for _, r in ipairs(w.runes) do
+            for _, dir in ipairs(r.dirs or {}) do
+                for turn = 1, 6 do check(graph.rim(w, r.place + turn - 1), graph.swing(dir, turn)) end
+            end
+        end
+    end
 end
+
+-- Rooms with wheels: the three rough ones, and World 5.
+-- want: boards, solution, fewest turns, turns that lead to an endless ripple. most: the biggest rune it may have.
+local function checkWheels(level, want, most)
+    local boards, solutions, turns, endless, moved = explore(level)
+    local list = {}
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    local got = ("%d, %s, %s, %d"):format(#boards, table.concat(list, " "), tostring(turns), endless)
+    assert(got == ("%d, %s, %d, %d"):format(unpack(want)), level.name .. ": " .. got)
+    for name, value in pairs(boards[1][2]) do
+        assert(math.max(value, moved[name] or 0) <= most, level.name .. " has too big a rune")
+    end
+    assert(level.six and level.shapes and level.name:match("^[%a ]+$") and #level.name <= 20, level.name .. " needs a name made of letters")
+    graph.place(level, graph.start(level))
+    checkArrows(level, level.name)
+    local at, rims = {}, {}
+    for _, pos in pairs(level.nodes) do at[#at + 1] = pos end
+    for _, list in ipairs({ level.altars, level.pivots, level.wheels }) do for _, thing in ipairs(list) do at[#at + 1] = not thing.hub and thing.pos or nil end end
+    for a, pos in ipairs(at) do
+        assert((pos[1] + pos[2]) % 2 == 0, level.name .. " has something between the triangles")
+        for b = 1, a - 1 do assert(pos[1] ~= at[b][1] or pos[2] ~= at[b][2], level.name .. " has two things in one place") end
+    end
+    for _, w in ipairs(level.wheels) do for k = 1, 6 do rims[table.concat(graph.rim(w, k), ",")] = w end end
+    for _, w in ipairs(level.wheels) do
+        local hub = w.hub and level.nodes[w.hub]
+        assert(not w.hub or hub[1] == w.pos[1] and hub[2] == w.pos[2], level.name .. " has " .. tostring(w.hub) .. " off the middle")
+        for _, r in ipairs(w.runes) do
+            local pos, rim = level.nodes[r.node], graph.rim(w, r.place)
+            assert(pos[1] == rim[1] and pos[2] == rim[2], level.name .. " has " .. r.node .. " off its wheel")
+            rims[table.concat(rim, ",")] = nil
+        end
+    end
+    for _, pos in pairs(level.nodes) do assert(not rims[table.concat(pos, ",")], level.name .. " has a rune in a wheel's way") end
+    -- The crown is this room's to show first: in the middle, and on no board but the one that opens it.
+    for _, board in ipairs(most == 8 and boards or {}) do
+        for name, value in pairs(board[2]) do
+            local crowned = name == "C" and table.concat(board[1], ",") == want[2]
+            assert(crowned and value == 8 or not crowned and value < 8, level.name .. " has a crown in the wrong place, or none")
+            assert((moved[name] or 0) < (name == "C" and 9 or 8), name .. " gets too big on the way")
+        end
+    end
+end
+for i, want in ipairs({ { 180, "9,4,4", 7, 0 }, { 200, "9,6,1", 8, 0 }, { 30, "8,4", 4, 0 } }) do checkWheels(require("levels.wheels." .. i), want, 3) end
+-- The fifth world.
+local fifth = require("levels.fifth")
+local FIFTH = {
+    -- boards, solution, fewest turns, turns that lead to an endless ripple
+    { 36, "2,3", 3, 0 },
+    { 36, "4,6", 4, 0 },
+    { 36, "4,2", 4, 0 },
+    { 36, "5,2", 3, 0 },
+    { 150, "9,10,2", 4, 0 },
+    { 35, "9,3", 6, 0 },
+    { 45, "9,1", 6, 0 },
+    { 48, "1,3", 6, 0 },
+    { 38, "3,5", 6, 1 },
+    { 175, "10,9,3", 6, 0 },
+    { 140, "7,3,3", 8, 0 },
+    { 275, "8,1,3", 7, 0 },
+    { 280, "9,5,2", 7, 0 },
+    { 252, "4,5,3", 9, 54 },
+    { 1296, "7,10,4,4", 12, 0 },
+}
+assert(#fifth == #FIFTH, "every room needs a FIFTH entry")
+for i, want in ipairs(FIFTH) do checkWheels(fifth[i], want, i <= 10 and 4 or i < 15 and 5 or 8) end
+assert(graph.swing(9, 2) == 6 and graph.swing(9, 7) == 9 and graph.swing(5, 4) == 7)
 
 -- The fewest turns that open each room, and how many boards a player can reach up to then.
 local THIRD = {
@@ -349,6 +461,64 @@ for i, want in ipairs(THIRD) do
 end
 for i in ipairs(third.secrets) do assert(ways[i], "no painting leads to secret room " .. i) end
 
+-- The fourth world's rooms. None may fit the screen, and only the bosses may have the square with a dot.
+local fourth = require("levels.fourth")
+local FOURTH = {
+    -- start, boards, solution, fewest turns, turns that lead to an endless ripple
+    { "4,2,3", 27, "2,3,4", 3, 0 },
+    { "1,1,3", 27, "2,4,1", 3, 0 },
+    { "4,7,7", 27, "3,8,8", 3, 0 },
+    { "1,6,8", 27, "3,5,7", 3, 0 },
+    { "4,5", 21, "6,6", 3, 0 },
+    { "2,4,7,5", 189, "2,3,5,6", 3, 0 },
+    { "3,2,6,8", 189, "3,3,5,6", 3, 0 },
+    { "5,7,6,1", 189, "8,5,6,6", 5, 0 },
+    { "6,7,5,7", 189, "7,5,5,5", 6, 104 },
+    { "8,7,5", 112, "8,7,5", 6, 0 },
+    { "6,4,5,8", 441, "1,2,5,7", 6, 0 },
+    { "7,5,2,7", 248, "7,5,4,8", 6, 23 },
+    { "1,7,8", 72, "7,7,8", 6, 24 },
+    { "8,7,6,5", 192, "6,8,6,5", 6, 0 },
+    { "8,6,4,6,5", 3087, "4,6,6,7,3", 8, 0, true },
+    -- the secret ones
+    { "8,4,6,6", 462, "8,2,7,1", 9, 0 },
+    { "7,6,5,6", 213, "7,6,6,6", 7, 83 },
+    { "8,7,2,2", 441, "7,8,1,4", 9, 187 },
+    { "7,7,8,3", 504, "4,5,8,3", 6, 0 },
+    -- two spare bosses, which are in no order
+    { "5,5,3,2", 588, "5,5,2,8", 8, 0, true },
+    { "7,5,7,8,6", 3087, "1,7,2,1,5", 9, 0, true },
+}
+every = { unpack(fourth) }
+for _, level in ipairs(fourth.secrets) do table.insert(every, level) end
+local spare = #every + 1
+for _, name in ipairs({ "boss2", "boss3" }) do table.insert(every, require("levels.fourth." .. name)) end
+assert(#every == #FOURTH, "every room needs a FOURTH entry")
+ways = {}
+for i, want in ipairs(FOURTH) do
+    local level = every[i]
+    checkArrows(level, level.name)
+    assert(level.w > 19 or level.h > 12, level.name .. " fits the screen")
+    assert(level.name:match("^[%a ]+$") and #level.name <= 20 and level.shapes, level.name .. " needs a name made of letters, and shapes")
+    local boards, solutions, turns, endless = explore(level)
+    local list, painted = {}, 0
+    for solution in pairs(solutions) do list[#list + 1] = solution end
+    for k, board in ipairs(boards) do
+        local match = level.paint and level.paint.runes ~= nil
+        for j, value in ipairs(match and level.paint.runes or {}) do match = match and graph.altar(level, j, board[2]) == value end
+        assert(not match or k > 1, level.name .. " starts as it is painted")
+        painted = painted + (match and 1 or 0)
+        for _, value in pairs(board[2]) do assert(value < (want[6] and 6 or 5), level.name .. " has too big a rune") end
+    end
+    if level.paint then
+        assert(level.paint.laps and endless > 0 or painted > 0 and painted < #boards / 20, level.name .. "'s painting can't be followed")
+        if i < spare then ways[level.paint.way] = (ways[level.paint.way] or 0) + 1 end
+    end
+    local got = ("%s, %d, %s, %d, %d"):format(table.concat(graph.start(level), ","), #boards, table.concat(list, " "), turns, endless)
+    assert(got == ("%s, %d, %s, %d, %d"):format(unpack(want)), level.name .. ": " .. got)
+end
+for i in ipairs(fourth.secrets) do assert(ways[i] == 1, "one painting has to lead to secret room " .. i) end
+
 -- A stub reaches for a slot in its way: in Down In Front to the right, where the ring could be, and nowhere else.
 local pivot = third[2].pivots[1].pos
 for dir = 1, 4 do assert(graph.reach(third[2], pivot, dir) == (dir == 2 and third[2].sliders[1].stops[2] or nil)) end
@@ -361,6 +531,7 @@ for open = 1, #overworld.parts do
     local which = {}
     for w = 1, open do which[w] = true end
     overworld.grow(which)
+    assert(overworld.w * 16 <= 960 and overworld.h * 16 <= 600, "zoomed out, it has to fit")
     for _, b in ipairs(overworld.bridges) do assert(overworld.nodes[b[1]] and overworld.nodes[b[2]], "an arrow to nothing") end
     local runes, doors, _, looks = graph.evaluate(overworld, {})
     local all = {}
@@ -377,11 +548,17 @@ for open = 1, #overworld.parts do
     for _, names in ipairs(overworld.parts[open].grows) do for _, name in ipairs(names) do grows[name] = true end end
     for name in pairs(overworld.parts[open].nodes) do assert(grows[name], name .. " never appears") end
 end
+-- Nobody has to have World 3 to have World 4.
+overworld.grow({ true, true, false, true })
+for _, b in ipairs(overworld.bridges) do assert(overworld.nodes[b[1]] and overworld.nodes[b[2]], "World 4 hangs from World 3") end
 
 -- What opens when. Nobody loses a world that they have been in, or have been shown.
 local function opens(want, seen, last, ...)
     local progress = {}
-    for w, p in ipairs({ ... }) do progress[w] = { done = p[1], reach = math.min(15, p[1] + 1), over = p[1] == 15, met = p[2] } end
+    for w = 1, #overworld.parts do
+        local p = select(w, ...) or { 0 }
+        progress[w] = { done = p[1], reach = math.min(15, p[1] + 1), over = p[1] == 15, met = p[2] }
+    end
     local open, got = overworld.opened(progress, seen, last), ""
     for w = 0, #overworld.parts do got = got .. (open[w] and w or "") end
     assert(got == want, "opens " .. got .. ", not " .. want)
@@ -392,30 +569,58 @@ opens("01", {}, 1, { 6 }, { 0 }, { 0 })
 opens("012", {}, 1, { 7 }, { 0 }, { 0 })
 opens("012", {}, 2, { 14 }, { 15 }, { 0 }) -- the square is Knock's to show first
 opens("012", {}, 1, { 15 }, { 0 }, { 0 })
-opens("0123", {}, 2, { 15 }, { 15 }, { 0 })
+opens("01234", {}, 2, { 15 }, { 15 }, { 0 })
 opens("012", {}, 1, { 3 }, { 4 }, { 0 })
 opens("123", {}, 3, { 0 }, { 0 }, { 0 })
 opens("0123", {}, 1, { 1 }, { 0 }, { 0, true })
 opens("0123", { [0] = true, [2] = true, [3] = true }, 1, { 0 }, { 0 }, { 0 })
+opens("01234", { [0] = true, [2] = true, [3] = true }, 3, { 15 }, { 15 }, { 15 }) -- a save from before there was a fourth
+opens("124", {}, 4, { 0 }, { 0 }, { 0 })
+opens("01234", {}, 4, { 15 }, { 15 }, { 14 }, { 15 })
+opens("012345", {}, 4, { 15 }, { 15 }, { 15 }, { 15 })
+opens("012345", { [99] = true }, 5, { 15 }, { 15 }, { 15 }, { 15 }, { 3 }) -- 99 is the switchboard's wheel
 
--- The switchboard's arrows can be turned to every world and room: three ways for the first, and four for the others.
+-- The switchboard's arrows can be turned to every world and room: four ways each.
 local board = require("levels.switchboard")
-for i, ways in ipairs({ 3, 4, 4 }) do
+for i = 1, 3 do
     local count = 0
     for dir = 1, 4 do
         local target = graph.target(board, i, dir)
         assert(target, "an arrow of the switchboard points at nothing")
         if target ~= board.pivots[i].from then count = count + 1 end
     end
-    assert(count == ways)
+    assert(count == 4)
 end
 -- The first arrow points at nothing where a world isn't open.
-for w, dir in ipairs({ 4, 1, 3 }) do
+for w, dir in ipairs({ 4, 1, 3, 2 }) do
     assert(graph.target(board, 1, dir) == "W" .. w)
     board.nodes["W" .. w] = nil
     assert(not graph.target(board, 1, dir), "the switchboard points past world " .. w)
     board.nodes["W" .. w] = board.ways[w]
 end
+
+-- Once it has a wheel, each world comes past its grey arrow, and the others point at every bundle and room.
+board = require("levels.worldwheel")
+for i, count in ipairs({ 3, 5 }) do
+    assert(#board.picks[i] == count)
+    local dir = board.pivots[i].dir
+    for _ = 1, count do
+        local target = assert(graph.target(board, i, dir), "an arrow of the switchboard points at nothing")
+        assert(dir == board.picks[i][tonumber(target:match("%d"))], "the switchboard's arrows are out of order")
+        dir = graph.rotate(board, i, dir, 1)
+    end
+    assert(dir == board.pivots[i].dir)
+end
+for k = 1, 6 do
+    board.nodes["W" .. k] = { 0, 0 }
+    board.wheels[1].runes[k] = { node = "W" .. k, place = (1 - k + 1) % 6 + 1 }
+end
+for turn = 1, 6 do
+    graph.place(board, { 10, 10, turn })
+    assert(graph.beam(board, board.nodes.W, board.eyes[1].dir) == "W" .. turn, "a click doesn't bring the next world")
+end
+for k = 1, 6 do board.nodes["W" .. k] = nil end
+board.wheels[1].runes = {}
 
 -- Twin Echoes starts as DESIGN.md describes.
 local values, altars = graph.evaluate(rooms[4], graph.start(rooms[4]))
@@ -424,9 +629,9 @@ assert(values.L3 == 3 and values.R3 == 1 and altars[1] == 2)
 assert(graph.solved({ 0, 0 }) and not graph.solved({ 0, 1 }) and not graph.solved({ 2, 0 }))
 
 -- How likely chance is to win a room within 30 moves, worked out exactly: each move turns any arrow clockwise, or nudges any
--- slider either way. A ripple that never ends is taken back, and the move is lost.
+-- slider or wheel either way. A ripple that never ends is taken back, and the move is lost.
 local function luck(level)
-    local np, all, known = #level.pivots, {}, {}
+    local np, ns, all, known = #level.pivots, #(level.sliders or {}), {}, {}
     for name in pairs(level.nodes) do all[#all + 1] = name end
     table.sort(all)
     local function key(d, v)
@@ -438,6 +643,10 @@ local function luck(level)
         local e = { unpack(d) }
         if p <= np then
             e[p] = graph.rotate(level, p, d[p], 1)
+        elseif p > np + ns then
+            graph.place(level, d)
+            if not graph.turns(level, p - np - ns, d[p], step) then return d, v end
+            e[p] = (d[p] - 1 + step) % 6 + 1
         else
             graph.place(level, d)
             e[p] = d[p] + step
@@ -457,7 +666,7 @@ local function luck(level)
         known[k] = { d = d, v = v, won = graph.solved(sums) }
         return known[k]
     end
-    local parts = np + #(level.sliders or {})
+    local parts = np + ns + #(level.wheels or {})
     local first = visit(graph.start(level), (graph.evaluate(level, graph.start(level))))
     local now, won = { [first] = 1 }, 0
     for _ = 1, 30 do
@@ -478,7 +687,7 @@ local function luck(level)
     end
     return won
 end
-for _, world in ipairs({ rooms, second, third }) do
+for _, world in ipairs({ rooms, second, third, fourth, fifth }) do
     for i, level in ipairs(world) do
         local most, chance = i <= 5 and 0.85 or i <= 10 and 0.5 or 0.2, luck(level)
         assert(chance <= most, ("%s: chance wins %.0f%%, and the limit is %.0f%%"):format(level.name, chance * 100, most * 100))
@@ -525,6 +734,8 @@ end
 for i, level in ipairs(third) do
     assert(#level.name <= 20 and not level.name:match("[^%a ]") and save.unpack(save.pack(level.name), third) == i)
 end
+for i, level in ipairs(fourth) do assert(save.unpack(save.pack(level.name), fourth) == i) end
+for i, level in ipairs(fifth) do assert(save.unpack(save.pack(level.name), fifth) == i) end
 for _, name in ipairs({ rooms[#rooms].name, rooms.secret.name }) do
     local room, finished = save.unpack(save.pack("Relay", name), rooms)
     assert(room == 6 and finished == name)
@@ -576,6 +787,8 @@ local p = save.progress(save.pack("Excuse Me", "You Are In My Light"), third)
 assert(p.reach == 15 and p.done == 15 and p.left == 3 and not p.met)
 p = save.progress(save.pack("Two Birds", "Budge Up", "Budge Up,Dont Get Up"), third)
 assert(p.reach == 3 and p.done == 2 and p.left == 2 and p.met)
+p = save.progress(save.pack("The Bigger Picture", "The Bigger Picture,Two Steps Back", "Two Steps Back"), fourth)
+assert(p.over and p.done == 15 and p.left == 3 and p.met)
 p = save.progress("", third)
 assert(p.reach == 1 and p.done == 0 and p.left == 3 and not p.met)
 p = save.progress(save.pack("First Light", "Knock"), rooms)
@@ -601,7 +814,7 @@ for name, d in pairs(reversed) do checkSound("reversed " .. name, d) end
 -- pair that is never given is two rings.
 local memory = require("memory")
 local given = {}
-assert(#memory.all == 9, "three memories for each world")
+assert(#memory.all == 15, "three memories for each world")
 for n, one in ipairs(memory.all) do
     local pair = table.concat(one.at, ",")
     assert(not given[pair] and pair ~= "0,0" and math.max(unpack(one.at)) < 4, "memory " .. n .. " has the wrong coordinates")

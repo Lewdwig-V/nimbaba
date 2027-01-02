@@ -541,10 +541,10 @@ The first three worlds' secret rooms are built. The rest is a plan, and what the
 
 #### Memories *(placeholders, from a playtester's idea)*
 
-Every five rooms, a dead sector of the machine comes back, after the door and before the next room. It takes about 13 seconds, and any press skips it. The fifth, tenth and last room of a world become places to stop and breathe.
+Every five rooms, a dead sector of the machine comes back, after the door and before the next room. It takes under 20 seconds, and any press skips it. The fifth, tenth and last room of a world become places to stop and breathe.
 
 * **What happens:** on a scope, a noisy trace drifts until it locks onto a grey one. Then two runes crackle out of static, one after the other, and the altars add a line in the script: short, and never quite pleased.
-* **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and each letter of the line has a pitch by its place in the alphabet, as a numbers station reads out numbers.
+* **The sound is what the scope shows:** the tone has the trace's shape and bends until it locks, each memory has one more wave than the last and is as much higher, the two runes sound as they do anywhere, and the altars mutter each letter at a pitch by its place in the alphabet, as a numbers station reads out numbers, but low and sagging. They are grudging even when they praise. It was a quick tick at first, which sounded cheerful.
 * **The runes are coordinates.** With nothing above a diamond with a dot there are 16 pairs, and five worlds have 15 memories. The one that is never given is two rings, which is nothing. All the others also cancel to that. So whoever collects them finds the one place that nothing points at, which is where It is (see What It Is About). This is settled, and was of course the plan all along. Worlds 4 and 5 have to use up the six pairs left: 0 and 1, 1 and 3, 2 and 0, 2 and 1, 3 and 2, and 3 and 3. What is there is still open.
 * **No line may hint at a puzzle, or say what the game is about.** All of them are for the writing pass.
 * **Once each,** the first time that the room is beaten. `love . memories` shows them all.

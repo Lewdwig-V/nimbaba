@@ -1,14 +1,15 @@
 -- A loop of three. Whichever rune has the way out is the diamond, and it starts in the wrong place. Opening the
 -- right way out as well changes nothing. The wrong one has to go, and closing it first leaves a ripple that never
--- ends.
+-- ends. B has to stop looking at a dot, or it is the diamond itself.
 return {
     name = "Round Table",
-    w = 13,
-    h = 8,
-    altars = { { pos = { 4, 2 }, inputs = { "L2", "A" } } },
+    tile = 16,
+    w = 19,
+    h = 12,
+    altars = { { pos = { 5, 3 }, inputs = { "L2", "A" } } },
     nodes = {
-        L2 = { 1, 2 }, L1 = { 1, 4 }, L0 = { 3, 4 }, A = { 7, 2 }, B = { 10, 2 },
-        C = { 7, 5 }, X = { 10, 0 }, Y = { 4, 7 }, Z = { 10, 7 },
+        L2 = { 2, 3 }, L1 = { 2, 5 }, L0 = { 4, 5 }, A = { 8, 3 }, B = { 12, 3 }, C = { 8, 7 },
+        X = { 11, 1 }, P = { 15, 1 }, Q = { 15, 6 }, T = { 17, 3 }, Y = { 5, 9 }, Z = { 11, 9 },
     },
     bridges = {
         { "L2", "L1" },
@@ -17,11 +18,14 @@ return {
         { "A", "B" },
         { "B", "C" },
         { "C", "A" },
+        { "P", "X" },
+        { "T", "Q", via = { { 17, 6 } } },
     },
     shapes = { A = 1, B = 0, C = 2 },
     -- dir: 1 up, 2 right, 3 down, 4 left
     pivots = {
-        { from = "A", pos = { 7, 0 }, dir = 4 },
-        { from = "C", pos = { 7, 7 }, dir = 4 },
+        { from = "A", pos = { 8, 1 }, dir = 4 },
+        { from = "B", pos = { 15, 3 }, dir = 1 },
+        { from = "C", pos = { 8, 9 }, dir = 4 },
     },
 }
